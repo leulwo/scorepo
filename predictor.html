@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="icon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Championship Knockout Ticket</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Roboto:wght@400;700&family=Libre+Barcode+39+Text&display=swap');
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #1a1a2e;
+            margin: 0;
+            padding: 20px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+        }
+
+        /* --- TICKET STYLING --- */
+        #ticket-wrapper {
+            filter: drop-shadow(0 15px 25px rgba(0,0,0,0.6));
+            max-width: 1000px;
+            width: 100%;
+            overflow: visible; /* Important for html2canvas */
+        }
+
+        .ticket-main {
+            background: linear-gradient(135deg, #032b3f 0%, #011826 100%);
+            padding: 30px 20px 20px 20px;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            position: relative;
+        }
+
+        /* The perforated tear-away line */
+        .ticket-divider {
+            background: #011826;
+            height: 30px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .ticket-divider::before, .ticket-divider::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #1a1a2e;
+            border-radius: 50%;
+        }
+        .ticket-divider::before { left: -15px; }
+        .ticket-divider::after { right: -15px; }
+
+        .dashed-line {
+            width: 100%;
+            height: 0;
+            border-bottom: 3px dashed rgba(255, 255, 255, 0.2);
+            margin: 0 25px;
+        }
+
+        .ticket-stub {
+            background: linear-gradient(135deg, #011826 0%, #000c14 100%);
+            padding: 20px;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        /* --- HEADER --- */
+        .header {
+            text-align: right;
+            border-bottom: 2px solid #005082;
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-family: 'Oswald', sans-serif;
+            font-size: clamp(28px, 8vw, 42px);
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #ffffff;
+        }
+
+        .header h3 {
+            font-family: 'Oswald', sans-serif;
+            margin: 0;
+            color: #00a8ff;
+            font-weight: 400;
+            font-size: clamp(14px, 4vw, 18px);
+            letter-spacing: 1px;
+        }
+
+        /* --- BRACKET SCROLLING (Mobile Fix) --- */
+        .bracket-scroll-container {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 10px;
+        }
+
+        /* Hide scrollbar but keep functionality */
+        .bracket-scroll-container::-webkit-scrollbar {
+            height: 4px;
+        }
+        .bracket-scroll-container::-webkit-scrollbar-thumb {
+            background: #00a8ff;
+            border-radius: 10px;
+        }
+
+        .bracket-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 15px;
+            min-width: 700px; /* Ensures the bracket doesn't squash on mobile */
+            height: 500px; 
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            width: 150px;
+        }
+
+        .final-column {
+            justify-content: center;
+            align-items: center;
+            width: 180px;
+        }
+
+        .match {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .team {
+            background: linear-gradient(to right, #001f3f 10%, #e0e0e0 10%, #e0e0e0 90%, #001f3f 90%);
+            color: #000;
+            font-weight: bold;
+            font-size: 10px;
+            padding: 10px 5px;
+            margin: 2px 0;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.1s;
+            user-select: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .team:active { transform: scale(0.95); }
+
+        .team.empty { color: transparent; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); }
+
+        .trophy-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            text-align: center;
+            display: block;
+        }
+
+        .winner-slot {
+            background: linear-gradient(to right, #ffd700 10%, #fffacd 10%, #fffacd 90%, #ffd700 90%);
+            font-size: 13px;
+            padding: 12px 5px;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        /* --- STUB & BARCODE DETAILS --- */
+        .stub-text {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stub-label {
+            font-size: 10px;
+            color: #00a8ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+        }
+
+        .stub-id {
+            font-family: 'Oswald', sans-serif;
+            font-size: clamp(24px, 6vw, 32px);
+            color: #ffffff;
+            letter-spacing: 2px;
+        }
+
+        .barcode {
+            font-family: 'Libre Barcode 39 Text', cursive;
+            font-size: 40px;
+            color: #ffffff;
+            opacity: 0.8;
+        }
+
+        /* --- CONTROLS --- */
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        button {
+            padding: 18px;
+            font-size: 16px;
+            font-family: 'Oswald', sans-serif;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+        }
+
+        .btn-generate { background-color: #00a8ff; color: white; }
+        .btn-share { background-color: #2ed573; color: white; display: none; }
+
+        /* Overlay */
+        #waiting-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #1a1a2e;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999;
+            text-align: center;
+            padding: 20px;
+            /* Change this to 'none' to see the ticket immediately */
+            display: none; 
+        }
+
+        /* MOBILE ADJUSTMENTS */
+        @media (max-width: 600px) {
+            .ticket-main { padding: 20px 15px; }
+            .ticket-stub { justify-content: center; text-align: center; }
+            .barcode { font-size: 35px; width: 100%; text-align: center; }
+            .header { text-align: center; }
+        }
+        /* --- BARRIER OVERLAY --- */
+#r16-barrier {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #1a1a2e; /* Matches your body background */
+    z-index: 9999; /* Higher than everything else */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+}
+
+#r16-barrier h1 {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(32px, 10vw, 54px);
+    color: #00a8ff;
+    text-transform: uppercase;
+    margin: 0;
+    letter-spacing: 2px;
+}
+
+#r16-barrier p {
+    font-family: 'Roboto', sans-serif;
+    color: white;
+    opacity: 0.7;
+    font-size: 18px;
+    margin-top: 10px;
+}
+
+.loader {
+    margin-top: 30px;
+    border: 4px solid rgba(255, 255, 255, 0.1);
+    border-left-color: #00a8ff;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Add this class to hide the barrier later */
+.hidden {
+    display: none !important;
+}
+    </style>
+</head>
+<body>
+
+    <div id="waiting-overlay">
+        <h1 style="font-family: 'Oswald'; color: #00a8ff;">Waiting for the R16</h1>
+        <p style="opacity: 0.7;">The prediction bracket will open soon.</p>
+    </div>
+    <div id="r16-barrier">
+    <h1>Waiting for R16</h1>
+    <p>The prediction bracket will unlock once the Round of 16 teams are confirmed.</p>
+    <div class="loader"></div>
+</div>
+    <div id="ticket-wrapper">
+        <div class="ticket-main">
+            <div class="header">
+                <h1>Championship</h1>
+                <h3>Official Prediction Ticket</h3>
+            </div>
+
+            <div class="bracket-scroll-container">
+                <div class="bracket-wrapper">
+                    <!-- Round 1 -->
+                    <div class="column">
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf1_1')">SECTION 25</div>
+                            <div class="team" onclick="advance(this, 'qf1_1')">SECTION 06</div>
+                        </div>
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf1_2')">SECTION 10</div>
+                            <div class="team" onclick="advance(this, 'qf1_2')">PLAYOFF 23</div>
+                        </div>
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf2_1')">SECTION 18</div>
+                            <div class="team" onclick="advance(this, 'qf2_1')">PLAYOFF 3</div>
+                        </div>
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf2_2')">SECTION 09</div>
+                            <div class="team" onclick="advance(this, 'qf2_2')">SECTION 22</div>
+                        </div>
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf3_1')">SECTION 12</div>
+                            <div class="team" onclick="advance(this, 'qf3_1')">SECTION APP</div>
+                        </div>
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf3_2')">SECTION 14</div>
+                            <div class="team" onclick="advance(this, 'qf3_2')">Section 15</div>
+                        </div>
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf4_1')">SECTION 27</div>
+                            <div class="team" onclick="advance(this, 'qf4_1')">PLAYOFF 1</div>
+                        </div>
+                        <div class="match">
+                            <div class="team" onclick="advance(this, 'qf4_2')">SECTION 23</div>
+                            <div class="team" onclick="advance(this, 'qf4_2')">SSECTION 09</div>
+                        </div>
+                    </div>
+
+                    <!-- Quarter Finals -->
+                    <div class="column">
+                        <div class="match">
+                            <div class="team empty" id="qf1_1" onclick="advance(this, 'sf1_1')">-</div>
+                            <div class="team empty" id="qf1_2" onclick="advance(this, 'sf1_1')">-</div>
+                        </div>
+                        <div class="match">
+                            <div class="team empty" id="qf2_1" onclick="advance(this, 'sf1_2')">-</div>
+                            <div class="team empty" id="qf2_2" onclick="advance(this, 'sf1_2')">-</div>
+                        </div>
+                        <div class="match">
+                            <div class="team empty" id="qf3_1" onclick="advance(this, 'sf2_1')">-</div>
+                            <div class="team empty" id="qf3_2" onclick="advance(this, 'sf2_1')">-</div>
+                        </div>
+                        <div class="match">
+                            <div class="team empty" id="qf4_1" onclick="advance(this, 'sf2_2')">-</div>
+                            <div class="team empty" id="qf4_2" onclick="advance(this, 'sf2_2')">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Semi Finals -->
+                    <div class="column">
+                        <div class="match">
+                            <div class="team empty" id="sf1_1" onclick="advance(this, 'final_1')">-</div>
+                            <div class="team empty" id="sf1_2" onclick="advance(this, 'final_1')">-</div>
+                        </div>
+                        <div class="match">
+                            <div class="team empty" id="sf2_1" onclick="advance(this, 'final_2')">-</div>
+                            <div class="team empty" id="sf2_2" onclick="advance(this, 'final_2')">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Final -->
+                    <div class="column final-column">
+                        <div class="match">
+                            <span class="trophy-icon">🏆</span>
+                            <div class="team empty" id="final_1" onclick="advance(this, 'champion')">-</div>
+                            <div class="team empty" id="final_2" onclick="advance(this, 'champion')">-</div>
+                            <div class="team winner-slot empty" id="champion">WINNER</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ticket-divider">
+            <div class="dashed-line"></div>
+        </div>
+
+        <div class="ticket-stub">
+            <div class="stub-text">
+                <span class="stub-label">Ticket Identifier Number</span>
+                <span class="stub-id" id="display-ticket-id">0000000000</span>
+            </div>
+            <div class="barcode" id="display-barcode">*0000000000*</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-generate" onclick="generateTicket()">Download Ticket</button>
+        <button class="btn-share" id="share-btn" onclick="shareTicket()">Share Prediction</button>
+    </div>
+
+    <a id="download-link" style="display: none;"></a>
+
+    <script>
+        let generatedImageDataUrl = null;
+
+        function advance(element, targetId) {
+            const teamName = element.innerText;
+            if (teamName !== "-" && teamName !== "" && !element.classList.contains('empty')) {
+                const targetEl = document.getElementById(targetId);
+                targetEl.innerText = teamName;
+                targetEl.classList.remove('empty');
+                
+                // Clear the winner if a previous round choice is changed
+                if(targetId.startsWith('qf')) {
+                    // Logic could be added here to reset downstream picks
+                }
+            }
+        }
+
+        function generateTicket() {
+            const champ = document.getElementById('champion');
+            if (champ.innerText === "WINNER" || champ.classList.contains('empty')) {
+                alert("Please complete the bracket first!");
+                return;
+            }
+
+            const random10Digit = Math.floor(1000000000 + Math.random() * 9000000000);
+            document.getElementById('display-ticket-id').innerText = random10Digit;
+            document.getElementById('display-barcode').innerText = `*${random10Digit}*`;
+
+            // Reset scroll so html2canvas captures everything
+            const scrollContainer = document.querySelector('.bracket-scroll-container');
+            const originalScrollPos = scrollContainer.scrollLeft;
+            scrollContainer.scrollLeft = 0;
+
+            setTimeout(() => {
+                const container = document.getElementById("ticket-wrapper");
+                
+                html2canvas(container, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: null,
+                    width: container.offsetWidth,
+                    windowWidth: container.scrollWidth
+                }).then(canvas => {
+                    generatedImageDataUrl = canvas.toDataURL("image/png");
+                    
+                    const link = document.getElementById("download-link");
+                    link.href = generatedImageDataUrl;
+                    link.download = `Prediction_${random10Digit}.png`;
+                    link.click();
+
+                    document.getElementById('share-btn').style.display = 'block';
+                    scrollContainer.scrollLeft = originalScrollPos; // Restore scroll
+                });
+            }, 300);
+        }
+
+        async function shareTicket() {
+            if (!generatedImageDataUrl) return;
+            try {
+                const res = await fetch(generatedImageDataUrl);
+                const blob = await res.blob();
+                const file = new File([blob], 'MyPrediction.png', { type: 'image/png' });
+
+                if (navigator.share) {
+                    await navigator.share({
+                        title: 'Championship Prediction',
+                        text: 'Check out my bracket!',
+                        files: [file]
+                    });
+                } else {
+                    alert("Sharing not supported on this browser. Image downloaded!");
+                }
+            } catch (error) {
+                console.log('Error sharing:', error);
+            }
+        }
+    </script>
+</body>
+</html>

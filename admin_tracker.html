@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="icon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Broadcast Engine</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --bg: #ecf0f1; --primary: #2c3e50; --white: #fff; --accent: #e74c3c; --border: #bdc3c7; --gold: #f1c40f; --neon: #90ff33; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; padding: 20px; color: var(--primary); }
+        .container { max-width: 1200px; margin: 0 auto; background: var(--white); padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        
+        .scoreboard { display: flex; justify-content: space-between; align-items: center; background: var(--primary); color: var(--white); padding: 20px; border-radius: 10px; margin-bottom: 20px; font-size: 28px; font-weight: bold; position:relative;}
+        .team-score-wrapper { display: flex; align-items: center; gap: 15px; flex: 1; }
+        .scoreboard-logo { max-width: 60px; max-height: 60px; border-radius: 5px; background: rgba(255,255,255,0.1); object-fit: contain; }
+        .clock-container { display: flex; flex-direction: column; align-items: center; }
+        #match-clock-display { font-size: 38px; font-family: monospace; background: #1a1a1a; color: #fff; padding: 5px 20px; border-radius: 5px; }
+        #pen-score-display { font-size: 16px; color: var(--gold); display:none; margin-top:5px; }
+        
+        .stats-grid { display: flex; justify-content: space-between; gap: 25px; margin-top:20px; }
+        .team-column { flex: 1; background: #f9f9f9; padding: 20px; border-radius: 10px; border: 1px solid var(--border); }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #ddd; font-size: 18px; flex-wrap:wrap; gap:10px; }
+        .stat-controls { display:flex; align-items:center; gap:5px; }
+        .stat-controls button { padding: 5px 12px; font-size: 18px; background: #34495e; color: #fff; border: none; cursor: pointer; border-radius: 4px; }
+        .stat-value { font-weight: bold; font-size: 20px; min-width: 30px; text-align: center; display: inline-block; }
+        .possession-control input { width: 60px; padding: 5px; text-align: center; font-weight: bold; font-size: 18px; border: 1px solid #ccc; border-radius: 4px; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: #fff; padding: 30px; border-radius: 10px; width: 450px; text-align: center; max-height:85vh; overflow-y:auto; }
+        .modal-content select, .modal-content input { width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 5px; border: 1px solid #ccc; font-size: 16px; box-sizing:border-box;}
+        .modal-content button { width: 100%; padding: 12px; background: var(--accent); color: #fff; font-weight: bold; border: none; cursor: pointer; border-radius: 5px; margin-bottom: 10px; }
+
+        .lineup-edit-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 120px 140px;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+        .lineup-edit-row select { width:100%; margin:0; padding:8px; font-size:14px; }
+        .lineup-edit-row .player-meta { min-width: 0; }
+        .lineup-edit-row .player-meta strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .formation-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .formation-actions button {
+            width: auto;
+            margin: 0;
+            padding: 8px 12px;
+            font-size: 12px;
+            background: #34495e;
+        }
+
+        #loading-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: #fff; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; }
+        
+        .red-card-icon { display:inline-block; width:10px; height:14px; background:#e74c3c; border-radius:2px; margin:0 3px; vertical-align:middle; }
+        .utility-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+        .utility-card { flex:1; min-width:240px; background:#f9f9f9; border:1px solid var(--border); border-radius:10px; padding:14px; }
+        .utility-card button { width:100%; padding:10px 14px; border:none; border-radius:8px; cursor:pointer; font-weight:700; }
+        .pen-order-row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px; align-items:center; text-align:left; }
+        .pen-order-row span { font-weight:600; color:#555; }
+        .broadcast-scoreboard { background:#06111f; color:#fff; width:100vw; height:100vh; border-radius:0; padding:40px; box-shadow:none; position:relative; display:flex; flex-direction:column; justify-content:center; box-sizing:border-box; }
+        .broadcast-score-main { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:28px; }
+        .broadcast-team { display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; min-width:0; }
+        .broadcast-team img { width:110px; height:110px; object-fit:contain; background:#fff; border-radius:18px; padding:8px; }
+        .broadcast-team strong { font-size:clamp(24px, 4vw, 46px); line-height:1.05; overflow-wrap:anywhere; }
+        .broadcast-score { font-size:clamp(72px, 14vw, 160px); font-weight:900; line-height:0.95; letter-spacing:0; white-space:nowrap; }
+        .broadcast-meta { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:24px 0; font-weight:800; color:#bfdbfe; text-transform:uppercase; letter-spacing:1px; }
+        .pen-timeline { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:10px; }
+        .pen-dot { min-width:34px; height:34px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; padding:0 8px; }
+        .pen-dot.scored { background:#16a34a; }
+        .pen-dot.missed { background:#dc2626; }
+        .pen-event-list { font-size:13px; color:#cbd5e1; display:grid; gap:6px; margin-top:8px; }
+        .toast-stack { position: fixed; right: 18px; bottom: 18px; display:flex; flex-direction:column; gap:10px; z-index:1400; }
+        .toast { min-width:240px; max-width:min(420px, calc(100vw - 32px)); padding:14px 16px; border-radius:12px; color:#fff; box-shadow:0 14px 32px rgba(0,0,0,0.18); display:flex; gap:10px; align-items:flex-start; animation: toastIn 0.22s ease-out; }
+        .toast.success { background:#16a34a; }
+        .toast.warning { background:#d97706; }
+        .toast.error { background:#dc2626; }
+        .toast-dot { width:10px; height:10px; border-radius:999px; background:rgba(255,255,255,0.9); margin-top:5px; flex-shrink:0; }
+        .toast-text { font-size:13px; line-height:1.45; white-space:pre-wrap; }
+        @keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+        @media(max-width: 600px) {
+            .scoreboard { flex-direction:column; gap:15px; text-align:center; }
+            .team-score-wrapper { justify-content:center; width:100%; }
+            .team-score-wrapper:last-child { flex-direction:row-reverse !important; }
+            .stats-grid { flex-direction:column; }
+            .stat-row { flex-direction:column; align-items:flex-start; }
+            .stat-controls { width:100%; justify-content:space-between; }
+            .lineup-edit-row { grid-template-columns: 1fr; }
+            .pen-order-row { grid-template-columns: 1fr; }
+            .broadcast-score-main { grid-template-columns:1fr; }
+        }
+        .player-badge { background:#2c3e50; padding:12px; border-radius:8px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; border:1px solid #34495e; cursor:grab; }
+        .player-badge:active { cursor:grabbing; }
+
+        /* Pitch Styles */
+        #pitch-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #1a252f;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        #pitch-canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 2/3;
+            background: #27ae60;
+            border: 2px solid #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.2) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(255,255,255,0.2) 2px, transparent 2px);
+            background-size: 100% 10%, 10% 100%;
+        }
+        .pitch-line {
+            position: absolute;
+            background: rgba(255,255,255,0.5);
+        }
+        .pitch-half { top: 50%; width: 100%; height: 2px; }
+        .pitch-box { left: 50%; transform: translateX(-50%); width: 60%; height: 15%; border: 2px solid rgba(255,255,255,0.5); }
+        .pitch-box.top { top: 0; border-top: none; }
+        .pitch-box.bottom { bottom: 0; border-bottom: none; }
+        .pitch-circle { top: 50%; left: 50%; width: 80px; height: 80px; border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; transform: translate(-50%, -50%); }
+
+        .player-token {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            background: #fff;
+            color: #000;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: move;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            border: 3px solid var(--accent);
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            touch-action: none;
+        }
+        .player-token .token-label {
+            position: absolute;
+            top: 105%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            font-size: 10px;
+            pointer-events: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .player-token.team-B { border-color: #3498db; }
+
+        .squad-tray {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            min-height: 60px;
+            border: 2px dashed #34495e;
+        }
+        .tray-player {
+            background: #2c3e50;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #fff;
+            cursor: grab;
+            border: 1px solid #34495e;
+            user-select: none;
+            transition: all 0.2s;
+        }
+        .tray-player:hover { background: #34495e; transform: translateY(-2px); }
+        .tray-player.on-pitch { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+        /* --- QUICK STATS TOGGLE ENGINE --- */
+        .quick-stats-switch input:checked + .quick-stats-slider {
+            background-color: var(--neon) !important;
+        }
+        .quick-stats-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #7f8c8d;
+            transition: .3s;
+            border-radius: 28px;
+        }
+        .quick-stats-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        .quick-stats-switch input:checked + .quick-stats-slider:before {
+            transform: translateX(26px);
+        }
+    </style>
+</head>
+<body>
+    <script>
+        // Protect iframe proxy console logger against circular structure JSON serialization crash (from Firestore internals)
+        (function() {
+            var originalWarn = console.warn;
+            var originalError = console.error;
+            var originalLog = console.log;
+
+            function safeArg(arg) {
+                if (arg === null || arg === undefined) return arg;
+                if (typeof arg !== 'object') return arg;
+                if (arg instanceof Error) {
+                    return { name: arg.name, message: arg.message, stack: arg.stack };
+                }
+                var seen = new WeakSet();
+                function clean(obj, depth) {
+                    if (depth > 4) return '[Max Depth]';
+                    if (obj === null || obj === undefined || typeof obj !== 'object') return obj;
+                    if (seen.has(obj)) return '[Circular]';
+                    seen.add(obj);
+
+                    if (Array.isArray(obj)) {
+                        var arrCopy = obj.map(function(item) { return clean(item, depth + 1); });
+                        seen.delete(obj);
+                        return arrCopy;
+                    }
+
+                    if (obj.nodeType || obj === window || obj === document) {
+                        return '[DOM Node/Window]';
+                    }
+
+                    var objCopy = {};
+                    for (var key in obj) {
+                        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+                            try {
+                                objCopy[key] = clean(obj[key], depth + 1);
+                            } catch (e) {
+                                objCopy[key] = '[Strict Property Error]';
+                            }
+                        }
+                    }
+                    seen.delete(obj);
+                    return objCopy;
+                }
+                try {
+                    return clean(arg, 0);
+                } catch(e) {
+                    return '[Serialization Failed: ' + e.message + ']';
+                }
+            }
+
+            console.warn = function() {
+                try {
+                    var safeArgs = Array.prototype.slice.call(arguments).map(safeArg);
+                    originalWarn.apply(console, safeArgs);
+                } catch (err) {
+                    originalWarn.apply(console, ['[Intercept Warn Error]', err.message]);
+                }
+            };
+            console.error = function() {
+                try {
+                    var safeArgs = Array.prototype.slice.call(arguments).map(safeArg);
+                    originalError.apply(console, safeArgs);
+                } catch (err) {
+                    originalError.apply(console, ['[Intercept Error Error]', err.message]);
+                }
+            };
+            console.log = function() {
+                try {
+                    var safeArgs = Array.prototype.slice.call(arguments).map(safeArg);
+                    originalLog.apply(console, safeArgs);
+                } catch (err) {
+                    originalLog.apply(console, ['[Intercept Log Error]', err.message]);
+                }
+            };
+        })();
+
+        window.allAppErrors = [];
+        window.addEventListener('error', function(e) {
+            window.allAppErrors.push(e);
+            var screen = document.getElementById('loading-screen');
+            if (screen) {
+                screen.style.display = 'flex';
+                screen.style.flexDirection = 'column';
+                screen.style.justifyContent = 'center';
+                screen.style.alignItems = 'center';
+                screen.style.padding = '20px';
+                screen.innerHTML = '<div style="color: #ff6b6b; font-weight: bold; font-size: 22px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);">App Setup Error Detected</div>' +
+                                   '<div style="font-size: 13px; color: #fecaca; margin-top: 5px; font-weight: 500;">Failed to fully initialize the tracking interface</div>' +
+                                   '<div style="font-size: 13px; color: #eee; margin-top: 15px; max-width: 90%; width: 650px; text-align: left; background: #1e293b; border: 1px solid #334155; padding: 15px; border-radius: 8px; font-family: monospace; overflow-x: auto; white-space: pre-wrap; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);">' + 
+                                   (e.message || 'Unknown Error') + '\n at ' + (e.filename || 'unknown_file').split('/').pop() + ':' + (e.lineno || '0') + ':' + (e.colno || '0') + '\n' + (e.error ? e.error.stack : '') + 
+                                   '</div>' +
+                                   '<div style="margin-top: 20px; display: flex; gap: 10px;">' +
+                                   '<button onclick="window.location.reload()" style="background:#ef4444; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px; box-shadow:0 4px 6px rgba(239, 68, 68, 0.2);">Reload Tracker</button>' +
+                                   '<button onclick="window.location.href=\'index.html\'" style="background:#475569; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">Back to Dashboard</button>' +
+                                   '</div>';
+            }
+        });
+        window.addEventListener('unhandledrejection', function(e) {
+            window.allAppErrors.push(e);
+            var screen = document.getElementById('loading-screen');
+            if (screen) {
+                screen.style.display = 'flex';
+                screen.style.flexDirection = 'column';
+                screen.style.justifyContent = 'center';
+                screen.style.alignItems = 'center';
+                screen.style.padding = '20px';
+                var errDetail = e.reason ? (e.reason.message || e.reason) + '\n' + (e.reason.stack || '') : 'Unknown Promise Rejection';
+                screen.innerHTML = '<div style="color: #ff6b6b; font-weight: bold; font-size: 22px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);">Database Connection Error</div>' +
+                                   '<div style="font-size: 13px; color: #fecaca; margin-top: 5px; font-weight: 500;">Failed to sync with the match stream</div>' +
+                                   '<div style="font-size: 13px; color: #eee; margin-top: 15px; max-width: 90%; width: 650px; text-align: left; background: #1e293b; border: 1px solid #334155; padding: 15px; border-radius: 8px; font-family: monospace; overflow-x: auto; white-space: pre-wrap; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);">' + 
+                                   errDetail + 
+                                   '</div>' +
+                                   '<div style="margin-top: 20px; display: flex; gap: 10px;">' +
+                                   '<button onclick="window.location.reload()" style="background:#ef4444; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px; box-shadow:0 4px 6px rgba(239, 68, 68, 0.2);">Reload Tracker</button>' +
+                                   '<button onclick="window.location.href=\'index.html\'" style="background:#475569; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">Back to Dashboard</button>' +
+                                   '</div>';
+            }
+        });
+    </script>
+    <div id="toast-stack" class="toast-stack"></div>
+
+    <div id="loading-screen"><div>Connecting to Live Match</div><div style="font-size:14px; color:#888; margin-top:10px;">Fetching squads and syncing clock...</div></div>
+
+        <div class="container" style="display:none;" id="main-ui">
+        <div style="display:flex; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+            <button onclick="window.location.href='index.html'" style="background: #34495e; color:#fff; border:none; padding:10px 20px; border-radius:5px; cursor:pointer;">Back to Dashboard</button>
+            <button id="btn-edit-lineups" onclick="openLineupEditor()" style="background: #27ae60; color:#fff; border:none; padding:10px 20px; border-radius:5px; cursor:pointer; font-weight:bold; display:none;">Confirm Match Lineups</button>
+        </div>
+        
+        <!-- Access banner -->
+        <div id="auth-warning-banner" style="display:none; background: #c0392b; color: white; padding: 14px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: 500; font-size: 14px; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.15);">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; height:20px; flex-shrink:0;">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span id="auth-warning-text">You are of Limited Access. Your updates will fail to save on this live match.</span>
+            </div>
+            <button onclick="window.location.href='index.html'" style="background: rgba(255,255,255,0.2); border: none; padding: 4px 10px; border-radius: 4px; color: #fff; cursor: pointer; font-size: 12px; font-weight: bold; white-space: nowrap;">Login / Back</button>
+        </div>
+        
+        <div class="scoreboard">
+            <div class="team-score-wrapper"><img id="scoreA-logo" class="scoreboard-logo"><div id="scoreA-name">Team A</div></div>
+            <div class="clock-container">
+                <div id="match-phase-badge" style="background:var(--gold); color:#000; padding:4px 12px; border-radius:15px; font-size:14px; font-weight:bold; margin-bottom:5px;">PENDING</div>
+                <div style="display:flex; align-items:center; gap:15px;"><span id="scoreA" style="font-size: 42px;">0</span><div id="match-clock-display">00:00</div><span id="scoreB" style="font-size: 42px;">0</span></div>
+                <div id="pen-score-display">(Pen: <span id="penA">0</span> - <span id="penB">0</span>)</div>
+                <div style="margin-top:10px; display:flex; gap:10px;" id="clock-controls">
+                    <button onclick="toggleClock()" id="clock-toggle-btn" style="padding:6px 12px; background:#34495e; color:#fff; border:none; border-radius:4px; cursor:pointer;">Start Clock</button>
+                    <button onclick="advancePhase()" id="phase-btn" style="padding:6px 12px; background:var(--gold); color:#000; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">Next Phase</button>
+                </div>
+            </div>
+            <div class="team-score-wrapper" style="flex-direction:row-reverse;"><img id="scoreB-logo" class="scoreboard-logo"><div id="scoreB-name">Team B</div></div>
+        </div>
+
+        <div style="background:#2c3e50; padding:15px; border-radius:8px; display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="text" id="comm-input" placeholder="Live text commentary (e.g., Great save by the keeper!)" style="flex:1; padding:10px; border-radius:5px; border:none; font-size:16px; min-width:200px;">
+            <button onclick="postCommentary()" style="background:var(--neon); color:#000; font-weight:bold; border:none; padding:10px 20px; border-radius:5px; cursor:pointer;">Post to App</button>
+        </div>
+
+        <div id="export-controls" style="display:none; margin-top:20px; flex-wrap:wrap; gap:10px; justify-content:center; background:#ecf0f1; padding:15px; border-radius:8px; border:1px solid #bdc3c7;">
+            <h4 style="width:100%; margin:0 0 10px 0; text-align:center;">Generate Graphics</h4>
+            <button onclick="exportImage('HALF TIME RESULT')" id="btn-export-ht" style="background:#3498db; flex:1; display:none;">HT Graphic</button>
+            <button onclick="exportImage('FULL TIME RESULT')" id="btn-export-ft" style="background:#3498db; flex:1; display:none;">FT Graphic</button>
+            <button onclick="exportImage('EXTRA TIME RESULT')" id="btn-export-et" style="background:#3498db; flex:1; display:none;">ET Graphic</button>
+            <button onclick="exportImage('FINAL RESULT')" id="btn-export-final" style="background:#3498db; flex:1; display:none;">Final Graphic</button>
+        </div>
+
+        <div id="penalties-ui" style="display:none; background:#34495e; padding:15px; margin-top:20px; border-radius:8px; justify-content:center; gap:30px; align-items:center; color:#fff;">
+            <div class="stat-controls">Team A Pens <button onclick="changePen('A',-1)">Undo</button><button onclick="recordPenalty('A','scored')">Score</button><button onclick="recordPenalty('A','missed')">Miss</button></div>
+            <strong style="color:var(--gold);">PENALTY SHOOTOUT</strong>
+            <div class="stat-controls">Team B Pens <button onclick="changePen('B',-1)">Undo</button><button onclick="recordPenalty('B','scored')">Score</button><button onclick="recordPenalty('B','missed')">Miss</button></div>
+        </div>
+
+        <div style="background:#2c3e50; padding:15px; border-radius:8px; margin-top:20px; display:flex; justify-content:space-between; align-items:center; color:#fff; flex-wrap:wrap; gap:10px; border:1px solid #34495e;">
+            <div>
+                <strong style="color:var(--gold); font-size:15px; display:flex; align-items:center; gap:6px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px; height:18px; color:var(--gold);"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                    Quick-Mark Stats Mode (Extended Stats)
+                </strong>
+                <p style="margin:5px 0 0 0; font-size:12px; color:#bdc3c7; line-height:1.4;">Removes player name prompts for fast-paced tracking of passes, box touches, tackles, throwing, offsides, chances, etc.</p>
+            </div>
+            <div style="display:flex; align-items:center;">
+                <label class="quick-stats-switch" style="position:relative; display:inline-block; width:54px; height:28px;">
+                    <input type="checkbox" id="quick-stats-toggle" style="opacity:0; width:0; height:0;" onchange="localStorage.setItem('scorepo-quick-stats', this.checked)">
+                    <span class="quick-stats-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="team-column" id="colA">
+                <h3>Team A Stats</h3>
+                <div class="stat-row"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posA" value="50" min="0" max="100" onchange="updatePossession('A')"></div></div>
+                <div style="margin-bottom:15px;"><button onclick="openSubModal('A')" style="background:#8e44ad; width:100%;">Make Substitution</button></div>
+                <div id="statsA-container"></div>
+            </div>
+            <div class="team-column" id="colB">
+                <h3>Team B Stats</h3>
+                <div class="stat-row"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posB" value="50" min="0" max="100" onchange="updatePossession('B')"></div></div>
+                <div style="margin-bottom:15px;"><button onclick="openSubModal('B')" style="background:#8e44ad; width:100%;">Make Substitution</button></div>
+                <div id="statsB-container"></div>
+            </div>
+        </div>
+
+        <div class="utility-row">
+            <div class="utility-card">
+                <h3 style="margin:0 0 6px 0;">Possession Counter</h3>
+                <p style="font-size:13px; color:#666; margin:0 0 12px 0;">Open the dedicated possession screen for this match. Another admin can track touches there and it will sync back here live.</p>
+                <button onclick="openPossessionTracker()" style="background:#0f766e; color:#fff;">Open Possession Counter</button>
+            </div>
+            <div class="utility-card">
+                <h3 style="margin:0 0 6px 0;">Penalty Taker Order</h3>
+                <p id="pen-order-summary" style="font-size:13px; color:#666; margin:0 0 12px 0;">No order set yet.</p>
+                <button id="btn-pen-order" onclick="openPenaltyOrderModal()" style="background:#1d4ed8; color:#fff;">Set Penalty Takers</button>
+                <p id="pen-order-hint" style="font-size:11px; color:#999; margin:6px 0 0 0; display:none;">Penalty takers can only be set when scores are level.</p>
+            </div>
+            <div class="utility-card">
+                <h3 style="margin:0 0 6px 0;">Broadcast Scoreboard</h3>
+                <p style="font-size:13px; color:#666; margin:0 0 12px 0;">Open a large live scoreboard for display capture or a venue screen.</p>
+                <button onclick="openBigScoreboard()" style="background:#111827; color:#fff;">Open Scoreboard</button>
+            </div>
+        </div>
+        <div class="utility-card">
+                <h3 style="margin:0 0 6px 0;">Match Events</h3>
+                <p style="font-size:13px; color:#666; margin:0 0 12px 0;">View and edit all recorded match events.</p>
+                <button onclick="openEditEventsModal()" style="background:#e67e22; color:#fff;">Edit Events</button>
+            </div>
+            <div class="utility-card">
+                <h3 style="margin:0 0 6px 0;">Half Duration</h3>
+                <p id="half-duration-display" style="font-size:13px; color:#666; margin:0 0 6px 0;">45 minutes per half</p>
+            </div>
+            <div class="utility-card">
+                <h3 style="margin:0 0 6px 0;">Added Time</h3>
+                <p id="added-time-summary" style="font-size:13px; color:#666; margin:0 0 10px 0;">No added time set.</p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <input type="number" id="added-1h" min="0" placeholder="1H +min" style="padding:8px;">
+                    <input type="number" id="added-2h" min="0" placeholder="2H +min" style="padding:8px;">
+                    <input type="number" id="added-et1" min="0" placeholder="ET1 +min" style="padding:8px; display:none;">
+                    <input type="number" id="added-et2" min="0" placeholder="ET2 +min" style="padding:8px; display:none;">
+                </div>
+                <button onclick="saveAddedTime()" style="background:#0f766e; color:#fff; margin-top:8px;">Save Added Time</button>
+            </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="big-scoreboard-modal" class="modal" onclick="if(event.target===this)closeBigScoreboard()" style="z-index:1600;">
+        <div class="broadcast-scoreboard">
+            <button onclick="closeBigScoreboard()" style="position:absolute; right:18px; top:18px; width:auto; background:#334155; color:#fff; border:none; border-radius:999px; padding:8px 14px; cursor:pointer;">Close</button>
+            <div class="broadcast-meta"><span id="big-tournament">Tournament</span><span id="big-phase">Pending</span><span id="big-clock">00:00</span></div>
+            <div class="broadcast-score-main">
+                <div class="broadcast-team"><img id="big-logo-a"><strong id="big-name-a">Team A</strong></div>
+                <div class="broadcast-score"><span id="big-score-a">0</span>-<span id="big-score-b">0</span></div>
+                <div class="broadcast-team"><img id="big-logo-b"><strong id="big-name-b">Team B</strong></div>
+            </div>
+            <div id="big-pens" style="display:none; text-align:center; margin-top:22px;">
+                <div style="font-size:28px; font-weight:900; color:#facc15;">Penalties <span id="big-pen-a">0</span> - <span id="big-pen-b">0</span></div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:12px;">
+                    <div><strong id="big-pen-team-a">Team A</strong><div id="big-pen-list-a" class="pen-timeline"></div><div id="big-pen-events-a" class="pen-event-list"></div></div>
+                    <div><strong id="big-pen-team-b">Team B</strong><div id="big-pen-list-b" class="pen-timeline"></div><div id="big-pen-events-b" class="pen-event-list"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="event-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="ev-title" style="margin-top:0;">Record Event</h2>
+            <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Player</label>
+            <select id="ev-player"></select>
+            
+            <div id="ev-og-container" style="display:none; margin-bottom:10px;">
+                <label style="display:flex; align-items:center; gap:8px; font-weight:bold; cursor:pointer;">
+                    <input type="checkbox" id="ev-og" onchange="toggleOgOptions()"> Own Goal (OG)
+                </label>
+            </div>
+            
+            <div id="ev-assist-container" style="display:none;">
+                <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Assist By (Optional)</label>
+                <select id="ev-assist"></select>
+            </div>
+            
+            <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Minute</label>
+            <input type="text" id="ev-min" placeholder="Minute (e.g. 45)">
+            <button onclick="saveEvent()">Save Event</button>
+            <button style="background:#555;" onclick="document.getElementById('event-modal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Recall Event Modal -->
+    <div id="recall-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">Recall Event</h2>
+            <div id="recall-reason-container" style="margin-bottom:15px;">
+                <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Reason for Recall</label>
+                <select id="recall-reason">
+                    <option value="Offside">Offside</option>
+                    <option value="Handball">Handball</option>
+                    <option value="Foul">Foul</option>
+                    <option value="VAR Decision">VAR Decision</option>
+                    <option value="Referee Review">Referee Review</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Select Event to Remove</label>
+            <div id="recall-events-list" style="max-height:300px; overflow-y:auto; margin-bottom:15px;"></div>
+            <button onclick="confirmRecall()" style="background:#e74c3c;">Remove Selected Event</button>
+            <button style="background:#555;" onclick="document.getElementById('recall-modal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Edit Events Modal -->
+    <div id="edit-events-modal" class="modal">
+        <div class="modal-content" style="width:95%; max-width:700px;">
+            <h2 style="margin-top:0;">Edit Match Events</h2>
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <button onclick="showEditTab('goals')" id="edit-tab-goals" style="flex:1; background:#27ae60;">Goals</button>
+                <button onclick="showEditTab('yellows')" id="edit-tab-yellows" style="flex:1; background:#555;">Yellows</button>
+                <button onclick="showEditTab('reds')" id="edit-tab-reds" style="flex:1; background:#555;">Reds</button>
+            </div>
+            <div id="edit-events-container" style="max-height:400px; overflow-y:auto;"></div>
+            <button onclick="saveEditedEvents()" style="margin-top:15px;">Save All Changes</button>
+            <button style="background:#555;" onclick="document.getElementById('edit-events-modal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <div id="motm-modal" class="modal"><div class="modal-content"><h2 style="margin-top:0;">Assign MOTM</h2><p style="font-size:12px; color:#aaa;">The match is finished. Select Man of the Match.</p><select id="motm-select"></select><button onclick="confirmMOTM()">Confirm Full Time</button></div></div>
+    
+    <div id="sub-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">Substitution</h2>
+            <label style="display:block; text-align:left;">Player Coming Off</label><select id="sub-out-select"></select>
+            <label style="display:block; text-align:left;">Player Coming On</label><select id="sub-in-select"></select>
+            <label style="display:block; text-align:left;">Minute</label><input type="text" id="sub-min-input" placeholder="e.g. 60">
+            <button onclick="confirmSub()" style="background:#8e44ad;">Confirm Sub</button>
+            <button style="background:#555;" onclick="document.getElementById('sub-modal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <div id="pen-order-modal" class="modal">
+        <div class="modal-content" style="width:95%; max-width:640px;">
+            <h2 style="margin-top:0;">Penalty Taker Order</h2>
+            <p style="font-size:13px; color:#666; margin-top:0;">Set the taker order before the shootout starts. This order is saved on the match.</p>
+            <div style="display:flex; gap:20px; flex-direction:column;">
+                <div>
+                    <h3 id="pen-order-teamA-name" style="margin-bottom:10px;"></h3>
+                    <div id="pen-order-listA"></div>
+                </div>
+                <div>
+                    <h3 id="pen-order-teamB-name" style="margin-bottom:10px;"></h3>
+                    <div id="pen-order-listB"></div>
+                </div>
+            </div>
+            <button onclick="savePenaltyOrder()" style="margin-top:18px; background:#1d4ed8;">Save Penalty Order</button>
+            <button style="background:#555;" onclick="document.getElementById('pen-order-modal').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <!-- LINEUP EDITOR MODAL -->
+    <div id="lineup-modal" class="modal">
+        <div class="modal-content" style="width:95%; max-width:800px; padding: 20px;">
+            <h2 style="margin-top:0;">Interactive Team Lineups</h2>
+            
+            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
+                <button id="btn-le-toggleA" onclick="toggleLineupTeam('A')" style="flex:1; background:var(--accent); color:#fff; font-weight:bold;">Team A</button>
+                <button id="btn-le-toggleB" onclick="toggleLineupTeam('B')" style="flex:1; background:#333; color:#fff; font-weight:bold;">Team B</button>
+            </div>
+
+            <div id="pitch-wrap">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 id="le-active-team-name" style="margin:0; color:var(--accent);">Team Name</h3>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <select id="le-formation-select" onchange="applyFormationPresetToPitch()" style="width:auto; font-size:12px; padding:5px;"></select>
+                        <button onclick="clearPitch()" style="background:#e74c3c; width:auto; padding:5px 10px; font-size:12px;">Reset</button>
+                    </div>
+                </div>
+
+                <div id="pitch-canvas-container" ondragover="event.preventDefault()" ondrop="handlePitchDrop(event)">
+                    <div class="pitch-line pitch-half"></div>
+                    <div class="pitch-line pitch-box top"></div>
+                    <div class="pitch-line pitch-box bottom"></div>
+                    <div class="pitch-circle"></div>
+                    <div id="pitch-players-layer"></div>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <h4 style="margin:0 0 8px 0; font-size:14px; color:#aaa;">Squad (Drag players onto the pitch)</h4>
+                    <div id="squad-tray" class="squad-tray" ondragover="event.preventDefault()" ondrop="handleTrayDrop(event)">
+                        <!-- Available players here -->
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px;">
+                <button onclick="saveLineups()" style="flex:1;">Confirm & Sync Lineups</button>
+                <button style="background:#555; flex:none; width:auto; padding: 0 20px;" onclick="document.getElementById('lineup-modal').style.display='none'">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Graphic Export Area -->
+    <div style="position: absolute; left: -9999px; top: 0; width: 0; height: 0; overflow: hidden;">
+        <div id="social-graphic-area" style="width: 900px; height: 900px; background: radial-gradient(circle at top, #16a34a 0%, #0f172a 52%, #020617 100%); position: relative; font-family: 'Segoe UI', sans-serif; padding: 36px; box-sizing: border-box;">
+            <div style="height:100%; border-radius:32px; border:1px solid rgba(255,255,255,0.12); background:linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(2,6,23,0.92) 100%); overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.35);">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:34px 38px 10px;">
+                    <div id="graphic-header-text" style="background: var(--neon); color: #031017; font-size: 18px; font-weight: 900; letter-spacing: 2px; padding: 10px 16px; border-radius: 999px;">MATCH RESULT</div>
+                    <div id="graphic-tournament" style="color:#dbeafe; font-size:20px; font-weight:700; letter-spacing:1px; text-transform:uppercase;">R16 M1</div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 56px 12px; gap:20px;">
+                    <div style="flex:1; display:flex; align-items:center; gap:16px;">
+                        <div style="width:96px; height:96px; border-radius:50%; background:rgba(255,255,255,0.95); display:flex; align-items:center; justify-content:center;">
+                            <img id="graphic-logoA" style="max-height:72px; max-width:72px; object-fit:contain; border-radius:50%;">
+                        </div>
+                        <div id="graphic-nameA" style="color:#fff; font-size:30px; font-weight:900; letter-spacing:1px; text-transform:uppercase;">TEAM A</div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; align-items:center; min-width:210px;">
+                        <div style="display:flex; align-items:flex-end; gap:14px; color:#fff;">
+                            <span id="graphic-scoreA" style="font-size:120px; font-weight:900; line-height:1;">0</span>
+                            <span style="font-size:80px; font-weight:700; line-height:1; opacity:0.65;">:</span>
+                            <span id="graphic-scoreB" style="font-size:120px; font-weight:900; line-height:1;">0</span>
+                        </div>
+                        <div id="graphic-pens" style="margin-top:10px; color:#cbd5e1; font-size:24px; display:none; font-weight:700;">Pen 0 - 0</div>
+                    </div>
+                    <div style="flex:1; display:flex; align-items:center; justify-content:flex-end; gap:16px;">
+                        <div id="graphic-nameB" style="color:#fff; font-size:30px; font-weight:900; letter-spacing:1px; text-transform:uppercase; text-align:right;">TEAM B</div>
+                        <div style="width:96px; height:96px; border-radius:50%; background:rgba(255,255,255,0.95); display:flex; align-items:center; justify-content:center;">
+                            <img id="graphic-logoB" style="max-height:72px; max-width:72px; object-fit:contain; border-radius:50%;">
+                        </div>
+                    </div>
+                </div>
+                <div style="padding:26px 44px 44px; display:grid; grid-template-columns:1fr 1fr; gap:18px; height:calc(100% - 278px); box-sizing:border-box;">
+                    <div style="background:rgba(15,23,42,0.52); border:1px solid rgba(255,255,255,0.08); border-radius:26px; padding:24px; overflow:hidden;">
+                        <div style="font-size:12px; text-transform:uppercase; letter-spacing:1.6px; color:#86efac; margin-bottom:16px;">Team A Events</div>
+                        <div id="graphic-eventsA" style="color:#fff; font-size:20px; font-weight:700; line-height:1.8;"></div>
+                    </div>
+                    <div style="background:rgba(15,23,42,0.52); border:1px solid rgba(255,255,255,0.08); border-radius:26px; padding:24px; overflow:hidden;">
+                        <div style="font-size:12px; text-transform:uppercase; letter-spacing:1.6px; color:#86efac; margin-bottom:16px; text-align:right;">Team B Events</div>
+                        <div id="graphic-eventsB" style="color:#fff; font-size:20px; font-weight:700; line-height:1.8; text-align:right;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+        import { initializeFirestore, getFirestore, doc, getDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+        const app = initializeApp({ apiKey: "AIzaSyAwQduFWIpvvC8kvfcG4b3MX_LkZegAUvk", authDomain: "assist-24272.firebaseapp.com", projectId: "assist-24272" });
+        const auth = getAuth(app); const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+
+        const matchId = new URLSearchParams(window.location.search).get('id');
+        let matchData = null; let matchSeconds = 0; let timerInterval = null; let remoteSyncInterval = null; let isClockRunning = false; let pendingStat = null; let currentSubTeam = null;
+
+        // Auth and Authorization helpers
+        let currentUser = null;
+        let userRole = 'fan';
+        let userTourneyId = null;
+
+        function checkMatchWriteAccess() {
+            if (!matchData) return;
+            const banner = document.getElementById('auth-warning-banner');
+            const bannerText = document.getElementById('auth-warning-text');
+            if (!banner) return;
+
+            let allowed = false;
+            let reason = '';
+
+            const currentUserEmail = currentUser ? currentUser.email : null;
+
+            if (userRole === 'super_admin') {
+                allowed = true;
+            } else if (userRole === 'organizer' && userTourneyId && matchData.tournamentId === userTourneyId) {
+                allowed = true;
+            } else if (currentUserEmail && matchData.broadcasterEmail && matchData.broadcasterEmail.toLowerCase() === currentUserEmail.toLowerCase()) {
+                allowed = true;
+            }
+
+            if (allowed) {
+                banner.style.display = 'none';
+            } else {
+                banner.style.display = 'flex';
+                if (!currentUser) {
+                    reason = "You are not signed in. Your updates will fail to save. Please sign in as the assigned broadcaster or tournament organizer.";
+                } else {
+                    const assignedEmail = matchData.broadcasterEmail || 'none';
+                    reason = `Access Restrict: You are signed in as "${currentUserEmail}", but this match requires "${assignedEmail}" or its Tournament Organizer role. Updates will fail.`;
+                }
+                bannerText.innerText = reason;
+            }
+        }
+
+        onAuthStateChanged(auth, async (u) => {
+            currentUser = u;
+            if (u) {
+                try {
+                    const userDoc = await getDoc(doc(db, "users", u.uid));
+                    if (userDoc.exists()) {
+                        const ud = userDoc.data();
+                        userRole = ud.role || 'fan';
+                        userTourneyId = ud.tournamentId || null;
+                    }
+                } catch(e) {
+                    console.error("Error getting user profile", e);
+                }
+            } else {
+                userRole = 'fan';
+                userTourneyId = null;
+            }
+            checkMatchWriteAccess();
+        });
+        const showToast = (message, type = 'success', timeout = 2800) => {
+            const stack = document.getElementById('toast-stack');
+            if(!stack || !message) return;
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span class="toast-dot" aria-hidden="true"></span><div class="toast-text">${message}</div>`;
+            stack.appendChild(toast);
+            window.setTimeout(() => toast.remove(), timeout);
+        };
+        const showSuccess = (message) => showToast(message, 'success');
+        const showWarning = (message) => showToast(message, 'warning', 3400);
+        const showError = (message) => showToast(message, 'error', 3800);
+        const normalizeTournamentType = (value = '') => {
+            const normalized = String(value).trim().toLowerCase();
+            if(['group', 'group stage', 'group_stage'].includes(normalized)) return 'group_stage';
+            if(['knockout', 'knockout phase', 'knockout_phase'].includes(normalized)) return 'knockout';
+            if(['double elimination', 'double_elimination', 'double-elimination'].includes(normalized)) return 'double_elimination';
+            if(['swiss', 'swiss system', 'swiss_system'].includes(normalized)) return 'swiss';
+            if(['playoffs', 'playoff'].includes(normalized)) return 'playoffs';
+            if(['league', 'round robin', 'round_robin'].includes(normalized)) return 'league';
+            return 'group_stage';
+        };
+        const buildTournamentSettings = (typeKey, existing = {}) => {
+            const defaults = {
+                halfDuration: 45,
+                extraTime: ['knockout', 'double_elimination', 'playoffs'].includes(typeKey),
+                penalties: ['knockout', 'double_elimination', 'playoffs'].includes(typeKey),
+                thirdPlace: typeKey === 'knockout',
+                awayGoals: false,
+                yellowAccum: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 0 : 0,
+                ptsWin: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 3 : 0,
+                ptsDraw: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 1 : 0,
+                maxSquad: 20
+            };
+            return { ...defaults, ...(existing || {}) };
+        };
+        const getMatchTypeKey = () => normalizeTournamentType(matchData?.tournamentTypeKey || matchData?.tournamentPhase);
+        const getMatchSettings = () => buildTournamentSettings(getMatchTypeKey(), matchData?.settingsSnapshot || {});
+        const isKnockoutMatch = () => ['knockout', 'double_elimination', 'playoffs'].includes(getMatchTypeKey());
+        const getHalfDurationSeconds = () => (getMatchSettings().halfDuration || 45) * 60;
+        const getExtraHalfSeconds = () => 15 * 60;
+        const formatClock = (seconds = matchSeconds, status = matchData?.status) => {
+            if(status === 'Pending') return '00:00';
+            if(status === 'PEN') return 'PEN';
+            if(status === 'FINISHED') return `${Math.ceil((seconds || 0) / 60) || 0}'`;
+            const halfSeconds = getHalfDurationSeconds();
+            const fullSeconds = halfSeconds * 2;
+            const extraHalfSeconds = getExtraHalfSeconds();
+            const minute = Math.ceil((seconds || 0) / 60) || 1;
+            const baseForStatus = status === '1H' ? Math.ceil(halfSeconds / 60)
+                : status === '2H' ? Math.ceil(fullSeconds / 60)
+                : status === 'ET1' ? Math.ceil((fullSeconds + extraHalfSeconds) / 60)
+                : status === 'ET2' ? Math.ceil((fullSeconds + extraHalfSeconds * 2) / 60)
+                : 0;
+            if(['1H','2H','ET1','ET2'].includes(status) && minute > baseForStatus) return `${baseForStatus}+${minute - baseForStatus}'`;
+            return `${minute}'`;
+        };
+        const getRequiredStarters = () => matchData?.playersPerTeam || 9;
+        window.toggleOgOptions = () => { 
+            const isOg = document.getElementById('ev-og').checked;
+            document.getElementById('ev-assist-container').style.display = isOg ? 'none' : 'block'; 
+            if(pendingStat) {
+                const team = pendingStat.team;
+                const oppTeam = team === 'A' ? 'B' : 'A';
+                const sel = document.getElementById('ev-player'); 
+                sel.innerHTML='';
+                const targetTeam = isOg ? oppTeam : team;
+                let roster = [...matchData[`lineup${targetTeam}`].starters, ...matchData[`lineup${targetTeam}`].subs];
+                roster.forEach(p => { if(p.name) sel.add(new Option(p.name, p.name)); });
+            }
+        };
+        const allPositionOptions = ['GK', 'LB', 'LCB', 'CB', 'RCB', 'RB', 'LWB', 'RWB', 'LDM', 'CDM', 'RDM', 'LM', 'LCM', 'CM', 'RCM', 'RM', 'LAM', 'CAM', 'RAM', 'LW', 'LF', 'CF', 'RF', 'RW', 'LS', 'ST', 'RS'];
+        const positionCoords = {
+            'GK': { x: 50, y: 92 },
+            'LB': { x: 15, y: 75 }, 'LCB': { x: 35, y: 80 }, 'CB': { x: 50, y: 80 }, 'RCB': { x: 65, y: 80 }, 'RB': { x: 85, y: 75 },
+            'LWB': { x: 10, y: 65 }, 'RWB': { x: 90, y: 65 },
+            'LDM': { x: 35, y: 65 }, 'CDM': { x: 50, y: 65 }, 'RDM': { x: 65, y: 65 },
+            'LM': { x: 15, y: 50 }, 'LCM': { x: 35, y: 55 }, 'CM': { x: 50, y: 55 }, 'RCM': { x: 65, y: 55 }, 'RM': { x: 85, y: 50 },
+            'LAM': { x: 35, y: 40 }, 'CAM': { x: 50, y: 40 }, 'RAM': { x: 65, y: 40 },
+            'LW': { x: 15, y: 25 }, 'LF': { x: 35, y: 25 }, 'CF': { x: 50, y: 25 }, 'RF': { x: 65, y: 25 }, 'RW': { x: 85, y: 25 },
+            'LS': { x: 35, y: 12 }, 'ST': { x: 50, y: 12 }, 'RS': { x: 65, y: 12 }
+        };
+        const positionSelectMarkup = ['<option value="">Pick Position</option>', ...allPositionOptions.map((position) => `<option value="${position}">${position}</option>`)].join('');
+        const formationPresets = {
+            11: {
+                '4-3-3': ['GK','LB','LCB','RCB','RB','LCM','CM','RCM','LW','ST','RW'],
+                '4-4-2': ['GK','LB','LCB','RCB','RB','LM','LCM','RCM','RM','LS','RS'],
+                '4-2-3-1': ['GK','LB','LCB','RCB','RB','LDM','RDM','LAM','CAM','RAM','ST'],
+                '4-1-4-1': ['GK','LB','LCB','RCB','RB','CDM','LM','LCM','RCM','RM','ST'],
+                '4-3-1-2': ['GK','LB','LCB','RCB','RB','LCM','CDM','RCM','CAM','LS','RS'],
+                '3-5-2': ['GK','LCB','CB','RCB','LWB','LCM','CDM','RCM','RWB','LS','RS'],
+                '3-4-3': ['GK','LCB','CB','RCB','LM','LCM','RCM','RM','LW','ST','RW'],
+                '3-4-1-2': ['GK','LCB','CB','RCB','LM','LCM','RCM','RM','CAM','LS','RS'],
+                '5-3-2': ['GK','LWB','LCB','CB','RCB','RWB','LCM','CDM','RCM','LS','RS'],
+                '5-4-1': ['GK','LWB','LCB','CB','RCB','RWB','LM','LCM','RCM','RM','ST'],
+                '4-1-2-1-2': ['GK','LB','LCB','RCB','RB','CDM','LCM','RCM','CAM','LS','RS'],
+                '4-2-2-2': ['GK','LB','LCB','RCB','RB','LDM','RDM','LAM','RAM','LS','RS'],
+                '4-3-2-1': ['GK','LB','LCB','RCB','RB','LCM','CM','RCM','LAM','RAM','ST'],
+                '4-2-4': ['GK','LB','LCB','RCB','RB','LCM','RCM','LW','LS','RS','RW'],
+                '3-2-4-1': ['GK','LCB','CB','RCB','LDM','RDM','LM','LAM','RAM','RM','ST'],
+                '3-1-4-2': ['GK','LCB','CB','RCB','CDM','LM','LCM','RCM','RM','LS','RS'],
+                '3-4-2-1': ['GK','LCB','CB','RCB','LM','LCM','RCM','RM','LAM','RAM','ST'],
+                '4-5-1': ['GK','LB','LCB','RCB','RB','LM','LCM','CM','RCM','RM','ST'],
+                '4-4-1-1': ['GK','LB','LCB','RCB','RB','LM','LCM','RCM','RM','CAM','ST']
+            },
+            10: {
+                '3-3-3': ['GK','LCB','CB','RCB','LCM','CM','RCM','LW','ST','RW'],
+                '4-3-2': ['GK','LB','LCB','RCB','RB','LCM','CM','RCM','LS','RS'],
+                '3-4-2': ['GK','LCB','CB','RCB','LM','LCM','RCM','RM','LS','RS'],
+                '4-4-1': ['GK','LB','LCB','RCB','RB','LM','LCM','RCM','RM','ST'],
+                '3-2-4': ['GK','LCB','CB','RCB','LCM','RCM','LW','LAM','RAM','ST'],
+                '2-4-3': ['GK','LCB','RCB','LM','LCM','RCM','RM','LW','ST','RW']
+            },
+            9: {
+                '3-2-3': ['GK','LCB','CB','RCB','LCM','RCM','LW','ST','RW'],
+                '3-3-2': ['GK','LCB','CB','RCB','LCM','CM','RCM','LS','RS'],
+                '2-3-3': ['GK','LCB','RCB','LCM','CM','RCM','LW','ST','RW'],
+                '3-4-1': ['GK','LCB','CB','RCB','LM','LCM','RCM','RM','ST'],
+                '2-4-2': ['GK','LCB','RCB','LM','LCM','RCM','RM','LS','RS'],
+                '2-2-4': ['GK','LCB','RCB','LCM','RCM','LW','LS','RS','RW'],
+                '3-1-3-1': ['GK','LCB','CB','RCB','CDM','LM','CM','RM','ST'],
+                '3-3-1-1': ['GK','LCB','CB','RCB','LCM','CM','RCM','CAM','ST'],
+                '2-3-2-1': ['GK','LCB','RCB','LCM','CM','RCM','LAM','RAM','ST'],
+                '4-3-1': ['GK','LB','LCB','RCB','RB','LCM','CM','RCM','ST'],
+                '4-2-2': ['GK','LB','LCB','RCB','RB','LCM','RCM','LS','RS'],
+                '4-2-1-1': ['GK','LB','LCB','RCB','RB','LCM','RCM','CAM','ST'],
+                '3-1-2-2': ['GK','LCB','CB','RCB','CDM','LCM','RCM','LS','RS'],
+                '2-2-3-1': ['GK','LCB','RCB','LCM','RCM','LW','CAM','RW','ST'],
+                '2-1-4-1': ['GK','LCB','RCB','CDM','LM','LCM','RCM','RM','ST'],
+                '2-2-1-2': ['GK','LCB','RCB','LCM','RCM','CAM','LS','RS','ST']
+            },
+            8: {
+                '3-2-2': ['GK','LCB','CB','RCB','LCM','RCM','LS','RS'],
+                '2-3-2': ['GK','LCB','RCB','LCM','CM','RCM','LS','RS'],
+                '2-2-3': ['GK','LCB','RCB','LCM','RCM','LW','ST','RW'],
+                '3-3-1': ['GK','LCB','CB','RCB','LCM','CM','RCM','ST'],
+                '2-4-1': ['GK','LCB','RCB','LM','LCM','RCM','RM','ST']
+            },
+            7: {
+                '2-3-1': ['GK','LCB','RCB','LCM','CM','RCM','ST'],
+                '3-2-1': ['GK','LCB','CB','RCB','LCM','RCM','ST'],
+                '2-2-2': ['GK','LCB','RCB','LCM','RCM','LS','RS'],
+                '2-1-2-1': ['GK','LCB','RCB','CDM','LAM','RAM','ST'],
+                '3-1-2': ['GK','LCB','CB','RCB','CDM','LS','RS'],
+                '1-3-2': ['GK','CB','LM','CM','RM','LS','RS'],
+                '1-4-1': ['GK','CB','LM','LCM','RCM','RM','ST']
+            },
+            6: {
+                '2-2-1': ['GK','LCB','RCB','LCM','RCM','ST'],
+                '2-1-2': ['GK','LCB','RCB','CM','LS','RS'],
+                '1-3-1': ['GK','CB','LM','CM','RM','ST'],
+                '1-2-2': ['GK','CB','LCM','RCM','LS','RS'],
+                '3-1-1': ['GK','LCB','CB','RCB','CM','ST']
+            },
+            5: {
+                '2-1-1': ['GK','LCB','RCB','CM','ST'],
+                '1-2-1': ['GK','CB','LCM','RCM','ST'],
+                '1-1-2': ['GK','CB','CM','LS','RS'],
+                '2-2': ['GK','LCB','RCB','LS','RS']
+            }
+        };
+        const clonePlayer = (player = {}) => ({ 
+            name: player.name || '', 
+            pos: player.pos || '', 
+            isCap: !!player.isCap, 
+            image: player.image || null,
+            x: player.x !== undefined ? player.x : null,
+            y: player.y !== undefined ? player.y : null
+        });
+        const normalizeLineup = (lineup) => ({
+            starters: Array.isArray(lineup?.starters) ? lineup.starters.map(clonePlayer) : [],
+            subs: Array.isArray(lineup?.subs) ? lineup.subs.map(clonePlayer) : [],
+            formation: lineup?.formation || '',
+            confirmed: !!lineup?.confirmed
+        });
+        const lineupSquad = (team) => [...matchData[`lineup${team}`].starters, ...matchData[`lineup${team}`].subs].map(clonePlayer);
+        const getAvailableSquad = (team) => {
+            const squad = Array.isArray(matchData[`squad${team}`]) ? matchData[`squad${team}`].map(clonePlayer) : [];
+            return squad.length ? squad : lineupSquad(team);
+        };
+        async function hydrateSquad(team) {
+            const key = `squad${team}`;
+            if(Array.isArray(matchData[key]) && matchData[key].length) {
+                matchData[key] = matchData[key].map(clonePlayer);
+                return;
+            }
+            const teamObj = matchData[`team${team}`];
+            const teamId = teamObj ? teamObj.id : null;
+            if(teamId && teamId !== 'TBD' && teamId !== 'undefined' && teamId !== 'null') {
+                try {
+                    const teamDoc = await getDoc(doc(db, "teams", teamId));
+                    if(teamDoc && teamDoc.exists()) {
+                        matchData[key] = (teamDoc.data().roster || []).map(clonePlayer);
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("Failed to fetch team doc for " + teamId, e);
+                }
+            }
+            matchData[key] = lineupSquad(team);
+        }
+
+        const wireImplicitSubmit = (containerId, action, allowTextarea = false) => {
+            const root = document.getElementById(containerId);
+            if(!root) return;
+            root.addEventListener('keydown', (event) => {
+                if(event.key !== 'Enter') return;
+                if(event.target.tagName === 'TEXTAREA' && !allowTextarea) return;
+                if(event.target.tagName === 'TEXTAREA' && allowTextarea && !(event.ctrlKey || event.metaKey)) return;
+                if(event.target.type === 'file') return;
+                event.preventDefault();
+                action();
+            });
+        };
+        wireImplicitSubmit('event-modal', () => saveEvent());
+        wireImplicitSubmit('sub-modal', () => confirmSub());
+        wireImplicitSubmit('lineup-modal', () => saveLineups());
+        wireImplicitSubmit('motm-modal', () => confirmMOTM());
+        const commentaryBox = document.getElementById('comm-input');
+        if(commentaryBox) {
+            commentaryBox.addEventListener('keydown', (event) => {
+                if(event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    postCommentary();
+                }
+            });
+        }
+
+        if(!matchId) { showWarning("No match ID found."); window.location.href='index.html'; }
+
+        async function loadMatch() {
+            if(!matchId) {
+                console.warn("No matchId found in URL parameters. Delaying loadMatch.");
+                return;
+            }
+            try {
+                onSnapshot(doc(db, "matches", matchId), async (snap) => {
+                    try {
+                        if(!snap.exists()) {
+                            let helperHtml = '';
+                            try {
+                                const qDoc = await getDocs(collection(db, "matches"));
+                                if (!qDoc.empty) {
+                                    helperHtml += '<div style="margin-top:20px; text-align:left; max-width:600px; width:100%; background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;">' +
+                                                  '<div style="font-weight:bold; color:#38bdf8; margin-bottom:10px; font-size:14px;">Available Matches in Database:</div>' +
+                                                  '<div style="max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">';
+                                    qDoc.forEach(d => {
+                                        const m = d.data();
+                                        const tName = m.tournamentName || "Unnamed Tournament";
+                                        const label = `${m.teamA?.name || "TBD"} vs ${m.teamB?.name || "TBD"} (${m.status || "Pending"})`;
+                                        helperHtml += `<a href="admin_tracker.html?id=${d.id}" style="display:block; padding:8px; background:#0f172a; border-radius:4px; color:#f8fafc; font-size:13px; text-decoration:none; border:1px solid #1e293b;" onmouseover="this.style.borderColor='#38bdf8'" onmouseout="this.style.borderColor='transparent'">` +
+                                                      `<strong>${tName}</strong> - ${label}` +
+                                                      `</a>`;
+                                    });
+                                    helperHtml += '</div></div>';
+                                } else {
+                                    helperHtml += '<div style="margin-top:20px; color:#94a3b8; font-size:13px;">No matches found in database. Create one in the dashboard first!</div>';
+                                }
+                            } catch (err) {
+                                console.error("Failed to fetch matches for help screen", err);
+                            }
+
+                            const screen = document.getElementById('loading-screen');
+                            if (screen) {
+                                screen.innerHTML = '<div style="color: #ff6b6b; font-weight: bold; font-size: 22px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);">Match Not Found</div>' +
+                                                   `<div style="font-size: 14px; color: #fecaca; margin-top: 5px; font-weight: 500;">Match "${matchId}" does not exist in the database.</div>` +
+                                                   helperHtml +
+                                                   '<div style="margin-top: 25px; display: flex; gap: 10px;">' +
+                                                   '<button onclick="window.location.href=\'index.html\'" style="background:#38bdf8; color:#0f172a; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">Open Dashboard</button>' +
+                                                   '</div>';
+                                return;
+                            }
+                            throw new Error("Match not found in database.");
+                        }
+                        const latest = snap.data();
+                        
+                        if (!matchData) {
+                            matchData = latest;
+                            // Extreme Safeguards for bad data
+                            matchData.scoreA = matchData.scoreA || 0; matchData.scoreB = matchData.scoreB || 0;
+                            if(!matchData.penalties) matchData.penalties = {A:0, B:0};
+                            if(!matchData.penaltyEvents) matchData.penaltyEvents = {A:[], B:[]};
+                            if(!matchData.addedTime) matchData.addedTime = { firstHalf: 0, secondHalf: 0 };
+                            if(!matchData.penaltyOrder) matchData.penaltyOrder = {A:[], B:[]};
+                            if(!matchData.subsEvents) matchData.subsEvents = {A:[], B:[]};
+                            matchData.stats = matchData.stats || {A:{}, B:{}};
+                            ['A', 'B'].forEach(t => {
+                                matchData.stats[t] = matchData.stats[t] || {};
+                                matchData.stats[t].scorers = matchData.stats[t].scorers ||[];
+                                matchData.stats[t].yellows = matchData.stats[t].yellows || [];
+                                matchData.stats[t].reds = matchData.stats[t].reds || [];
+                                matchData.stats[t].shots = matchData.stats[t].shots || 0;
+                                matchData.stats[t].shotsOnTarget = matchData.stats[t].shotsOnTarget || 0;
+                                matchData.stats[t].possession = matchData.stats[t].possession || 50;
+                                matchData.stats[t].fouls = matchData.stats[t].fouls || 0;
+                                matchData.stats[t].corners = matchData.stats[t].corners || 0;
+                                matchData[`lineup${t}`] = normalizeLineup(matchData[`lineup${t}`]);
+                            });
+                            if(!matchData.commentary) matchData.commentary =[];
+                            matchData.teamA = matchData.teamA || {name: 'Unknown A', logo: ''};
+                            matchData.teamB = matchData.teamB || {name: 'Unknown B', logo: ''};
+                            await hydrateSquad('A');
+                            await hydrateSquad('B');
+
+                            let baseSeconds = matchData.rawSeconds || 0;
+                            if (matchData.clockStartedAt) {
+                                const startedAt = matchData.clockStartedAt.toDate ? matchData.clockStartedAt.toDate() : new Date(matchData.clockStartedAt);
+                                matchSeconds = baseSeconds + Math.floor((new Date() - startedAt) / 1000);
+                                isClockRunning = true;
+                                timerInterval = setInterval(() => {
+                                    matchSeconds++; document.getElementById('match-clock-display').innerText = formatClock();
+                                    renderBigScoreboard();
+                                    if(typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
+                                }, 1000);
+                                document.getElementById('clock-toggle-btn').innerText = "Pause";
+                            } else {
+                                matchSeconds = baseSeconds;
+                                document.getElementById('match-clock-display').innerText = formatClock();
+                            }
+
+                            document.getElementById('match-phase-badge').innerText = matchData.status;
+                            
+                            const btn = document.getElementById('phase-btn');
+                            if(matchData.status === 'Pending') { document.getElementById('btn-edit-lineups').style.display='block'; }
+                            else { document.getElementById('btn-edit-lineups').style.display='none'; }
+                            
+                            updateGraphicButtons();
+                            syncPhaseButtonLabel();
+
+                            document.getElementById('penA').innerText = matchData.penalties.A; document.getElementById('penB').innerText = matchData.penalties.B;
+
+                            let rA = matchData.stats.A.reds.length; let rB = matchData.stats.B.reds.length;
+                            let rAHtml = Array(rA).fill(`<div class="red-card-icon"></div>`).join(''); let rBHtml = Array(rB).fill(`<div class="red-card-icon"></div>`).join('');
+
+                            document.getElementById('scoreA-name').innerHTML = `${matchData.teamA.name} ${rAHtml}`; document.getElementById('scoreA-logo').src = matchData.teamA.logo;
+                            document.getElementById('scoreB-name').innerHTML = `${rBHtml} ${matchData.teamB.name}`; document.getElementById('scoreB-logo').src = matchData.teamB.logo;
+                            document.getElementById('posA').value = matchData.stats.A.possession; document.getElementById('posB').value = matchData.stats.B.possession;
+                            updatePenaltyOrderSummary();
+                            renderBigScoreboard();
+                            document.getElementById('half-duration-display').innerText = `${getMatchSettings().halfDuration || 45} minutes per half`;
+                            updateAddedTimeSummary();
+                            updatePenaltyButton();
+
+                            buildStatsUI('A'); buildStatsUI('B'); updateStatDisplays();
+                            document.getElementById('loading-screen').style.display = 'none'; document.getElementById('main-ui').style.display = 'block';
+                            checkMatchWriteAccess();
+                        } else {
+                            // Co-broadcaster synchronization engine
+                            matchData.broadcasterEmail = latest.broadcasterEmail;
+                            matchData.status = latest.status || matchData.status;
+                            matchData.scoreA = latest.scoreA !== undefined ? latest.scoreA : matchData.scoreA;
+                            matchData.scoreB = latest.scoreB !== undefined ? latest.scoreB : matchData.scoreB;
+                            matchData.penalties = latest.penalties || matchData.penalties;
+                            matchData.penaltyEvents = latest.penaltyEvents || matchData.penaltyEvents;
+                            matchData.penaltyOrder = latest.penaltyOrder || matchData.penaltyOrder;
+                            matchData.addedTime = latest.addedTime || matchData.addedTime;
+                            matchData.commentary = latest.commentary || matchData.commentary;
+                            matchData.subsEvents = latest.subsEvents || matchData.subsEvents;
+
+                            if (JSON.stringify(latest.lineupA) !== JSON.stringify(matchData.lineupA)) {
+                                matchData.lineupA = normalizeLineup(latest.lineupA);
+                            }
+                            if (JSON.stringify(latest.lineupB) !== JSON.stringify(matchData.lineupB)) {
+                                matchData.lineupB = normalizeLineup(latest.lineupB);
+                            }
+
+                            // Keep clock in sync
+                            const dbClockStartedAt = latest.clockStartedAt;
+                            const localClockStartedAt = matchData.clockStartedAt;
+                            const dbRawSeconds = latest.rawSeconds || 0;
+                            const dbStartedAtMs = dbClockStartedAt ? (dbClockStartedAt.toDate ? dbClockStartedAt.toDate().getTime() : new Date(dbClockStartedAt).getTime()) : null;
+                            const localStartedAtMs = localClockStartedAt ? (localClockStartedAt.toDate ? localClockStartedAt.toDate().getTime() : new Date(localClockStartedAt).getTime()) : null;
+
+                            if (dbStartedAtMs !== localStartedAtMs || Math.abs(dbRawSeconds - (matchData.rawSeconds || 0)) > 2) {
+                                if (timerInterval) clearInterval(timerInterval);
+                                matchData.clockStartedAt = dbClockStartedAt;
+                                matchData.rawSeconds = dbRawSeconds;
+
+                                if (dbClockStartedAt) {
+                                    const startedAt = dbClockStartedAt.toDate ? dbClockStartedAt.toDate() : new Date(dbClockStartedAt);
+                                    matchSeconds = dbRawSeconds + Math.floor((new Date() - startedAt) / 1000);
+                                    isClockRunning = true;
+                                    timerInterval = setInterval(() => {
+                                        matchSeconds++; 
+                                        document.getElementById('match-clock-display').innerText = formatClock();
+                                        renderBigScoreboard();
+                                        if(typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
+                                    }, 1000);
+                                    document.getElementById('clock-toggle-btn').innerText = "Pause";
+                                } else {
+                                    matchSeconds = dbRawSeconds;
+                                    isClockRunning = false;
+                                    document.getElementById('clock-toggle-btn').innerText = "Start Clock";
+                                    document.getElementById('match-clock-display').innerText = formatClock();
+                                }
+                            }
+
+                            if (latest.stats) {
+                                matchData.stats = latest.stats;
+                                ['A', 'B'].forEach(t => {
+                                    matchData.stats[t] = matchData.stats[t] || {};
+                                    matchData.stats[t].scorers = matchData.stats[t].scorers || [];
+                                    matchData.stats[t].yellows = matchData.stats[t].yellows || [];
+                                    matchData.stats[t].reds = matchData.stats[t].reds || [];
+                                    matchData.stats[t].shots = matchData.stats[t].shots || 0;
+                                    matchData.stats[t].shotsOnTarget = matchData.stats[t].shotsOnTarget || 0;
+                                    matchData.stats[t].possession = matchData.stats[t].possession || 50;
+                                    matchData.stats[t].fouls = matchData.stats[t].fouls || 0;
+                                    matchData.stats[t].corners = matchData.stats[t].corners || 0;
+                                });
+                            }
+
+                            document.getElementById('match-phase-badge').innerText = matchData.status;
+                            document.getElementById('penA').innerText = matchData.penalties.A;
+                            document.getElementById('penB').innerText = matchData.penalties.B;
+                            document.getElementById('posA').value = matchData.stats.A.possession;
+                            document.getElementById('posB').value = matchData.stats.B.possession;
+
+                            let rA = matchData.stats.A.reds.length; let rB = matchData.stats.B.reds.length;
+                            let rAHtml = Array(rA).fill(`<div class="red-card-icon"></div>`).join('');
+                            let rBHtml = Array(rB).fill(`<div class="red-card-icon"></div>`).join('');
+
+                            document.getElementById('scoreA-name').innerHTML = `${matchData.teamA.name} ${rAHtml}`;
+                            document.getElementById('scoreB-name').innerHTML = `${rBHtml} ${matchData.teamB.name}`;
+
+                            updatePenaltyOrderSummary();
+                            updateAddedTimeSummary();
+                            updatePenaltyButton();
+                            updateStatDisplays();
+                            updateGraphicButtons();
+                            syncPhaseButtonLabel();
+                            renderBigScoreboard();
+                            checkMatchWriteAccess();
+                        }
+                    } catch (innerError) {
+                        console.error("Match snap handling error:", innerError);
+                        showError("Error loading match data: " + innerError.message);
+                        var screen = document.getElementById('loading-screen');
+                        if (screen) {
+                            screen.innerHTML = '<div style="color: #ff6b6b; font-weight: bold; font-size: 20px;">Match Stream Error</div>' +
+                                               '<div style="font-size: 14px; color: #eee; margin-top: 10px; max-width: 600px; text-align: left; background: #2a3c54; padding: 15px; border-radius: 8px; font-family: monospace; overflow-x: auto; white-space: pre-wrap;">' + 
+                                               innerError.message + '\n\n' + innerError.stack + 
+                                               '</div>' +
+                                               '<div style="margin-top: 15px;"><button onclick="window.location.reload()" style="background:#e74c3c; border:none; padding:8px 16px; color:#fff; border-radius:4px; font-weight:bold; cursor:pointer;">Retry</button></div>';
+                        }
+                    }
+                }, (error) => {
+                    console.error("onSnapshot failed under loadMatch:", error);
+                    showError("Sync error: " + error.message);
+                    var screen = document.getElementById('loading-screen');
+                    if (screen) {
+                        screen.innerHTML = '<div style="color: #ff6b6b; font-weight: bold; font-size: 20px;">Database Connection Error</div>' +
+                                           '<div style="font-size: 14px; color: #eee; margin-top: 10px; max-width: 600px; text-align: left; background: #2c3e50; padding: 15px; border-radius: 8px; font-family: monospace; overflow-x: auto; white-space: pre-wrap;">' + 
+                                           error.message + '\nCode: ' + error.code + '\n' + error.stack + 
+                                           '</div>';
+                    }
+                });
+            } catch(e) { console.error(e); showError("Error loading match: " + e.message); }
+        }
+        loadMatch();
+
+        function updateGraphicButtons() {
+            document.getElementById('export-controls').style.display = ['HT','FT','ET HT','FINISHED'].includes(matchData.status) ? 'flex' : 'none';
+            document.getElementById('btn-export-ht').style.display = matchData.status === 'HT' ? 'block' : 'none';
+            document.getElementById('btn-export-ft').style.display = matchData.status === 'FT' ? 'block' : 'none';
+            document.getElementById('btn-export-et').style.display = matchData.status === 'ET HT' ? 'block' : 'none';
+            document.getElementById('btn-export-final').style.display = matchData.status === 'FINISHED' ? 'block' : 'none';
+        }
+        function syncPhaseButtonLabel() {
+            const btn = document.getElementById('phase-btn');
+            const settings = getMatchSettings();
+            const knockout = isKnockoutMatch();
+            document.getElementById('clock-controls').style.display = matchData.status === 'FINISHED' ? 'none' : 'flex';
+            document.getElementById('penalties-ui').style.display = matchData.status === 'PEN' ? 'flex' : 'none';
+            document.getElementById('pen-score-display').style.display = matchData.status === 'PEN' ? 'block' : (matchData.penalties.A || matchData.penalties.B ? 'block' : 'none');
+            if(matchData.status === 'Pending') btn.innerText = 'Next Phase';
+            if(matchData.status === 'HT') btn.innerText = 'Start 2nd Half';
+            if(matchData.status === '2H') btn.innerText = (knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) ? 'End 2nd Half (Go to ET)' : 'End Match';
+            if(matchData.status === 'FT') {
+                if(knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) btn.innerText = 'Start Extra Time';
+                else if(knockout && matchData.scoreA === matchData.scoreB && settings.penalties) btn.innerText = 'Start Penalties';
+            }
+            if(matchData.status === 'ET1') btn.innerText = 'End ET 1st Half';
+            if(matchData.status === 'ET HT') btn.innerText = 'Start ET 2nd Half';
+            if(matchData.status === 'ET2') btn.innerText = settings.penalties ? 'End Extra Time' : 'End Match';
+            if(matchData.status === 'PEN') btn.innerText = 'End Match';
+        }
+        const getPenaltyPool = (team) => {
+            const lineup = matchData[`lineup${team}`];
+            const ordered = [...(lineup?.starters || []), ...(lineup?.subs || [])]
+                .map((player) => player.name)
+                .filter(Boolean);
+            return [...new Set(ordered)];
+        };
+        function updatePenaltyOrderSummary() {
+            const aOrder = (matchData.penaltyOrder?.A || []).join(', ');
+            const bOrder = (matchData.penaltyOrder?.B || []).join(', ');
+            const summary = [];
+            if(aOrder) summary.push(`${matchData.teamA.name}: ${aOrder}`);
+            if(bOrder) summary.push(`${matchData.teamB.name}: ${bOrder}`);
+            document.getElementById('pen-order-summary').innerText = summary.length ? summary.join(' | ') : 'No order set yet.';
+        }
+        const getPenaltyTakerName = (team, index) => {
+            const order = matchData.penaltyOrder?.[team] || [];
+            const pool = getPenaltyPool(team);
+            return order[index] || pool[index % Math.max(pool.length, 1)] || `Taker ${index + 1}`;
+        };
+        function renderPenaltyTimeline(team) {
+            const events = matchData?.penaltyEvents?.[team] || [];
+            return events.map((event, index) => `<span class="pen-dot ${event.outcome === 'scored' ? 'scored' : 'missed'}" title="${event.taker || getPenaltyTakerName(team, index)}">${event.outcome === 'scored' ? 'G' : 'X'}</span>`).join('');
+        }
+        function renderPenaltyEventList(team) {
+            const events = matchData?.penaltyEvents?.[team] || [];
+            return events.map((event, index) => `<div><strong style="color:${event.outcome === 'scored' ? '#86efac' : '#fca5a5'}">${event.outcome === 'scored' ? 'Scored' : 'Missed'}</strong> - ${event.taker || getPenaltyTakerName(team, index)}</div>`).join('');
+        }
+        function renderBigScoreboard() {
+            if(!matchData) return;
+            const byId = (id) => document.getElementById(id);
+            if(!byId('big-score-a')) return;
+            byId('big-tournament').innerText = matchData.tournamentName || 'Tournament';
+            byId('big-phase').innerText = matchData.status || 'Pending';
+            byId('big-clock').innerText = formatClock();
+            byId('big-logo-a').src = matchData.teamA.logo || 'logo.png';
+            byId('big-logo-b').src = matchData.teamB.logo || 'logo.png';
+            byId('big-name-a').innerText = matchData.teamA.name || 'Team A';
+            byId('big-name-b').innerText = matchData.teamB.name || 'Team B';
+            byId('big-score-a').innerText = matchData.scoreA || 0;
+            byId('big-score-b').innerText = matchData.scoreB || 0;
+            const showPens = matchData.status === 'PEN' || (matchData.penalties?.A || matchData.penalties?.B);
+            byId('big-pens').style.display = showPens ? 'block' : 'none';
+            byId('big-pen-a').innerText = matchData.penalties?.A || 0;
+            byId('big-pen-b').innerText = matchData.penalties?.B || 0;
+            byId('big-pen-team-a').innerText = matchData.teamA.name || 'Team A';
+            byId('big-pen-team-b').innerText = matchData.teamB.name || 'Team B';
+            byId('big-pen-list-a').innerHTML = renderPenaltyTimeline('A');
+            byId('big-pen-list-b').innerHTML = renderPenaltyTimeline('B');
+            byId('big-pen-events-a').innerHTML = renderPenaltyEventList('A');
+            byId('big-pen-events-b').innerHTML = renderPenaltyEventList('B');
+        }
+        window.openBigScoreboard = () => {
+            renderBigScoreboard();
+            document.getElementById('big-scoreboard-modal').style.display = 'flex';
+        };
+        window.closeBigScoreboard = () => {
+            document.getElementById('big-scoreboard-modal').style.display = 'none';
+        };
+        function updateAddedTimeSummary() {
+            const added = matchData?.addedTime || {};
+            const first = parseInt(added.firstHalf) || 0;
+            const second = parseInt(added.secondHalf) || 0;
+            const etFirst = parseInt(added.etFirstHalf) || 0;
+            const etSecond = parseInt(added.etSecondHalf) || 0;
+            const summary = [];
+            if(added.firstHalf !== undefined && first > 0) summary.push(`1H +${first}`);
+            if(added.secondHalf !== undefined && second > 0) summary.push(`2H +${second}`);
+            if(added.etFirstHalf !== undefined && etFirst > 0) summary.push(`ET1 +${etFirst}`);
+            if(added.etSecondHalf !== undefined && etSecond > 0) summary.push(`ET2 +${etSecond}`);
+            
+            const el = document.getElementById('added-time-summary');
+            if(el) el.innerText = summary.length ? summary.join(' | ') : 'No added time set.';
+            
+            const input1 = document.getElementById('added-1h');
+            const input2 = document.getElementById('added-2h');
+            const inputEt1 = document.getElementById('added-et1');
+            const inputEt2 = document.getElementById('added-et2');
+            if(input1) input1.value = added.firstHalf !== undefined ? added.firstHalf : '';
+            if(input2) input2.value = added.secondHalf !== undefined ? added.secondHalf : '';
+            if(inputEt1) inputEt1.value = added.etFirstHalf !== undefined ? added.etFirstHalf : '';
+            if(inputEt2) inputEt2.value = added.etSecondHalf !== undefined ? added.etSecondHalf : '';
+            
+            const etVisible = isKnockoutMatch() && getMatchSettings().extraTime;
+            if(inputEt1) inputEt1.style.display = etVisible ? 'block' : 'none';
+            if(inputEt2) inputEt2.style.display = etVisible ? 'block' : 'none';
+        }
+        window.saveAddedTime = async () => {
+            try {
+                matchData.addedTime = matchData.addedTime || {};
+                const val1 = document.getElementById('added-1h').value;
+                const val2 = document.getElementById('added-2h').value;
+                const valEt1 = document.getElementById('added-et1') ? document.getElementById('added-et1').value : '';
+                const valEt2 = document.getElementById('added-et2') ? document.getElementById('added-et2').value : '';
+                
+                if(val1 !== '') matchData.addedTime.firstHalf = Math.max(0, parseInt(val1) || 0);
+                if(val2 !== '') matchData.addedTime.secondHalf = Math.max(0, parseInt(val2) || 0);
+                if(valEt1 !== '') matchData.addedTime.etFirstHalf = Math.max(0, parseInt(valEt1) || 0);
+                if(valEt2 !== '') matchData.addedTime.etSecondHalf = Math.max(0, parseInt(valEt2) || 0);
+
+                updateAddedTimeSummary();
+                await updateDoc(doc(db, "matches", matchId), { addedTime: matchData.addedTime });
+                showSuccess('Added time saved.');
+            } catch(e) { showError('Failed to save added time.'); }
+        };
+
+        let isPromptingAddedTime = false;
+        function checkAddedTimePrompt() {
+            if (!matchData || isPromptingAddedTime || !isClockRunning) return;
+            const halfSeconds = getHalfDurationSeconds();
+            const fullSeconds = halfSeconds * 2;
+            const extraHalfSeconds = getExtraHalfSeconds();
+            
+            let target = 0; let key = ''; let label = '';
+            if (matchData.status === '1H') { target = halfSeconds; key = 'firstHalf'; label = '1st Half'; }
+            else if (matchData.status === '2H') { target = fullSeconds; key = 'secondHalf'; label = '2nd Half'; }
+            else if (matchData.status === 'ET1') { target = fullSeconds + extraHalfSeconds; key = 'etFirstHalf'; label = 'ET 1st Half'; }
+            else if (matchData.status === 'ET2') { target = fullSeconds + extraHalfSeconds * 2; key = 'etSecondHalf'; label = 'ET 2nd Half'; }
+            
+            if (target > 0 && matchSeconds >= target) {
+                if (!matchData.addedTime) matchData.addedTime = {};
+                if (matchData.addedTime[key] === undefined) {
+                    isPromptingAddedTime = true;
+                    setTimeout(async () => {
+                        let ans = prompt(`Regular time for ${label} is over! How many minutes of added time?`, "0");
+                        if(ans !== null) {
+                            let mins = parseInt(ans);
+                            if(!isNaN(mins)) {
+                                matchData.addedTime[key] = mins;
+                                updateAddedTimeSummary();
+                                try {
+                                    let updates = { addedTime: matchData.addedTime };
+                                    if(mins > 0) {
+                                        if(!matchData.commentary) matchData.commentary = [];
+                                        matchData.commentary.push({ minute: Math.max(1, Math.ceil(matchSeconds/60)), text: `Added ${mins} minutes of time` });
+                                        updates.commentary = matchData.commentary;
+                                    }
+                                    await updateDoc(doc(db, "matches", matchId), updates);
+                                    if(mins > 0) showSuccess(`Added ${mins} minutes posted to commentary.`);
+                                } catch(e) { console.error(e); }
+                            } else {
+                                matchData.addedTime[key] = 0;
+                                try { await updateDoc(doc(db, "matches", matchId), { addedTime: matchData.addedTime }); } catch(e){}
+                            }
+                        } else {
+                            matchData.addedTime[key] = 0;
+                            try { await updateDoc(doc(db, "matches", matchId), { addedTime: matchData.addedTime }); } catch(e){}
+                        }
+                        isPromptingAddedTime = false;
+                    }, 500);
+                }
+            }
+        }
+        
+        window.openPossessionTracker = () => {
+            window.open(`possession.html?id=${matchId}`, '_blank', 'noopener');
+        };
+        window.openPenaltyOrderModal = () => {
+            if(!matchData.lineupA.confirmed || !matchData.lineupB.confirmed) return showWarning('Confirm both lineups first.');
+            document.getElementById('pen-order-teamA-name').innerText = matchData.teamA.name;
+            document.getElementById('pen-order-teamB-name').innerText = matchData.teamB.name;
+            const buildRows = (team) => {
+                const pool = getPenaltyPool(team);
+                const existing = matchData.penaltyOrder?.[team] || [];
+                const picks = [...existing];
+                while(picks.length < Math.min(5, pool.length)) {
+                    const fallback = pool.find((name) => !picks.includes(name));
+                    if(!fallback) break;
+                    picks.push(fallback);
+                }
+                return Array.from({ length: Math.min(5, pool.length) }, (_, index) => {
+                    const options = pool.map((name) => `<option value="${name}" ${picks[index] === name ? 'selected' : ''}>${name}</option>`).join('');
+                    return `<div class="pen-order-row"><span>Taker ${index + 1}</span><select id="pen-order-${team}-${index}">${options}</select></div>`;
+                }).join('');
+            };
+            document.getElementById('pen-order-listA').innerHTML = buildRows('A');
+            document.getElementById('pen-order-listB').innerHTML = buildRows('B');
+            document.getElementById('pen-order-modal').style.display = 'flex';
+        };
+        window.savePenaltyOrder = async () => {
+            try {
+                const buildOrder = (team) => {
+                    const poolSize = Math.min(5, getPenaltyPool(team).length);
+                    const picks = Array.from({ length: poolSize }, (_, index) => document.getElementById(`pen-order-${team}-${index}`)?.value).filter(Boolean);
+                    if(new Set(picks).size !== picks.length) throw new Error(`Choose unique takers for ${matchData[`team${team}`].name}.`);
+                    return picks;
+                };
+                matchData.penaltyOrder = { A: buildOrder('A'), B: buildOrder('B') };
+                await updateDoc(doc(db, "matches", matchId), { penaltyOrder: matchData.penaltyOrder });
+                document.getElementById('pen-order-modal').style.display = 'none';
+                updatePenaltyOrderSummary();
+                showSuccess('Penalty taker order saved.');
+            } catch(e) {
+                showError(e.message || 'Failed to save penalty order.');
+            }
+        };
+        async function startPenaltyShootout() {
+            const needsOrder = !matchData.penaltyOrder?.A?.length || !matchData.penaltyOrder?.B?.length;
+            if(needsOrder) {
+                openPenaltyOrderModal();
+                showWarning('Set the penalty taker order before starting the shootout.');
+                return false;
+            }
+            matchData.status = 'PEN';
+            const fullTimeSeconds = getHalfDurationSeconds() * 2;
+            const hasPlayedExtraTime = ['ET1', 'ET HT', 'ET2'].includes(matchData.status) || matchSeconds > fullTimeSeconds;
+            matchSeconds = hasPlayedExtraTime ? fullTimeSeconds + (getExtraHalfSeconds() * 2) : fullTimeSeconds;
+            document.getElementById('penalties-ui').style.display='flex';
+            document.getElementById('pen-score-display').style.display='block';
+            return true;
+        }
+
+        // --- INTERACTIVE PITCH LINEUP EDITOR ---
+        let currentLeTeam = 'A';
+        let tempLineup = { A: { starters: [], subs: [] }, B: { starters: [], subs: [] } };
+        let draggedPlayerName = null;
+        let isDraggingFromTray = false;
+
+        window.openLineupEditor = () => {
+            tempLineup = {
+                A: { starters: JSON.parse(JSON.stringify(matchData.lineupA.starters)), subs: JSON.parse(JSON.stringify(matchData.lineupA.subs)) },
+                B: { starters: JSON.parse(JSON.stringify(matchData.lineupB.starters)), subs: JSON.parse(JSON.stringify(matchData.lineupB.subs)) }
+            };
+            toggleLineupTeam('A');
+            document.getElementById('lineup-modal').style.display = 'flex';
+        };
+
+        window.toggleLineupTeam = (team) => {
+            currentLeTeam = team;
+            document.getElementById('btn-le-toggleA').style.background = team === 'A' ? 'var(--accent)' : '#333';
+            document.getElementById('btn-le-toggleB').style.background = team === 'B' ? 'var(--accent)' : '#333';
+            document.getElementById('le-active-team-name').innerText = matchData[`team${team}`].name;
+            
+            // Populate formation select
+            let ppt = getRequiredStarters();
+            const opts = Object.keys(formationPresets[ppt] || formationPresets[11] || {});
+            const formHtml = ['<option value="">Custom Formation</option>', ...opts.map(f => `<option value="${f}">${f}</option>`)].join('');
+            document.getElementById('le-formation-select').innerHTML = formHtml;
+            document.getElementById('le-formation-select').value = matchData[`lineup${team}`].formation || '';
+            
+            renderPitchLineup();
+        };
+
+        function renderPitchLineup() {
+            const team = currentLeTeam;
+            const container = document.getElementById('pitch-players-layer');
+            const tray = document.getElementById('squad-tray');
+            container.innerHTML = '';
+            tray.innerHTML = '';
+
+            const fullSquad = getAvailableSquad(team);
+            const starters = tempLineup[team].starters;
+            const starterNames = new Set(starters.map(s => s.name));
+
+            starters.forEach((p, idx) => {
+                const token = document.createElement('div');
+                token.className = `player-token team-${team}`;
+                token.draggable = true;
+                token.innerHTML = `<div>${p.name.split(' ').map(n => n[0]).join('')}</div><div class="token-label">${p.name}</div>`;
+                
+                const coords = p.x !== null && p.x !== undefined ? { x: p.x, y: p.y } : (positionCoords[p.pos] || { x: 50, y: 50 });
+                token.style.left = `${coords.x}%`;
+                token.style.top = `${coords.y}%`;
+
+                token.ondragstart = (e) => {
+                    draggedPlayerName = p.name;
+                    isDraggingFromTray = false;
+                    e.dataTransfer.setData('text/plain', p.name);
+                };
+                container.appendChild(token);
+            });
+
+            fullSquad.forEach(p => {
+                const isStarter = starterNames.has(p.name);
+                const isSub = tempLineup[team].subs.some(s => s.name === p.name);
+                const el = document.createElement('div');
+                el.className = `tray-player ${isStarter ? 'on-pitch' : ''}`;
+                el.innerText = p.name;
+                if (!isStarter) {
+                    el.draggable = true;
+                    el.ondragstart = (e) => {
+                        draggedPlayerName = p.name;
+                        isDraggingFromTray = true;
+                        e.dataTransfer.setData('text/plain', p.name);
+                    };
+                }
+                tray.appendChild(el);
+            });
+        }
+
+        window.handlePitchDrop = (e) => {
+            e.preventDefault();
+            const rect = document.getElementById('pitch-canvas-container').getBoundingClientRect();
+            const x = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
+            const y = Math.max(5, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
+
+            const team = currentLeTeam;
+            let pIdx = tempLineup[team].starters.findIndex(s => s.name === draggedPlayerName);
+
+            if (isDraggingFromTray) {
+                const fullSquad = getAvailableSquad(team);
+                const squadPlayer = fullSquad.find(s => s.name === draggedPlayerName);
+                if (squadPlayer) {
+                    tempLineup[team].starters.push({ ...clonePlayer(squadPlayer), x, y });
+                    tempLineup[team].subs = tempLineup[team].subs.filter(s => s.name !== draggedPlayerName);
+                }
+            } else if (pIdx !== -1) {
+                tempLineup[team].starters[pIdx].x = x;
+                tempLineup[team].starters[pIdx].y = y;
+            }
+            renderPitchLineup();
+        };
+
+        window.handleTrayDrop = (e) => {
+            e.preventDefault();
+            if (isDraggingFromTray) return;
+            const team = currentLeTeam;
+            const pIdx = tempLineup[team].starters.findIndex(s => s.name === draggedPlayerName);
+            if (pIdx !== -1) {
+                const p = tempLineup[team].starters[pIdx];
+                tempLineup[team].starters.splice(pIdx, 1);
+                if (!tempLineup[team].subs.find(s => s.name === draggedPlayerName)) {
+                    tempLineup[team].subs.push(p);
+                }
+            }
+            renderPitchLineup();
+        };
+
+        window.clearPitch = () => {
+            const team = currentLeTeam;
+            const starters = tempLineup[team].starters.map(s => clonePlayer(s));
+            tempLineup[team].starters = [];
+            starters.forEach(s => {
+                if(!tempLineup[team].subs.some(sub => sub.name === s.name)) {
+                    tempLineup[team].subs.push(s);
+                }
+            });
+            renderPitchLineup();
+        };
+
+        window.applyFormationPresetToPitch = () => {
+            const team = currentLeTeam;
+            const formation = document.getElementById('le-formation-select').value;
+            if (!formation) return;
+
+            let ppt = getRequiredStarters();
+            const config = formationPresets[ppt]?.[formation] || formationPresets[11]?.[formation];
+            if (!config) return;
+
+            const fullSquad = getAvailableSquad(team);
+            const newStarters = [];
+            const remainingPlayers = [...fullSquad];
+
+            config.forEach(pos => {
+                let pIdx = remainingPlayers.findIndex(p => p.pos === pos);
+                if (pIdx === -1) pIdx = 0;
+                
+                if (remainingPlayers[pIdx]) {
+                    const coords = positionCoords[pos] || { x: 50, y: 50 };
+                    newStarters.push({ ...clonePlayer(remainingPlayers[pIdx]), pos, x: coords.x, y: coords.y });
+                    remainingPlayers.splice(pIdx, 1);
+                }
+            });
+
+            tempLineup[team].starters = newStarters;
+            tempLineup[team].subs = remainingPlayers;
+            renderPitchLineup();
+        };
+
+        window.saveLineups = async () => {
+            try {
+                const ppt = getRequiredStarters();
+                if (tempLineup.A.starters.length !== ppt || tempLineup.B.starters.length !== ppt) {
+                    return showWarning(`Select exactly ${ppt} starters for each team.`);
+                }
+                
+                matchData.lineupA = { 
+                    ...normalizeLineup(tempLineup.A), 
+                    confirmed: true, 
+                    formation: document.getElementById('le-formation-select').value || matchData.lineupA.formation 
+                };
+                matchData.lineupB = { 
+                    ...normalizeLineup(tempLineup.B), 
+                    confirmed: true,
+                    formation: matchData.lineupB.formation 
+                };
+                
+                await updateDoc(doc(db, "matches", matchId), {
+                    lineupA: matchData.lineupA,
+                    lineupB: matchData.lineupB
+                });
+                document.getElementById('lineup-modal').style.display = 'none';
+                showSuccess("Lineups confirmed and synchronized.");
+            } catch(e) {
+                console.error(e);
+                showError("Failed to save lineups.");
+            }
+        };
+
+        // --- SUBSTITUTIONS ---
+        const getActivePlayers = (team) => {
+            let active = matchData[`lineup${team}`].starters.map(s => s.name);
+            matchData.subsEvents[team].forEach(e => {
+                const idx = active.findIndex(n => n?.trim() === e.out?.trim());
+                if (idx !== -1) active.splice(idx, 1);
+                active.push(e.in);
+            });
+            return active;
+        }
+
+        window.openSubModal = (team) => {
+            if(!matchData[`lineup${team}`].confirmed) return showWarning("Confirm the lineups before recording substitutions.");
+            currentSubTeam = team;
+            let offSel = document.getElementById('sub-out-select'); offSel.innerHTML = '';
+            getActivePlayers(team).forEach(p => { if(p) offSel.add(new Option(p, p)); });
+            
+            let inSel = document.getElementById('sub-in-select'); inSel.innerHTML = '';
+            let all = [...matchData[`lineup${team}`].starters, ...matchData[`lineup${team}`].subs].map(s=>s.name);
+            all.filter(p => !getActivePlayers(team).includes(p)).forEach(p => { if(p) inSel.add(new Option(p, p)); });
+            
+            document.getElementById('sub-min-input').value = Math.max(1, Math.ceil(matchSeconds/60));
+            document.getElementById('sub-modal').style.display = 'flex';
+        }
+
+        window.confirmSub = async () => {
+            try {
+                let pOut = document.getElementById('sub-out-select').value;
+                let pIn = document.getElementById('sub-in-select').value;
+                let min = document.getElementById('sub-min-input').value || Math.max(1, Math.ceil(matchSeconds/60));
+                if(!pOut || !pIn) return showWarning("Select both players.");
+                
+                matchData.subsEvents[currentSubTeam].push({ out: pOut, in: pIn, minute: min });
+                await updateDoc(doc(db, "matches", matchId), { subsEvents: matchData.subsEvents });
+                document.getElementById('sub-modal').style.display = 'none';
+                showSuccess("Sub recorded.");
+            } catch(e) { console.error(e); showError("Failed to save sub: " + e.message); }
+        }
+
+        // --- CLOCK & PHASE ENGINE ---
+        window.toggleClock = async () => {
+            const btn = document.getElementById('clock-toggle-btn');
+            
+            if(matchData.status === 'Pending') { 
+                const requiredStarters = getRequiredStarters();
+                if(!matchData.lineupA.confirmed || !matchData.lineupB.confirmed) {
+                    return showWarning("Confirm both lineups before starting the match.");
+                }
+                if(matchData.lineupA.starters.length !== requiredStarters || matchData.lineupB.starters.length !== requiredStarters) {
+                    return showWarning(`Each team must have exactly ${requiredStarters} starters before kickoff.`);
+                }
+                matchData.status = '1H'; 
+                document.getElementById('match-phase-badge').innerText='1H'; 
+                document.getElementById('btn-edit-lineups').style.display='none';
+                document.getElementById('export-controls').style.display='flex';
+                await updateDoc(doc(db, "matches", matchId), { status: '1H' });
+            }
+
+            if (isClockRunning) {
+                clearInterval(timerInterval); isClockRunning = false; btn.innerText = "Resume";
+                updateDoc(doc(db, "matches", matchId), { rawSeconds: matchSeconds, clockStartedAt: null });
+            } else {
+                updateDoc(doc(db, "matches", matchId), { rawSeconds: matchSeconds, clockStartedAt: new Date() });
+                timerInterval = setInterval(() => {
+                    matchSeconds++; document.getElementById('match-clock-display').innerText = formatClock();
+                    renderBigScoreboard();
+                    if(typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
+                }, 1000);
+                isClockRunning = true; btn.innerText = "Pause";
+            }
+        }
+
+        window.advancePhase = async () => {
+            try {
+                if(isClockRunning) window.toggleClock(); 
+                const btn = document.getElementById('phase-btn');
+                const settings = getMatchSettings();
+                const knockout = isKnockoutMatch();
+                const halfSeconds = getHalfDurationSeconds();
+                const fullTimeSeconds = halfSeconds * 2;
+                const extraHalfSeconds = getExtraHalfSeconds();
+                
+                switch(matchData.status) {
+                    case '1H':
+                        if(matchSeconds < halfSeconds + ((matchData.addedTime?.firstHalf || 0) * 60) && !confirm("End the 1st half before the selected added time is complete?")) return;
+                        matchData.status = 'HT'; btn.innerText = "Start 2nd Half"; 
+                        break;
+                    case 'HT':
+                        matchData.status = '2H'; matchSeconds = halfSeconds; 
+                        btn.innerText = (knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) ? "End 2nd Half (Go to ET)" : "End Match"; 
+                        window.toggleClock(); break;
+                    case '2H':
+                        if(!confirm(matchSeconds < fullTimeSeconds + ((matchData.addedTime?.secondHalf || 0) * 60) ? "End the 2nd half before the selected added time is complete?" : "End the 2nd Half?")) return;
+                        matchData.status = 'FT'; matchSeconds = fullTimeSeconds; 
+                        if(knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) { btn.innerText = "Start Extra Time"; document.getElementById('clock-controls').style.display='flex'; }
+                        else if(knockout && matchData.scoreA === matchData.scoreB && settings.penalties) {
+                            const canStart = await startPenaltyShootout();
+                            if(!canStart) return;
+                            btn.innerText = "End Match";
+                        }
+                        else { triggerEndMatch(); return; }
+                        break;
+                    case 'FT':
+                        if(knockout && settings.extraTime) { matchData.status = 'ET1'; matchSeconds = fullTimeSeconds; btn.innerText = "End ET 1st Half"; window.toggleClock(); }
+                        else if(knockout && settings.penalties) {
+                            const canStart = await startPenaltyShootout();
+                            if(!canStart) return;
+                            btn.innerText = "End Match";
+                        }
+                        break;
+                    case 'ET1':
+                        matchData.status = 'ET HT'; matchSeconds = fullTimeSeconds + extraHalfSeconds; btn.innerText = "Start ET 2nd Half"; break;
+                    case 'ET HT':
+                        matchData.status = 'ET2'; matchSeconds = fullTimeSeconds + extraHalfSeconds; btn.innerText = "End Extra Time"; window.toggleClock(); break;
+                    case 'ET2':
+                        if(!confirm("End Extra Time?")) return;
+                        if(matchData.scoreA === matchData.scoreB && settings.penalties) {
+                            const canStart = await startPenaltyShootout();
+                            if(!canStart) return;
+                            btn.innerText = "End Match";
+                        }
+                        else { triggerEndMatch(); return; }
+                        break;
+                    case 'PEN':
+                        triggerEndMatch(); return;
+                }
+                
+                updateGraphicButtons();
+                syncPhaseButtonLabel();
+                document.getElementById('match-phase-badge').innerText = matchData.status;
+                document.getElementById('match-clock-display').innerText = formatClock();
+                renderBigScoreboard();
+                await updateDoc(doc(db, "matches", matchId), { status: matchData.status, rawSeconds: matchSeconds });
+            } catch(e) { console.error(e); showError("Failed to advance phase."); }
+        }
+
+        async function triggerEndMatch() {
+            // Auto Advance Knockout Bracket (Only if official and has a node)
+            if (matchData.isOfficial && matchData.bracketNode && (matchData.bracketNode.startsWith('R') || matchData.bracketNode.startsWith('W') || matchData.bracketNode.startsWith('L') || matchData.bracketNode.startsWith('GF') || matchData.bracketNode.startsWith('TP'))) {
+                let winner = null;
+                let loser = null;
+                if(matchData.scoreA > matchData.scoreB) { winner = matchData.teamA; winner.roster = getAvailableSquad('A'); }
+                else if(matchData.scoreB > matchData.scoreA) { winner = matchData.teamB; winner.roster = getAvailableSquad('B'); }
+                else if(matchData.penalties.A > matchData.penalties.B) { winner = matchData.teamA; winner.roster = getAvailableSquad('A'); }
+                else if(matchData.penalties.B > matchData.penalties.A) { winner = matchData.teamB; winner.roster = getAvailableSquad('B'); }
+                if(winner) {
+                    loser = winner.id === matchData.teamA.id ? matchData.teamB : matchData.teamA;
+                    loser.roster = winner.id === matchData.teamA.id ? getAvailableSquad('B') : getAvailableSquad('A');
+                }
+
+                if(winner) { 
+                    try {
+                        const cleanParticipant = (participant) => ({
+                            team: { id: participant.id, name: participant.name, logo: participant.logo || "" },
+                            roster: (participant.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }))
+                        });
+                        const upsertParticipant = async (nodeId, slot, participant) => {
+                            const clean = cleanParticipant(participant);
+                            const qNext = query(collection(db, "matches"), where("tournamentId", "==", matchData.tournamentId), where("bracketNode", "==", nodeId));
+                            const snap = await getDocs(qNext);
+                            const fieldPrefix = slot === 'A' ? 'A' : 'B';
+                            if(!snap.empty) {
+                                await updateDoc(doc(db, "matches", snap.docs[0].id), {
+                                    [`team${fieldPrefix}`]: clean.team,
+                                    [`squad${fieldPrefix}`]: clean.roster,
+                                    [`lineup${fieldPrefix}`]: { starters: [], subs: [], formation: '', confirmed: false }
+                                });
+                                return;
+                            }
+                            await addDoc(collection(db, "matches"), {
+                                tournamentId: matchData.tournamentId, tournamentName: matchData.tournamentName, tournamentPhase: matchData.tournamentPhase, tournamentTypeKey: matchData.tournamentTypeKey || getMatchTypeKey(), bracketSize: matchData.bracketSize, playersPerTeam: matchData.playersPerTeam || 9, isOfficial: true, bracketNode: nodeId,
+                                teamA: slot === 'A' ? clean.team : { id: 'TBD', name: 'TBD', logo: '' },
+                                teamB: slot === 'B' ? clean.team : { id: 'TBD', name: 'TBD', logo: '' },
+                                timeInfo: "TBD", status: "Pending", rawSeconds: 0, scoreA: 0, scoreB: 0, penalties: {A:0, B:0}, penaltyEvents: {A:[], B:[]}, commentary:[], subsEvents:{A:[],B:[]},
+                                stats: { A: {shots:0, shotsOnTarget:0, possession:50, fouls:0, corners:0, yellows:[], reds:[], scorers:[]}, B: {shots:0, shotsOnTarget:0, possession:50, fouls:0, corners:0, yellows:[], reds:[], scorers:[]} },
+                                squadA: slot === 'A' ? clean.roster : [],
+                                squadB: slot === 'B' ? clean.roster : [],
+                                lineupA: { starters: [], subs: [], formation: '', confirmed: false },
+                                lineupB: { starters: [], subs: [], formation: '', confirmed: false },
+                                ratings: {}, motm: null, penaltyOrder: {A:[], B:[]}, settingsSnapshot: getMatchSettings(), timestamp: new Date()
+                            });
+                        };
+
+                        if(getMatchTypeKey() === 'double_elimination') {
+                            const parts = matchData.bracketNode.split('-');
+                            const bracket = parts[0][0];
+                            const r = parseInt(parts[0].substring(1)) || 0;
+                            const mNode = parseInt(parts[1]?.substring(1)) || 0;
+                            const totalRounds = Math.log2(matchData.bracketSize || 4);
+                            if(bracket === 'W') {
+                                if(r < totalRounds - 1) {
+                                    await upsertParticipant(`W${r + 1}-M${Math.floor(mNode / 2)}`, mNode % 2 === 0 ? 'A' : 'B', winner);
+                                    await upsertParticipant(`L${r * 2}-M${Math.floor(mNode / 2)}`, mNode % 2 === 0 ? 'A' : 'B', loser);
+                                } else {
+                                    await upsertParticipant('GF-M0', 'A', winner);
+                                    await upsertParticipant(`L${Math.max(0, totalRounds * 2 - 3)}-M0`, 'B', loser);
+                                }
+                            } else if(bracket === 'L') {
+                                const lastLosersRound = Math.max(0, totalRounds * 2 - 3);
+                                if(r < lastLosersRound) await upsertParticipant(`L${r + 1}-M${Math.floor(mNode / 2)}`, mNode % 2 === 0 ? 'A' : 'B', winner);
+                                else await upsertParticipant('GF-M0', 'B', winner);
+                            } else if(matchData.bracketNode === 'GF-M0' && winner.id === matchData.teamB.id) {
+                                await upsertParticipant('GFR-M0', 'A', { ...matchData.teamA, roster: getAvailableSquad('A') });
+                                await upsertParticipant('GFR-M0', 'B', { ...matchData.teamB, roster: getAvailableSquad('B') });
+                            }
+                        } else {
+                        let parts = matchData.bracketNode.split('-');
+                        let r = parseInt(parts[0].substring(1)); let mNode = parseInt(parts[1].substring(1));
+                        
+                        let totalRounds = Math.log2(matchData.bracketSize || 4);
+                        if(r < totalRounds - 1) { // If not the final
+                            let nextR = r + 1; let nextM = Math.floor(mNode / 2); let isTeamA = (mNode % 2 === 0);
+                            let nextNodeId = `R${nextR}-M${nextM}`;
+                            
+                            await upsertParticipant(nextNodeId, isTeamA ? 'A' : 'B', winner);
+                            if(getMatchSettings().thirdPlace && r === totalRounds - 2) {
+                                await upsertParticipant('TP-M0', mNode % 2 === 0 ? 'A' : 'B', loser);
+                            }
+                        }
+                        }
+                    } catch(e) { console.error("Bracket update error: ", e); }
+                }
+            }
+
+            const sel = document.getElementById('motm-select'); sel.innerHTML = '';
+            const optA = document.createElement('optgroup'); optA.label = matchData.teamA.name; matchData.lineupA.starters.forEach(p=>{if(p.name) optA.appendChild(new Option(p.name, p.name))}); sel.appendChild(optA);
+            const optB = document.createElement('optgroup'); optB.label = matchData.teamB.name; matchData.lineupB.starters.forEach(p=>{if(p.name) optB.appendChild(new Option(p.name, p.name))}); sel.appendChild(optB);
+            document.getElementById('motm-modal').style.display='flex';
+        }
+
+        window.confirmMOTM = async () => {
+            matchData.motm = document.getElementById('motm-select').value;
+            matchData.status = 'FINISHED'; 
+            document.getElementById('motm-modal').style.display='none';
+            document.getElementById('clock-controls').style.display='none'; 
+            document.getElementById('match-phase-badge').innerText = 'FINISHED';
+            updateGraphicButtons();
+            await updateDoc(doc(db, "matches", matchId), { status: 'FINISHED', motm: matchData.motm, rawSeconds: matchSeconds });
+            showSuccess("Match ended. MOTM saved and bracket updated.");
+        }
+
+        // --- STAT CONTROLS & EVENTS ---
+        let defaultStatKeys = ['goals', 'shots', 'shotsOnTarget', 'fouls', 'corners', 'yellows', 'reds'];
+        let statKeys = [...defaultStatKeys];
+        const extendedStatKeys = ['offsides', 'chances', 'bigChances', 'touchesBox', 'passes', 'tackles', 'blocks', 'throws'];
+        
+        function buildStatsUI(team) {
+            let html = '';
+            
+            const settings = getMatchSettings();
+            if (settings && settings.extendedRecord) {
+                statKeys = [...defaultStatKeys, ...extendedStatKeys];
+            } else {
+                statKeys = [...defaultStatKeys];
+            }
+
+            statKeys.forEach(k => { html += `<div class="stat-row"><span style="text-transform:capitalize;">${k.replace(/([A-Z])/g, ' $1')}</span><div class="stat-controls"><button onclick="changeStat('${team}','${k}',-1)">-</button><span class="stat-value" id="val${team}-${k}">0</span><button onclick="changeStat('${team}','${k}',1)">+</button></div></div>`; });
+            document.getElementById(`stats${team}-container`).innerHTML = html;
+        }
+
+        window.updateStatDisplays = () => {['A','B'].forEach(team => {
+                document.getElementById(`score${team}`).innerText = matchData[`score${team}`];
+                let rC = matchData.stats[team].reds.length;
+                let rHtml = Array(rC).fill(`<div class="red-card-icon"></div>`).join('');
+                document.getElementById(`score${team}-name`).innerHTML = team==='A' ? `${matchData.teamA.name} ${rHtml}` : `${rHtml} ${matchData.teamB.name}`;
+                statKeys.forEach(k => { let val = matchData.stats[team][k]; document.getElementById(`val${team}-${k}`).innerText = Array.isArray(val) ? val.length : val; });
+            });
+            renderBigScoreboard();
+        }
+
+        window.updatePossession = async (changedTeam) => {
+            try {
+                let valA = parseInt(document.getElementById('posA').value) || 0;
+                let valB = parseInt(document.getElementById('posB').value) || 0;
+                if (changedTeam === 'A') { valB = 100 - valA; document.getElementById('posB').value = valB; } else { valA = 100 - valB; document.getElementById('posA').value = valA; }
+                matchData.stats.A.possession = valA; matchData.stats.B.possession = valB;
+                await updateDoc(doc(db, "matches", matchId), { "stats.A.possession": valA, "stats.B.possession": valB });
+            } catch(e) { console.error(e); }
+        }
+
+        window.changeStat = async (team, key, amt) => {
+            try {
+                if (key === 'throws') {
+                    if (Array.isArray(matchData.stats[team][key])) {
+                        matchData.stats[team][key] = matchData.stats[team][key].length;
+                    } else if (matchData.stats[team][key] === undefined) {
+                        matchData.stats[team][key] = 0;
+                    }
+                }
+                if (key === 'fouls') {
+                    if (!Array.isArray(matchData.stats[team][key])) {
+                        let val = parseInt(matchData.stats[team][key]) || 0;
+                        matchData.stats[team][key] = [];
+                        for (let i = 0; i < val; i++) {
+                            matchData.stats[team][key].push({ name: "Anonymous", minute: 1 });
+                        }
+                    }
+                }
+                if(extendedStatKeys.includes(key) && key !== 'throws' && !matchData.stats[team][key]) {
+                    matchData.stats[team][key] = [];
+                }
+                
+                let isArr = Array.isArray(matchData.stats[team][key]);
+                let requiresPlayer = ['goals', 'yellows', 'reds', 'fouls', ...extendedStatKeys].includes(key);
+                if (key === 'throws') {
+                    requiresPlayer = false;
+                }
+
+                const quickStatsToggle = document.getElementById('quick-stats-toggle');
+                const isQuickStatsOn = quickStatsToggle && quickStatsToggle.checked;
+                
+                // Exclude fouls, offsides, big chances, tackles and blocks from quick mark mode
+                const excludedFromQuickStats = ['fouls', 'offsides', 'bigChances', 'tackles', 'blocks'];
+                if (isQuickStatsOn && !excludedFromQuickStats.includes(key)) {
+                    requiresPlayer = false;
+                }
+
+                if(amt > 0 && requiresPlayer) {
+                    pendingStat = {team, key};
+                    document.getElementById('ev-title').innerText = `Record ${key.replace(/([A-Z])/g, ' $1').toUpperCase()}`;
+                    
+                    const sel = document.getElementById('ev-player'); sel.innerHTML='';
+                    let roster =[...matchData[`lineup${team}`].starters, ...matchData[`lineup${team}`].subs];
+                    roster.forEach(p => { if(p.name) sel.add(new Option(p.name, p.name)); });
+                    
+                    if(key === 'goals') {
+                        document.getElementById('ev-og-container').style.display = 'block';
+                        document.getElementById('ev-og').checked = false;
+                        const astSel = document.getElementById('ev-assist'); astSel.innerHTML='<option value="None">None</option>';
+                        roster.forEach(p => { if(p.name) astSel.add(new Option(p.name, p.name)); });
+                        document.getElementById('ev-assist-container').style.display = 'block';
+                    } else { 
+                        document.getElementById('ev-og-container').style.display = 'none';
+                        document.getElementById('ev-assist-container').style.display = 'none'; 
+                    }
+
+                    document.getElementById('ev-min').value = Math.max(1, Math.ceil(matchSeconds/60));
+                    document.getElementById('event-modal').style.display='flex';
+                    return;
+                }
+
+                if(amt < 0 && requiresPlayer) {
+                    // Show recall modal instead of blind pop
+                    const events = key === 'goals' ? matchData.stats[team].scorers : matchData.stats[team][key];
+                    if(!events || events.length === 0) return showWarning(`No ${key} to remove.`);
+                    pendingRecall = { team, key };
+                    document.getElementById('recall-reason-container').style.display = 'block';
+                    let listHtml = '';
+                    events.forEach((ev, idx) => {
+                        const name = typeof ev === 'string' ? ev : ev.name;
+                        const minute = typeof ev === 'string' ? '?' : (ev.minute || '?');
+                        const assist = ev.assist && ev.assist !== 'None' ? ` (Ast: ${ev.assist})` : '';
+                        let label = `${name} - ${minute}'`;
+                        if (key === 'goals') label = `⚽ ${name}${assist} - ${minute}'`;
+                        else if (key === 'yellows') label = `🟨 ${name} - ${minute}'`;
+                        else if (key === 'reds') label = `🟥 ${name} - ${minute}'`;
+                        else label = `${key.replace(/([A-Z])/g, ' $1')} - ${name} - ${minute}'`;
+                        listHtml += `<label style="display:flex; align-items:center; gap:10px; padding:10px; background:#f9f9f9; border-radius:6px; margin-bottom:6px; cursor:pointer; border:1px solid #ddd;">
+                            <input type="radio" name="recall-event" value="${idx}" ${idx === events.length - 1 ? 'checked' : ''}>
+                            <span style="font-size:14px;">${label}</span>
+                        </label>`;
+                    });
+                    document.getElementById('recall-events-list').innerHTML = listHtml;
+                    document.getElementById('recall-modal').style.display = 'flex';
+                    return;
+                }
+
+                if(amt < 0) {
+                    if(isArr && matchData.stats[team][key].length > 0) matchData.stats[team][key].pop();
+                    else if(!isArr && matchData.stats[team][key] > 0) matchData.stats[team][key]--;
+                } else {
+                    if(isArr) {
+                        matchData.stats[team][key].push({
+                            name: "Anonymous",
+                            minute: Math.max(1, Math.ceil(matchSeconds/60))
+                        });
+                    } else {
+                        matchData.stats[team][key]++;
+                    }
+                }
+
+                updateStatDisplays();
+                await updateDoc(doc(db, "matches", matchId), { stats: matchData.stats, scoreA: matchData.scoreA, scoreB: matchData.scoreB });
+            } catch(e) { showError("Failed to update stat: " + e.message); }
+        }
+
+        window.saveEvent = async () => {
+            try {
+                const team = pendingStat.team; const key = pendingStat.key;
+                const p = document.getElementById('ev-player').value || "Unknown"; 
+                const m = document.getElementById('ev-min').value || "";
+                let ratingUpdates = {};
+                
+                if(key === 'goals') { 
+                    const isOg = document.getElementById('ev-og') && document.getElementById('ev-og').checked;
+                    let finalP = isOg ? p + " (OG)" : p;
+                    const ast = isOg ? "None" : (document.getElementById('ev-assist').value || "None");
+                    
+                    matchData.stats[team].scorers.push({name: finalP, minute: m, assist: ast}); matchData[`score${team}`]++;
+                    // Apply dynamic rating modifiers based on current rating
+                    if(!isOg) {
+                        const pRatingObj = matchData.ratings?.[p] || {sum:0, votes:0, modifier:0};
+                        let currentRating = (pRatingObj.votes > 0 ? (pRatingObj.sum / pRatingObj.votes) : 6.0) + (pRatingObj.modifier || 0);
+                        let delta = currentRating < 7 ? 1.0 : (currentRating < 8 ? 0.5 : (currentRating < 9 ? 0.25 : 0.1));
+                        ratingUpdates[`ratings.${p}.modifier`] = increment(delta);
+                        
+                        if(ast && ast !== 'None') {
+                            const astRatingObj = matchData.ratings?.[ast] || {sum:0, votes:0, modifier:0};
+                            let currentAstRating = (astRatingObj.votes > 0 ? (astRatingObj.sum / astRatingObj.votes) : 6.0) + (astRatingObj.modifier || 0);
+                            let astDelta = currentAstRating < 7 ? 0.5 : (currentAstRating < 8 ? 0.25 : (currentAstRating < 9 ? 0.125 : 0.05));
+                            ratingUpdates[`ratings.${ast}.modifier`] = increment(astDelta);
+                        }
+                    } else {
+                        ratingUpdates[`ratings.${p}.modifier`] = increment(-1.0);
+                    }
+                } 
+                else {
+                    if ((extendedStatKeys.includes(key) || key === 'fouls') && key !== 'throws' && !matchData.stats[team][key]) {
+                        matchData.stats[team][key] = [];
+                    }
+                    if (key !== 'throws') {
+                        matchData.stats[team][key].push({name: p, minute: m});
+                    }
+                    if(key === 'reds') {
+                        ratingUpdates[`ratings.${p}.modifier`] = increment(-1.5);
+                    } else if (key === 'yellows') {
+                        ratingUpdates[`ratings.${p}.modifier`] = increment(-0.5);
+                    } else if (key === 'fouls') {
+                        ratingUpdates[`ratings.${p}.modifier`] = increment(-0.1);
+                    } else if (extendedStatKeys.includes(key) && key !== 'throws') {
+                        ratingUpdates[`ratings.${p}.modifier`] = increment(0.1);
+                    }
+                }
+                
+                document.getElementById('event-modal').style.display='none'; updateStatDisplays();
+                await updateDoc(doc(db, "matches", matchId), { stats: matchData.stats, scoreA: matchData.scoreA, scoreB: matchData.scoreB, ...ratingUpdates });
+            } catch(e) { showError("Failed to save event: " + e.message); }
+        }
+
+        // --- RECALL EVENT (decrement with selection) ---
+        let pendingRecall = null;
+        window.confirmRecall = async () => {
+            if(!pendingRecall) return;
+            try {
+                const { team, key } = pendingRecall;
+                const selectedRadio = document.querySelector('input[name="recall-event"]:checked');
+                if(!selectedRadio) return showWarning('Select an event to remove.');
+                const idx = parseInt(selectedRadio.value);
+                const reason = document.getElementById('recall-reason').value;
+                let ratingUpdates = {};
+
+                if(key === 'goals') {
+                    const removed = matchData.stats[team].scorers[idx];
+                    if(removed) {
+                        const playerName = removed.name;
+                        const isOg = playerName.includes('(OG)');
+                        const baseName = isOg ? playerName.replace(' (OG)', '') : playerName;
+                        // Reverse rating modifier
+                        if(isOg) {
+                            ratingUpdates[`ratings.${baseName}.modifier`] = increment(1.0); // reverse the -1.0
+                        } else {
+                            const pRatingObj = matchData.ratings?.[baseName] || {sum:0, votes:0, modifier:0};
+                            let currentRating = (pRatingObj.votes > 0 ? (pRatingObj.sum / pRatingObj.votes) : 6.0) + (pRatingObj.modifier || 0);
+                            let delta = currentRating < 7 ? 1.0 : (currentRating < 8 ? 0.5 : (currentRating < 9 ? 0.25 : 0.1));
+                            ratingUpdates[`ratings.${baseName}.modifier`] = increment(-delta);
+                            // Reverse assist modifier
+                            if(removed.assist && removed.assist !== 'None') {
+                                const astRatingObj = matchData.ratings?.[removed.assist] || {sum:0, votes:0, modifier:0};
+                                let currentAstRating = (astRatingObj.votes > 0 ? (astRatingObj.sum / astRatingObj.votes) : 6.0) + (astRatingObj.modifier || 0);
+                                let astDelta = currentAstRating < 7 ? 0.5 : (currentAstRating < 8 ? 0.25 : (currentAstRating < 9 ? 0.125 : 0.05));
+                                ratingUpdates[`ratings.${removed.assist}.modifier`] = increment(-astDelta);
+                            }
+                        }
+                        matchData.stats[team].scorers.splice(idx, 1);
+                        if(matchData[`score${team}`] > 0) matchData[`score${team}`]--;
+                    }
+                } else if(key === 'yellows') {
+                    const removed = matchData.stats[team].yellows[idx];
+                    if(removed) {
+                        const playerName = typeof removed === 'string' ? removed : removed.name;
+                        ratingUpdates[`ratings.${playerName}.modifier`] = increment(0.5); // reverse the -0.5
+                        matchData.stats[team].yellows.splice(idx, 1);
+                    }
+                } else if(key === 'reds') {
+                    const removed = matchData.stats[team].reds[idx];
+                    if(removed) {
+                        const playerName = typeof removed === 'string' ? removed : removed.name;
+                        ratingUpdates[`ratings.${playerName}.modifier`] = increment(1.5); // reverse the -1.5
+                        matchData.stats[team].reds.splice(idx, 1);
+                    }
+                } else if(key === 'fouls') {
+                    const removed = matchData.stats[team].fouls[idx];
+                    if(removed) {
+                        const playerName = typeof removed === 'string' ? removed : removed.name;
+                        ratingUpdates[`ratings.${playerName}.modifier`] = increment(0.1); // reverse the -0.1
+                        matchData.stats[team].fouls.splice(idx, 1);
+                    }
+                } else if(extendedStatKeys.includes(key)) {
+                    const removed = matchData.stats[team][key][idx];
+                    if(removed) {
+                        const playerName = typeof removed === 'string' ? removed : removed.name;
+                        ratingUpdates[`ratings.${playerName}.modifier`] = increment(-0.1); 
+                        matchData.stats[team][key].splice(idx, 1);
+                    }
+                }
+
+                document.getElementById('recall-modal').style.display = 'none';
+                updateStatDisplays();
+                updatePenaltyButton();
+                await updateDoc(doc(db, "matches", matchId), { stats: matchData.stats, scoreA: matchData.scoreA, scoreB: matchData.scoreB, ...ratingUpdates });
+                showSuccess(`Event recalled (${reason}).`);
+                pendingRecall = null;
+            } catch(e) { showError('Failed to recall event: ' + e.message); }
+        };
+
+        // --- EDIT EVENTS ---
+        let editEventsTab = 'goals';
+        window.showEditTab = (tab) => {
+            editEventsTab = tab;
+            ['goals','yellows','reds'].forEach(t => {
+                document.getElementById(`edit-tab-${t}`).style.background = t === tab ? '#27ae60' : '#555';
+            });
+            renderEditEvents();
+        };
+        window.openEditEventsModal = () => {
+            editEventsTab = 'goals';
+            showEditTab('goals');
+            document.getElementById('edit-events-modal').style.display = 'flex';
+        };
+        function renderEditEvents() {
+            let html = '';
+            ['A','B'].forEach(team => {
+                const teamName = matchData[`team${team}`].name;
+                html += `<h4 style="color:#2c3e50; border-bottom:2px solid #ddd; padding-bottom:5px; margin:15px 0 10px;">${teamName}</h4>`;
+                const events = editEventsTab === 'goals' ? matchData.stats[team].scorers : matchData.stats[team][editEventsTab];
+                if(!events || events.length === 0) {
+                    html += `<p style="color:#888; font-size:13px;">No ${editEventsTab} recorded.</p>`;
+                    return;
+                }
+                events.forEach((ev, idx) => {
+                    const name = typeof ev === 'string' ? ev : ev.name;
+                    const minute = typeof ev === 'string' ? '' : (ev.minute || '');
+                    if(editEventsTab === 'goals') {
+                        const assist = ev.assist || 'None';
+                        html += `<div style="background:#f9f9f9; padding:10px; border-radius:6px; margin-bottom:8px; border:1px solid #ddd;">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                <label style="font-size:12px; font-weight:600;">Scorer</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${name}" style="flex:1; min-width:120px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <label style="font-size:12px; font-weight:600;">Min</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${minute}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <label style="font-size:12px; font-weight:600;">Assist</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-assist" value="${assist}" style="flex:1; min-width:100px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                            </div>
+                        </div>`;
+                    } else {
+                        html += `<div style="background:#f9f9f9; padding:10px; border-radius:6px; margin-bottom:8px; border:1px solid #ddd;">
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <label style="font-size:12px; font-weight:600;">Player</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${name}" style="flex:1; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <label style="font-size:12px; font-weight:600;">Min</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${minute}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                            </div>
+                        </div>`;
+                    }
+                });
+            });
+            document.getElementById('edit-events-container').innerHTML = html || '<p style="color:#888;">No events to edit.</p>';
+        }
+        window.saveEditedEvents = async () => {
+            try {
+                ['A','B'].forEach(team => {
+                    const events = editEventsTab === 'goals' ? matchData.stats[team].scorers : matchData.stats[team][editEventsTab];
+                    if(!events) return;
+                    events.forEach((ev, idx) => {
+                        const nameEl = document.getElementById(`edit-${team}-${editEventsTab}-${idx}-name`);
+                        const minEl = document.getElementById(`edit-${team}-${editEventsTab}-${idx}-min`);
+                        if(nameEl) {
+                            if(typeof ev === 'string') {
+                                matchData.stats[team][editEventsTab][idx] = { name: nameEl.value, minute: minEl?.value || '' };
+                            } else {
+                                ev.name = nameEl.value;
+                                ev.minute = minEl?.value || '';
+                            }
+                        }
+                        if(editEventsTab === 'goals') {
+                            const assistEl = document.getElementById(`edit-${team}-${editEventsTab}-${idx}-assist`);
+                            if(assistEl && typeof ev === 'object') ev.assist = assistEl.value;
+                        }
+                    });
+                });
+                await updateDoc(doc(db, "matches", matchId), { stats: matchData.stats });
+                document.getElementById('edit-events-modal').style.display = 'none';
+                updateStatDisplays();
+                showSuccess('Events updated successfully.');
+            } catch(e) { showError('Failed to save edits: ' + e.message); }
+        };
+
+        // --- PENALTY BUTTON VISIBILITY ---
+        function updatePenaltyButton() {
+            const btn = document.getElementById('btn-pen-order');
+            const hint = document.getElementById('pen-order-hint');
+            if(!btn) return;
+            const isTied = matchData.scoreA === matchData.scoreB;
+            const knockout = isKnockoutMatch();
+            if(!knockout || !isTied) {
+                btn.style.display = 'none';
+                if(hint) hint.style.display = 'block';
+            } else {
+                btn.style.display = 'block';
+                if(hint) hint.style.display = 'none';
+            }
+        }
+
+        window.changePen = async (team, amt) => {
+            try {
+                if(!matchData.penaltyEvents) matchData.penaltyEvents = { A: [], B: [] };
+                if(amt > 0) {
+                    await recordPenalty(team, 'scored');
+                    return;
+                } else if (matchData.penaltyEvents[team]?.length) {
+                    const removed = matchData.penaltyEvents[team].pop();
+                    if(removed.outcome === 'scored' && matchData.penalties[team] > 0) matchData.penalties[team]--;
+                } else if (matchData.penalties[team] > 0) matchData.penalties[team]--;
+                document.getElementById(`pen${team}`).innerText = matchData.penalties[team];
+                renderBigScoreboard();
+                await updateDoc(doc(db, "matches", matchId), { penalties: matchData.penalties, penaltyEvents: matchData.penaltyEvents });
+            } catch(e) { console.error(e); }
+        }
+
+        window.recordPenalty = async (team, outcome) => {
+            try {
+                if(!matchData.penaltyEvents) matchData.penaltyEvents = { A: [], B: [] };
+                const taker = getPenaltyTakerName(team, matchData.penaltyEvents[team].length);
+                matchData.penaltyEvents[team].push({ taker, outcome, minute: 'PEN' });
+                if(outcome === 'scored') matchData.penalties[team]++;
+                document.getElementById(`pen${team}`).innerText = matchData.penalties[team];
+                renderBigScoreboard();
+                await updateDoc(doc(db, "matches", matchId), { penalties: matchData.penalties, penaltyEvents: matchData.penaltyEvents });
+            } catch(e) { showError('Failed to record penalty: ' + e.message); }
+        }
+
+        window.postCommentary = async () => {
+            try {
+                const txt = document.getElementById('comm-input').value; if(!txt) return;
+                if(!matchData.commentary) matchData.commentary =[];
+                matchData.commentary.push({ minute: Math.max(1, Math.ceil(matchSeconds/60)), text: txt });
+                await updateDoc(doc(db, "matches", matchId), { commentary: matchData.commentary });
+                document.getElementById('comm-input').value = '';
+                showSuccess("Commentary pushed live.");
+            } catch(e) { showError("Failed to post commentary: " + e.message); }
+        }
+
+        // --- EXPORT MULTIPLE GRAPHICS ---
+        window.exportImage = (title) => {
+            document.getElementById('graphic-header-text').innerText = title;
+            document.getElementById('graphic-tournament').innerText = matchData.tournamentName + " " + matchData.tournamentPhase;
+            document.getElementById('graphic-scoreA').innerText = matchData.scoreA; document.getElementById('graphic-scoreB').innerText = matchData.scoreB;
+            document.getElementById('graphic-nameA').innerText = matchData.teamA.name; document.getElementById('graphic-logoA').src = matchData.teamA.logo;
+            document.getElementById('graphic-nameB').innerText = matchData.teamB.name; document.getElementById('graphic-logoB').src = matchData.teamB.logo;
+            
+            if((title === 'FINAL RESULT' || title === 'EXTRA TIME RESULT') && (matchData.penalties.A > 0 || matchData.penalties.B > 0)) {
+                document.getElementById('graphic-pens').style.display = 'block'; document.getElementById('graphic-pens').innerText = `Pen ${matchData.penalties.A} - ${matchData.penalties.B}`;
+            } else { document.getElementById('graphic-pens').style.display = 'none'; }
+
+            const buildEvents = (team, right) => {
+                const goalIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:18px; height:18px; flex-shrink:0;"><circle cx="12" cy="12" r="9"></circle><path d="M12 3l3 3-1 4h-4L9 6l3-3z"></path><path d="M6 8l4 2"></path><path d="M18 8l-4 2"></path><path d="M8 17l2-4h4l2 4"></path></svg>`;
+                let html = ''; let align = right ? 'justify-content: flex-end;' : 'justify-content: flex-start;';
+                matchData.stats[team].scorers.forEach(s => { 
+                    let astText = (s.assist && s.assist !== "None") ? `<br><span style="font-size:12px; color:#aaa;">Ast: ${s.assist}</span>` : '';
+                    html += `<div style="display:flex; align-items:center; gap:12px; margin-bottom:12px; ${align}"> ${right ? `<span style="text-align:right;">${s.name.toUpperCase()} ${s.minute?"'"+s.minute:''}${astText}</span> ${goalIcon}` : `${goalIcon} <span>${s.name.toUpperCase()} ${s.minute?"'"+s.minute:''}${astText}</span>`} </div>`; 
+                });
+                return html || `<div style="font-size:14px; color:#94a3b8;">No scorers recorded</div>`;
+            };
+            document.getElementById('graphic-eventsA').innerHTML = buildEvents('A', false); document.getElementById('graphic-eventsB').innerHTML = buildEvents('B', true);
+
+            const area = document.getElementById('social-graphic-area').parentElement;
+            area.style.left = '0'; area.style.zIndex = '-100'; area.style.position = 'fixed';
+            setTimeout(() => {
+                html2canvas(document.getElementById('social-graphic-area'), { scale: 2, useCORS: true, backgroundColor: null }).then(c => {
+                    const l = document.createElement('a'); l.download = `${matchData.teamA.name}_vs_${matchData.teamB.name}_${title}.png`; l.href = c.toDataURL(); l.click();
+                    area.style.left = '-9999px';
+                });
+            }, 500); 
+        }
+    </script>
+</body>
+</html>

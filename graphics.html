@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Protect iframe proxy console logger against circular structure JSON serialization crash (from Firestore internals)
+        (function() {
+            var originalWarn = console.warn;
+            var originalError = console.error;
+            var originalLog = console.log;
+
+            function safeArg(arg) {
+                if (arg === null || arg === undefined) return arg;
+                if (typeof arg !== 'object') return arg;
+                if (arg instanceof Error) {
+                    return { name: arg.name, message: arg.message, stack: arg.stack };
+                }
+                var seen = new WeakSet();
+                function clean(obj, depth) {
+                    if (depth > 4) return '[Max Depth]';
+                    if (obj === null || obj === undefined || typeof obj !== 'object') return obj;
+                    if (seen.has(obj)) return '[Circular]';
+                    seen.add(obj);
+
+                    if (Array.isArray(obj)) {
+                        var arrCopy = obj.map(function(item) { return clean(item, depth + 1); });
+                        seen.delete(obj);
+                        return arrCopy;
+                    }
+
+                    if (obj.nodeType || obj === window || obj === document) {
+                        return '[DOM Node/Window]';
+                    }
+
+                    var objCopy = {};
+                    for (var key in obj) {
+                        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+                            try {
+                                objCopy[key] = clean(obj[key], depth + 1);
+                            } catch (e) {
+                                objCopy[key] = '[Strict Property Error]';
+                            }
+                        }
+                    }
+                    seen.delete(obj);
+                    return objCopy;
+                }
+                try {
+                    return clean(arg, 0);
+                } catch(e) {
+                    return '[Serialization Failed: ' + e.message + ']';
+                }
+            }
+
+            console.warn = function() {
+                try {
+                    var safeArgs = Array.prototype.slice.call(arguments).map(safeArg);
+                    originalWarn.apply(console, safeArgs);
+                } catch (err) {
+                    originalWarn.apply(console, ['[Intercept Warn Error]', err.message]);
+                }
+            };
+            console.error = function() {
+                try {
+                    var safeArgs = Array.prototype.slice.call(arguments).map(safeArg);
+                    originalError.apply(console, safeArgs);
+                } catch (err) {
+                    originalError.apply(console, ['[Intercept Error Error]', err.message]);
+                }
+            };
+            console.log = function() {
+                try {
+                    var safeArgs = Array.prototype.slice.call(arguments).map(safeArg);
+                    originalLog.apply(console, safeArgs);
+                } catch (err) {
+                    originalLog.apply(console, ['[Intercept Log Error]', err.message]);
+                }
+            };
+        })();
+    </script>
+    <link rel="icon" type="image/png" href="icon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScorePo Graphic Export</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #4169e1;
+            --background: #121212;
+            --surface: #1e1e1e;
+            --text-primary: #fff;
+            --text-secondary: #aaa;
+            --border: #333;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--background); color: var(--text-primary); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+        #sidebar { width: 320px; background: var(--surface); padding: 20px; border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+        #preview-area { flex: 1; display: flex; justify-content: center; align-items: center; background: #000; overflow: auto; padding: 40px; }
+        select, button, input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); color: var(--text-primary); }
+        button { background: var(--primary); color: white; cursor: pointer; border: none; font-weight: bold; }
+        button:hover { opacity: 0.9; }
+        .theme-btn { padding: 8px; background: transparent; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; text-align: left; }
+        .theme-btn.active { border-color: var(--primary); background: rgba(65,105,225,0.2); }
+        .match-checkbox { border: 1px solid var(--border); padding: 5px; border-radius: 4px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        
+        /* Theme: Blue Full Time (Single Result) */
+        .t-blue-ft { width: 1080px; height: 1080px; background: #0ea5e9; display: flex; position: relative; overflow: hidden; font-family: 'Impact', sans-serif; }
+        .t-blue-ft-bg { width: 300px; display:flex; flex-wrap:wrap; font-size:48px; font-weight:bold; color:transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.7); line-height:0.9; text-transform:uppercase; mix-blend-mode: overlay; padding-left:10px; }
+        .t-blue-ft-panel { position: absolute; right: -50px; top: -50px; bottom: -50px; width: 850px; background: #0284c7; transform: skewX(-10deg); box-shadow: -20px 0 50px rgba(0,0,0,0.3); z-index: 10; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 50px; }
+        .t-blue-ft-panel-inner { transform: skewX(10deg); text-align: center; color: white; width:100%; display:flex; flex-direction:column; align-items:center;}
+        .t-blue-ft-header { font-size: 80px; text-transform: uppercase; letter-spacing: -2px; margin-bottom: 20px; font-family: "Impact", sans-serif; text-shadow: 2px 2px 0 rgba(255,255,255,0.5); -webkit-text-stroke: 2px #fff; color: transparent;}
+        .t-blue-ft-score { display: flex; align-items: center; justify-content: center; font-size: 250px; line-height: 1; letter-spacing: -10px; text-shadow: 0 10px 20px rgba(0,0,0,0.2); margin-top:-20px;}
+        .t-blue-ft-logos { display:flex; flex-direction:column; justify-content: space-around; height:220px; margin: 0 30px; }
+        .t-blue-ft-logo { width: 100px; height: 100px; object-fit: contain; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.4)); background:#fff; border-radius:50%; padding:5px;}
+        .t-blue-ft-goals { display:flex; justify-content:space-between; width:80%; font-family: 'Segoe UI', sans-serif; font-size:24px; font-weight:bold; margin-top:40px; }
+        .t-blue-ft-goals > div { width:45%; text-align:left; }
+
+        /* Theme: Red Match Day (Single Fixture) */
+        .t-red-md { width: 1080px; height: 1080px; background: #fdfdfd url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h40v40H0V0zm20 20h20v20H20V20zM0 20h20v20H0V20z' fill='%23000000' fill-opacity='0.02' fill-rule='evenodd'/%3E%3C/svg%3E"); display:flex; flex-direction:column; align-items:center; position:relative; overflow:hidden;}
+        .t-red-md-top { text-align:center; margin-top:50px; }
+        .t-red-md-sub { font-size:28px; font-weight:900; color:#b91c1c; text-transform:uppercase; letter-spacing: 4px; }
+        .t-red-md-main { font-size:240px; font-family:"Impact", sans-serif; font-style:italic; color:#991b1b; line-height:0.8; letter-spacing:-10px; text-transform:uppercase;}
+        .t-red-md-center { background:#991b1b; display:flex; width: 100%; max-width: 900px; padding:40px; margin-top:50px; box-sizing:border-box; align-items:center; gap: 40px;}
+        .t-red-md-logos { flex: 1; display:flex; align-items:center; justify-content:space-between; border-right:2px solid rgba(255,255,255,0.4); padding-right:40px;}
+        .t-red-md-logo { width: 140px; height:140px; object-fit:contain; filter: drop-shadow(0 5px 15px rgba(0,0,0,0.5));}
+        .t-red-md-info { flex: 1; color:white; font-family: 'Segoe UI', sans-serif;}
+        .t-red-md-teams { font-size: 32px; font-weight:900; margin-bottom: 20px; line-height: 1.1; text-transform:uppercase;}
+        .t-red-md-venue { font-size: 22px; font-weight:bold; color: rgba(255,255,255,0.8); text-transform:uppercase;}
+
+        /* Theme: White Full Time (Single Result Premier League style) */
+        .t-white-ft { width: 1080px; height: 1080px; background: #fff; display:flex; flex-direction:column; justify-content:center; align-items:center; position:relative; font-family: 'Segoe UI', sans-serif;}
+        .t-white-ft-overlay { position:absolute; inset:0; background: radial-gradient(circle at center, transparent 0%, #fff 80%); z-index:1;}
+        .t-white-ft-frame { position:relative; z-index:10; border:4px solid #d97706; width:850px; height:600px; padding:40px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+        .t-white-ft-head { background:#fff; padding:0 30px; position:absolute; top:-25px; display:inline-block; font-size:30px; font-weight:900; color:#111; letter-spacing:1px; z-index:11;}
+        .t-white-ft-title { font-size: 200px; font-weight:900; font-family: 'Impact', sans-serif; letter-spacing:-4px; color:#111; z-index:2; position:absolute; top: -60px; line-height:1;}
+        .t-white-ft-scorecard { display:flex; align-items:center; justify-content:center; gap: 30px; width:100%; margin-top:80px; z-index:12;}
+        .t-white-ft-team { text-align:center; flex:1; font-size:42px; font-weight:900; text-transform:uppercase; color:#172554;}
+        .t-white-ft-score { font-size: 140px; font-weight:900; font-family: 'Impact', sans-serif; color:#111; letter-spacing:-5px;}
+        .t-white-ft-goals { display:flex; width:100%; justify-content:space-between; margin-top:20px; z-index:12;}
+        .t-white-ft-goals > div { width:40%; text-align:center; font-size:22px; font-weight:600; color:#333; }
+        .t-white-ft-bottom-logos { display:flex; justify-content:center; gap:50px; position:absolute; bottom:-70px; background:#fff; padding:0 30px; z-index:11;}
+        .t-white-ft-logo { width: 100px; height:100px; object-fit:contain; }
+
+        /* Theme: Dark Grass (Fixture) */
+        .t-dark-md { width: 1080px; height: 1080px; background: #1a1a1a; position:relative; overflow:hidden; font-family: 'Segoe UI', sans-serif; }
+        .t-dark-md-text { font-size:120px; font-family:'Impact', sans-serif; letter-spacing:4px; text-transform:uppercase; color:#fff; position:absolute; top:80px; width:100%; text-align:center; }
+        .t-dark-md-center { display:flex; justify-content:center; align-items:center; gap:60px; height:100%; position:relative; z-index:10; flex-direction:column; }
+        .t-dark-md-logos { display:flex; gap:60px; justify-content:center; align-items:center; margin-top:150px; }
+        .t-dark-md-logo-box { background:#fff; padding:20px; width:180px; height:180px; display:flex; justify-content:center; align-items:center; }
+        .t-dark-md-logo-box img { max-width:140px; max-height:140px; object-fit:contain;}
+        .t-dark-md-vs { font-size:80px; font-weight:900; color:#fff; font-style:italic;}
+        .t-dark-md-banner { position:absolute; bottom: 150px; left:0; width:100%; height:120px; background:#b91c1c; z-index:1; }
+
+        /* Theme: Red Box Result */
+        .t-red-res { width: 1080px; height: 1080px; background: #fff; position:relative; padding: 60px; box-sizing:border-box; font-family:'Segoe UI', sans-serif; display:flex; flex-direction:column;}
+        .t-red-res-head { display:flex; flex-direction:column; align-items:center; color:#991b1b; }
+        .t-red-res-title { font-family:'Impact', sans-serif; font-size:130px; line-height:0.8; letter-spacing:-2px; text-align:center;}
+        .t-red-res-matchday { position:absolute; left:-180px; top:50%; transform:rotate(-90deg) translateY(-50%); font-size:60px; letter-spacing:4px; font-weight:300; color:#333; text-transform:uppercase;}
+        .t-red-res-results { position:absolute; right:-100px; top:50%; transform:rotate(90deg) translateY(-50%); font-size:60px; letter-spacing:4px; font-weight:300; color:#333; text-transform:uppercase;}
+        .t-red-res-box { background:#991b1b; display:flex; justify-content:space-between; align-items:center; width: 100%; padding: 40px 60px; box-sizing:border-box; margin-top:80px; position:relative;}
+        .t-red-res-score-box { background:#b91c1c; padding:30px 60px; position:absolute; top:-30px; bottom:-30px; left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center;}
+        .t-red-res-score { font-size:180px; font-weight:900; color:#fff; font-family:'Impact', sans-serif; line-height:1; letter-spacing:-5px;}
+        .t-red-res-logo { width:150px; height:150px; object-fit:contain;}
+        .t-red-res-goals { display:flex; justify-content:space-between; margin-top:80px; padding:0 80px; font-size:24px; font-weight:bold; color:#7f1d1d;}
+        .t-red-res-goals > div { display:flex; flex-direction:column; gap:10px; width:45%; }
+
+        /* Theme: White Multi */
+        .t-w-multi { width: 1080px; height: 1080px; background: #fff; position:relative; display:flex; flex-direction:column; padding:60px;}
+        .t-w-multi-head { text-align:center; margin-bottom:50px;}
+        .t-w-multi-title { font-family:'Impact', sans-serif; font-size:120px; text-transform:uppercase; line-height:1;}
+        .t-w-multi-sub { font-size:30px; letter-spacing:5px; color:#666; font-weight:bold; }
+        .t-w-multi-list { display:flex; flex-direction:column; gap:20px; flex:1; justify-content:center;}
+        .t-w-multi-row { display:flex; align-items:center; justify-content:space-between; background:#f8fafc; border-left:10px solid #d97706; padding:30px 40px; box-shadow:0 10px 20px rgba(0,0,0,0.05); }
+        .t-w-multi-team { flex:1; display:flex; align-items:center; gap:30px; font-size:40px; font-weight:900; color:#172554;}
+        .t-w-multi-team img { width:80px; height:80px; object-fit:contain; }
+        .t-w-multi-score { font-family:'Impact', sans-serif; font-size:80px; background:#111; color:#fff; padding:10px 40px; border-radius:10px;}
+
+        /* Theme: Dark Multi */
+        .t-d-multi { width: 1080px; height: 1080px; background: #1a1a1a; position:relative; padding:60px; color:#fff;}
+        .t-d-multi-head { text-align:center; margin-bottom:50px; font-family:'Impact', sans-serif;}
+        .t-d-multi-title { font-size:140px; color:#b91c1c; letter-spacing:2px; line-height:0.9; text-transform:uppercase;}
+        .t-d-multi-sub { font-size:32px; letter-spacing:8px;}
+        .t-d-multi-list { display:flex; flex-direction:column; gap:30px;}
+        .t-d-multi-row { display:flex; align-items:center; justify-content:space-between; padding:20px 0; border-bottom:1px solid rgba(255,255,255,0.1);}
+        .t-d-multi-team { flex:1; display:flex; align-items:center; gap:20px; font-size:36px; font-weight:bold; text-transform:uppercase;}
+        .t-d-multi-team img { width:70px; height:70px; background:#fff; border-radius:50%; padding:5px;}
+        .t-d-multi-vs { font-size:40px; font-weight:900; color:#b91c1c; width:150px; text-align:center; font-style:italic;}
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <h2 style="margin:0;">Settings</h2>
+        
+        <label>Tournament</label>
+        <select id="tourney-select" onchange="loadMatches()"><option value="">Loading...</option></select>
+
+        <label>Graphic Type</label>
+        <div style="display:flex; gap:8px;">
+            <button class="type-btn active" id="btn-type-result" onclick="setType('result')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:rgba(65,105,225,0.2); border-color:var(--primary);">Result</button>
+            <button class="type-btn" id="btn-type-fixture" onclick="setType('fixture')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:transparent;">Fixture</button>
+        </div>
+
+        <label>Match Selection</label>
+        <div style="display:flex; gap:8px;">
+            <button class="sel-btn active" id="btn-sel-single" onclick="setSelectionMode('single')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:rgba(65,105,225,0.2); border-color:var(--primary);">Single</button>
+            <button class="sel-btn" id="btn-sel-multiple" onclick="setSelectionMode('multiple')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:transparent;">Multiple</button>
+        </div>
+
+        <label>Template</label>
+        <div id="theme-buttons" style="display:flex; flex-direction:column; gap:8px;">
+            <!-- Populated dynamically -->
+        </div>
+
+        <label>Sub/Info Text</label>
+        <input type="text" id="sub-info" placeholder="e.g. LAP. WARINGINSARI BARAT" oninput="renderGraphic()">
+
+        <label>Header Text (Title)</label>
+        <input type="text" id="header-text" placeholder="e.g. MATCH DAY / FULLTIME" oninput="renderGraphic()">
+
+        <label>Select Match(es)</label>
+        <div id="matches-list" style="max-height: 200px; overflow-y: auto; background: var(--background); padding: 10px; border: 1px solid var(--border); border-radius:8px;">
+            <div style="color:var(--text-secondary); font-size:12px;">Select a tournament first</div>
+        </div>
+
+        <button onclick="downloadGraphic()" style="background:#10b981; padding:15px; font-size:16px;">Download Graphic</button>
+        <button onclick="window.location.href='index.html'" style="background:#555;">Back to App</button>
+    </div>
+
+    <div id="preview-area">
+        <div class="theme-wrapper" id="theme-mount">
+            <!-- Theme HTML gets injected here -->
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+        import { initializeFirestore, getFirestore, collection, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+        const app = initializeApp({ apiKey: "AIzaSyAwQduFWIpvvC8kvfcG4b3MX_LkZegAUvk", authDomain: "assist-24272.firebaseapp.com", projectId: "assist-24272" });
+        const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+
+        let allMatches = [];
+        let currentType = 'result'; // 'result' or 'fixture'
+        let currentSelectionMode = 'single'; // 'single' or 'multiple'
+        let currentTheme = 't-blue-ft'; // default
+
+        const THEMES = {
+            result: {
+                single: [
+                    { id: 't-blue-ft', name: 'Blue Full Time' },
+                    { id: 't-white-ft', name: 'White Premier Style' },
+                    { id: 't-red-res', name: 'Red Box Result' }
+                ],
+                multiple: [
+                    { id: 't-w-multi', name: 'White Premier (List)' },
+                    { id: 't-d-multi', name: 'Dark Grass (List)' }
+                ]
+            },
+            fixture: {
+                single: [
+                    { id: 't-red-md', name: 'Red Text Match Day' },
+                    { id: 't-dark-md', name: 'Dark Grass Match Day' }
+                ],
+                multiple: [
+                    { id: 't-w-multi', name: 'White Premier (List)' },
+                    { id: 't-d-multi', name: 'Dark Grass (List)' }
+                ]
+            }
+        };
+
+        async function init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const initialTourney = urlParams.get('tournamentId');
+            const initialMatch = urlParams.get('matchId');
+
+            const tSnap = await getDocs(query(collection(db, "tournaments"), orderBy("createdAt", "desc")));
+            let tHtml = '<option value="">All Tournaments</option>';
+            tSnap.forEach(doc => {
+                tHtml += `<option value="${doc.id}" ${initialTourney===doc.id?'selected':''}>${doc.data().name}</option>`;
+            });
+            document.getElementById('tourney-select').innerHTML = tHtml;
+
+            updateThemeButtons();
+            await loadMatches(initialMatch);
+        }
+
+        window.setType = (type) => {
+            currentType = type;
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.classList.remove('active');
+                b.style.background = 'transparent';
+                b.style.borderColor = 'var(--border)';
+            });
+            const btn = document.getElementById(`btn-type-${type}`);
+            btn.classList.add('active');
+            btn.style.background = 'rgba(65,105,225,0.2)';
+            btn.style.borderColor = 'var(--primary)';
+            updateThemeButtons();
+            renderGraphic();
+        };
+
+        window.setSelectionMode = (mode) => {
+            currentSelectionMode = mode;
+            document.querySelectorAll('.sel-btn').forEach(b => {
+                b.classList.remove('active');
+                b.style.background = 'transparent';
+                b.style.borderColor = 'var(--border)';
+            });
+            const btn = document.getElementById(`btn-sel-${mode}`);
+            btn.classList.add('active');
+            btn.style.background = 'rgba(65,105,225,0.2)';
+            btn.style.borderColor = 'var(--primary)';
+            updateThemeButtons();
+            loadMatches(); // reload to enforce checkbox rules maybe
+        };
+
+        function updateThemeButtons() {
+            const themes = THEMES[currentType][currentSelectionMode] || [];
+            if (themes.length > 0) currentTheme = themes[0].id;
+            
+            let html = '';
+            themes.forEach(t => {
+                const isActive = t.id === currentTheme ? 'active' : '';
+                html += `<button class="theme-btn ${isActive}" onclick="setTheme('${t.id}')">${t.name}</button>`;
+            });
+            document.getElementById('theme-buttons').innerHTML = html;
+        }
+
+        window.setTheme = (tId) => {
+            currentTheme = tId;
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderGraphic();
+        };
+
+        window.loadMatches = async (autoSelectId = null) => {
+            const tId = document.getElementById('tourney-select').value;
+            let qStr = collection(db, "matches");
+            if(tId) qStr = query(collection(db, "matches"), where("tournamentId", "==", tId));
+            
+            const snap = await getDocs(qStr);
+            allMatches = [];
+            snap.forEach(d => { let m = d.data(); m.id = d.id; allMatches.push(m); });
+            allMatches.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+
+            let mHtml = '';
+            allMatches.forEach(m => {
+                const checked = (autoSelectId === m.id) ? 'checked' : '';
+                const displayType = currentSelectionMode === 'single' ? 'radio' : 'checkbox';
+                mHtml += `<label class="match-checkbox">
+                    <input type="${displayType}" name="match_sel" value="${m.id}" onchange="renderGraphic()" ${checked}>
+                    ${m.teamA.name} ${m.scoreA !== undefined ? m.scoreA : '-'} v ${m.scoreB !== undefined ? m.scoreB : '-'} ${m.teamB.name}
+                </label>`;
+            });
+            document.getElementById('matches-list').innerHTML = mHtml;
+
+            if (!autoSelectId && allMatches.length > 0) {
+                const cb = document.querySelector('.match-checkbox input');
+                if (cb) cb.checked = true;
+            }
+            renderGraphic();
+        };
+
+        const getGoalScorersStr = (m, side) => {
+            if (!m.timeline) return '';
+            const goals = m.timeline.filter(e => e.type === 'goal' && e.team === side);
+            return goals.map(g => `${g.playerName} ${g.minute}'`).join('<br>');
+        };
+
+        window.renderGraphic = () => {
+            const selectedIds = Array.from(document.querySelectorAll('.match-checkbox input:checked')).map(cb => cb.value);
+            const mData = allMatches.filter(m => selectedIds.includes(m.id));
+            if(mData.length === 0) {
+                document.getElementById('theme-mount').innerHTML = '<div style="color:#fff;">Please select at least one match</div>';
+                return;
+            }
+
+            const headerText = document.getElementById('header-text').value.trim() || (currentType === 'result' ? 'FULLTIME' : 'MATCH DAY');
+            const subInfoText = document.getElementById('sub-info').value.trim() || 'LAPANG WARINGINSARI BARAT';
+            const mount = document.getElementById('theme-mount');
+            let html = '';
+
+            if (currentTheme === 't-blue-ft') {
+                const m = mData[0];
+                const scA = m.scoreA !== undefined ? m.scoreA : 0;
+                const scB = m.scoreB !== undefined ? m.scoreB : 0;
+                let bgText = '';
+                for(let i=0; i<30; i++) bgText += `${headerText} `;
+                
+                html = `<div class="t-blue-ft">
+                    <div class="t-blue-ft-bg">${bgText}</div>
+                    <div class="t-blue-ft-panel">
+                        <div class="t-blue-ft-panel-inner">
+                            <div class="t-blue-ft-header">${headerText}</div>
+                            <div class="t-blue-ft-score">${scA} - ${scB}</div>
+                            <div class="t-blue-ft-logos">
+                                <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-blue-ft-logo">
+                                <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-blue-ft-logo">
+                            </div>
+                            <div class="t-blue-ft-goals">
+                                <div>${m.teamA.name}<br><span style="font-size:16px; font-weight:normal;">${getGoalScorersStr(m, 'A')}</span></div>
+                                <div style="text-align:right;">${m.teamB.name}<br><span style="font-size:16px; font-weight:normal;">${getGoalScorersStr(m, 'B')}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            } else if (currentTheme === 't-red-md') {
+                const m = mData[0];
+                html = `<div class="t-red-md">
+                    <div class="t-red-md-top">
+                        <div class="t-red-md-sub">${headerText.split(' ')[0] || 'MATCH'}</div>
+                        <div class="t-red-md-main">${headerText.split(' ')[1] || 'DAY'}</div>
+                    </div>
+                    <div class="t-red-md-center">
+                        <div class="t-red-md-logos">
+                            <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-red-md-logo">
+                            <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-red-md-logo">
+                        </div>
+                        <div class="t-red-md-info">
+                            <div class="t-red-md-teams">${m.teamA.name}<br>VERSUS<br>${m.teamB.name}</div>
+                            <div class="t-red-md-venue">${subInfoText}</div>
+                        </div>
+                    </div>
+                </div>`;
+            } else if (currentTheme === 't-white-ft') {
+                const m = mData[0];
+                const scA = m.scoreA !== undefined ? m.scoreA : '-';
+                const scB = m.scoreB !== undefined ? m.scoreB : '-';
+                html = `<div class="t-white-ft">
+                    <div class="t-white-ft-overlay"></div>
+                    <div class="t-white-ft-frame">
+                        <div class="t-white-ft-head">${m.tournamentName || 'SCOREPO LEAGUE'}</div>
+                        <div class="t-white-ft-title">${headerText}</div>
+                        <div class="t-white-ft-scorecard">
+                            <div class="t-white-ft-team">${m.teamA.name}</div>
+                            <div class="t-white-ft-score">${scA} - ${scB}</div>
+                            <div class="t-white-ft-team">${m.teamB.name}</div>
+                        </div>
+                        <div class="t-white-ft-goals">
+                            <div>${getGoalScorersStr(m, 'A')}</div>
+                            <div>${getGoalScorersStr(m, 'B')}</div>
+                        </div>
+                        <div class="t-white-ft-bottom-logos">
+                            <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-white-ft-logo">
+                            <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-white-ft-logo">
+                        </div>
+                    </div>
+                </div>`;
+            } else if (currentTheme === 't-dark-md') {
+                const m = mData[0];
+                html = `<div class="t-dark-md">
+                    <div class="t-dark-md-text">${headerText}</div>
+                    <div class="t-dark-md-center">
+                        <div class="t-dark-md-logos">
+                            <div class="t-dark-md-logo-box"><img src="${m.teamA.logo || 'https://via.placeholder.com/150'}"></div>
+                            <div class="t-dark-md-vs">VS</div>
+                            <div class="t-dark-md-logo-box"><img src="${m.teamB.logo || 'https://via.placeholder.com/150'}"></div>
+                        </div>
+                        <div style="color:#fff; font-size:40px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; z-index:10;">
+                            ${m.teamA.name} vs ${m.teamB.name}
+                        </div>
+                        <div style="color:var(--text-secondary); font-size:24px; z-index:10; text-transform:uppercase;">${subInfoText} &bull; ${m.timeInfo || ''}</div>
+                    </div>
+                    <div class="t-dark-md-banner"></div>
+                </div>`;
+            } else if (currentTheme === 't-red-res') {
+                const m = mData[0];
+                const scA = m.scoreA !== undefined ? m.scoreA : 0;
+                const scB = m.scoreB !== undefined ? m.scoreB : 0;
+                
+                html = `<div class="t-red-res">
+                    <div class="t-red-res-head">
+                        <div class="t-red-res-title">${headerText}</div>
+                        <div style="font-size:20px; letter-spacing:4px; text-transform:uppercase; font-weight:bold; margin-top:20px;">${subInfoText}</div>
+                    </div>
+                    <div class="t-red-res-matchday">MATCHDAY</div>
+                    <div class="t-red-res-results">RESULTS</div>
+                    
+                    <div class="t-red-res-box">
+                        <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-red-res-logo">
+                        <div class="t-red-res-score-box">
+                            <div class="t-red-res-score">${scA} - ${scB}</div>
+                        </div>
+                        <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-red-res-logo">
+                    </div>
+                    
+                    <div class="t-red-res-goals">
+                        <div>
+                            <div style="text-transform:uppercase; font-size:32px; margin-bottom:10px;">${m.teamA.name}</div>
+                            <div style="font-weight:normal; font-size:20px;">${getGoalScorersStr(m, 'A')}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="text-transform:uppercase; font-size:32px; margin-bottom:10px;">${m.teamB.name}</div>
+                            <div style="font-weight:normal; font-size:20px;">${getGoalScorersStr(m, 'B')}</div>
+                        </div>
+                    </div>
+                </div>`;
+            } else if (currentTheme === 't-w-multi') {
+                html = `<div class="t-w-multi">
+                    <div class="t-w-multi-head">
+                        <div class="t-w-multi-title">${headerText}</div>
+                        <div class="t-w-multi-sub">${subInfoText}</div>
+                    </div>
+                    <div class="t-w-multi-list">`;
+                mData.forEach(m => {
+                    const statusStr = m.status === 'Pending' ? 'VS' : `${m.scoreA !== undefined ? m.scoreA : '-'} - ${m.scoreB !== undefined ? m.scoreB : '-'}`;
+                    html += `<div class="t-w-multi-row">
+                        <div class="t-w-multi-team"><img src="${m.teamA.logo || 'https://via.placeholder.com/150'}">${m.teamA.name}</div>
+                        <div class="t-w-multi-score" style="${m.status==='Pending'?'background:transparent; color:#111;':''}">${statusStr}</div>
+                        <div class="t-w-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${m.teamB.logo || 'https://via.placeholder.com/150'}">${m.teamB.name}</div>
+                    </div>`;
+                });
+                html += `</div></div>`;
+            } else if (currentTheme === 't-d-multi') {
+                html = `<div class="t-d-multi">
+                    <div class="t-d-multi-head">
+                        <div class="t-d-multi-title">${headerText}</div>
+                        <div class="t-d-multi-sub">${subInfoText}</div>
+                    </div>
+                    <div class="t-d-multi-list">`;
+                mData.forEach(m => {
+                    const statusStr = m.status === 'Pending' ? 'VS' : `${m.scoreA !== undefined ? m.scoreA : '-'} - ${m.scoreB !== undefined ? m.scoreB : '-'}`;
+                    html += `<div class="t-d-multi-row">
+                        <div class="t-d-multi-team"><img src="${m.teamA.logo || 'https://via.placeholder.com/150'}">${m.teamA.name}</div>
+                        <div class="t-d-multi-vs">${statusStr}</div>
+                        <div class="t-d-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${m.teamB.logo || 'https://via.placeholder.com/150'}">${m.teamB.name}</div>
+                    </div>`;
+                });
+                html += `</div></div>`;
+            }
+            
+            mount.innerHTML = html;
+        };
+
+        window.downloadGraphic = () => {
+            const node = document.querySelector('.theme-wrapper > div');
+            if(!node) return;
+            html2canvas(node, { scale: 2, useCORS: true, backgroundColor: currentTheme==='slants' ? '#f8f9fa' : null }).then(c => {
+                const l = document.createElement('a');
+                l.download = `ScorePo_Graphic_${new Date().getTime()}.png`;
+                l.href = c.toDataURL();
+                l.click();
+            });
+        };
+
+        init();
+    </script>
+</body>
+</html>

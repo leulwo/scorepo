@@ -1,0 +1,147 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserDoc() {
+      return signedIn() && exists(userPath());
+    }
+
+    function userData() {
+      return get(userPath()).data;
+    }
+
+    function role() {
+      return hasUserDoc() ? userData().role : null;
+    }
+
+    function isSuperAdmin() {
+      return role() == 'super_admin';
+    }
+
+    function isOrganizer() {
+      return role() == 'organizer';
+    }
+
+    function isBroadcaster() {
+      return role() == 'broadcaster';
+    }
+
+    function organizerTournamentId() {
+      return hasUserDoc() ? userData().tournamentId : null;
+    }
+
+    function managesTournament(tournamentId) {
+      return isSuperAdmin() || (isOrganizer() && organizerTournamentId() == tournamentId);
+    }
+
+    match /users/{uid} {
+      allow create: if signedIn() && (
+        (request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'name',
+          'requestedTournament',
+          'requestedConfig',
+          'role',
+          'timestamp'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role in ['pending', 'broadcaster'])
+        || isSuperAdmin()
+        || (isOrganizer() && request.resource.data.role == 'broadcaster')
+      );
+
+      allow read: if signedIn() && (request.auth.uid == uid || isSuperAdmin() || isOrganizer());
+
+      allow update: if isSuperAdmin();
+
+      allow delete: if isSuperAdmin()
+        || (signedIn() && request.auth.uid == uid && role() == 'pending');
+    }
+
+    match /tournaments/{tournamentId} {
+      allow read: if true;
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin()
+                    || (isOrganizer() && organizerTournamentId() == tournamentId);
+      allow delete: if managesTournament(tournamentId) || isSuperAdmin();
+    }
+
+    match /teams/{teamId} {
+      allow read: if true;
+      allow create: if managesTournament(request.resource.data.tournamentId) || isSuperAdmin();
+      allow update: if (isOrganizer() && organizerTournamentId() == resource.data.tournamentId && organizerTournamentId() == request.resource.data.tournamentId)
+                    || isSuperAdmin();
+      allow delete: if managesTournament(resource.data.tournamentId) || isSuperAdmin();
+    }
+
+    match /matches/{matchId} {
+      allow read: if true;
+      allow create: if managesTournament(request.resource.data.tournamentId) || isSuperAdmin();
+      allow update: if (request.resource.data.tournamentId == resource.data.tournamentId && (
+                      (isOrganizer() && organizerTournamentId() == resource.data.tournamentId)
+                      || (signedIn() && 'broadcasterEmail' in resource.data && request.auth.token.email == resource.data.broadcasterEmail)
+                      || isSuperAdmin()
+                    ))
+                    || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'dislikes', 'chatCount', 'ratings', 'views']);
+      allow delete: if managesTournament(resource.data.tournamentId) || isSuperAdmin();
+
+      match /chat/{messageId} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasAll(['name', 'text', 'timestamp'])
+          && request.resource.data.keys().hasOnly(['name', 'text', 'timestamp', 'isOrganizer'])
+          && request.resource.data.name is string
+          && request.resource.data.text is string
+          && (!('isOrganizer' in request.resource.data) || request.resource.data.isOrganizer == false || isSuperAdmin() || isOrganizer());
+        allow update, delete: if false;
+      }
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if true;
+
+      allow create, delete: if isSuperAdmin() || isOrganizer();
+
+      allow update: if isSuperAdmin()
+        || isOrganizer()
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'dislikes', 'commentCount', 'views']);
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['name', 'text', 'timestamp'])
+          && request.resource.data.name is string
+          && request.resource.data.text is string;
+        allow update, delete: if false;
+      }
+    }
+
+    match /feature_requests/{requestId} {
+      allow read: if isSuperAdmin();
+      allow create: if request.resource.data.keys().hasOnly([
+          'description',
+          'requestedBy',
+          'organizerName',
+          'tournamentId',
+          'timestamp'
+        ])
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.description.size() <= 5000
+        && (!('requestedBy' in request.resource.data) || request.resource.data.requestedBy is string)
+        && (!('organizerName' in request.resource.data) || request.resource.data.organizerName is string)
+        && (!('tournamentId' in request.resource.data) || request.resource.data.tournamentId == null || request.resource.data.tournamentId is string);
+      allow update: if false;
+      allow delete: if isSuperAdmin();
+    }
+  }
+}
