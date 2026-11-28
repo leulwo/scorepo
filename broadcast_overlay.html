@@ -50,7 +50,7 @@
         body.mode-director,
         body.mode-program,
         body.mode-camera {
-            background: var(--bg-dark);
+            background: #06090e;
         }
 
         /* ----------------------------------------------------
@@ -58,20 +58,20 @@
            ---------------------------------------------------- */
         #stream-canvas {
             display: none;
-            width: 100vw;
-            height: 100vh;
-            object-fit: contain;
-            background: #000;
+            width: min(100vw, calc(100vh * 16 / 9));
+            height: min(100vh, calc(100vw * 9 / 16));
+            background: #06090e;
         }
 
-        /* Clean Program Mode: Fullscreen canvas */
+        /* Clean Program Mode: Strict 16:9 centered canvas (never stretches) */
         body.mode-program #stream-canvas {
             display: block;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(100vw, calc(100vh * 16 / 9));
+            height: min(100vh, calc(100vw * 9 / 16));
             z-index: 10;
         }
 
@@ -118,13 +118,13 @@
         .scorebug-container {
             position: absolute;
             top: 28px;
-            left: 36px;
+            left: 56px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            align-items: center;
             pointer-events: auto;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.65));
+            filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
         }
 
         .scorebug-container.pos-top-center {
@@ -134,177 +134,195 @@
 
         .scorebug-container.pos-bottom {
             top: auto;
-            bottom: 28px;
+            bottom: 30px;
             left: 50%;
             transform: translateX(-50%);
         }
 
-        .scorebug-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 4px 12px;
-            background: linear-gradient(90deg, rgba(8, 12, 18, 0.95), rgba(15, 23, 42, 0.90));
-            border: 1px solid var(--border-subtle);
-            border-bottom: none;
-            border-radius: 10px 10px 0 0;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            color: #cbd5e1;
-            width: fit-content;
-        }
-
-        .scorebug-header .tourney-logo {
-            width: 14px;
-            height: 14px;
-            object-fit: contain;
-            border-radius: 2px;
-        }
-
-        .scorebug-header .live-badge {
+        .sb-clock-cap {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            background: #dc2626;
-            color: #fff;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 9px;
-            font-weight: 900;
-        }
-
-        .scorebug-header .live-badge::before {
-            content: '';
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: #fff;
-            animation: pulse-dot 1.2s infinite;
-        }
-
-        @keyframes pulse-dot {
-            0% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.3; transform: scale(0.75); }
-            100% { opacity: 1; transform: scale(1); }
+            justify-content: center;
+            gap: 6px;
+            background: #e2e8f0;
+            color: #0f172a;
+            padding: 3px 16px;
+            border-radius: 8px 8px 0 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            min-width: 108px;
         }
 
         .scorebug-body {
             display: flex;
-            align-items: stretch;
-            background: rgba(10, 14, 22, 0.94);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid var(--border-subtle);
-            border-radius: 0 12px 12px 12px;
-            overflow: hidden;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-            height: 48px;
-        }
-
-        .scorebug-container.pos-top-center .scorebug-header,
-        .scorebug-container.pos-bottom .scorebug-header {
-            margin: 0 auto;
-            border-radius: 8px 8px 0 0;
-        }
-        .scorebug-container.pos-top-center .scorebug-body,
-        .scorebug-container.pos-bottom .scorebug-body {
-            border-radius: 12px;
+            align-items: center;
+            position: relative;
+            height: 40px;
+            background: transparent;
         }
 
         .sb-team {
             display: flex;
             align-items: center;
-            gap: 9px;
-            padding: 0 14px;
-            min-width: 140px;
-            background: rgba(15, 23, 42, 0.7);
+            gap: 8px;
+            height: 36px;
+            background: #ffffff;
+            color: #0f172a;
+            min-width: 158px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .sb-team.team-a {
+            padding: 0 22px 0 34px;
+            border-radius: 6px 0 0 6px;
+            justify-content: flex-start;
         }
 
         .sb-team.team-b {
+            padding: 0 34px 0 22px;
+            border-radius: 0 6px 6px 0;
             justify-content: flex-end;
         }
 
         .sb-team-logo {
-            width: 28px;
-            height: 28px;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 48px;
+            height: 48px;
             object-fit: contain;
-            border-radius: 0;
             background: transparent;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+            z-index: 3;
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+        }
+
+        .sb-team.team-a .sb-team-logo {
+            left: -24px;
+        }
+
+        .sb-team.team-b .sb-team-logo {
+            right: -24px;
         }
 
         .sb-team-code {
             font-family: 'Cabinet Grotesk', 'Inter', sans-serif;
-            font-size: 17px;
+            font-size: 16px;
             font-weight: 900;
             letter-spacing: 0.6px;
-            color: #ffffff;
+            color: #0f172a;
             text-transform: uppercase;
         }
 
         .sb-red-card {
-            width: 8px;
-            height: 12px;
+            width: 7px;
+            height: 11px;
             border-radius: 1.5px;
-            background: #ef4444;
-            box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
+            background: #dc2626;
             margin-left: 2px;
         }
 
         .sb-center {
             display: flex;
             align-items: center;
-            background: #06090e;
-            padding: 0 14px;
-            border-left: 1px solid rgba(255, 255, 255, 0.1);
-            border-right: 1px solid rgba(255, 255, 255, 0.1);
-            gap: 12px;
+            justify-content: center;
+            height: 40px;
+            background: #0b3550;
+            padding: 0 22px;
+            margin: 0 -10px;
+            clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%);
+            z-index: 2;
+            gap: 8px;
         }
 
         .sb-score-group {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             font-family: 'Cabinet Grotesk', 'Inter', sans-serif;
-            font-size: 26px;
+            font-size: 22px;
             font-weight: 900;
             line-height: 1;
-            letter-spacing: 1px;
+            letter-spacing: 0.6px;
             color: #ffffff;
         }
 
         .sb-score-digit {
-            min-width: 16px;
+            min-width: 14px;
             text-align: center;
         }
 
         .sb-score-divider {
-            color: rgba(255, 255, 255, 0.35);
-            font-size: 20px;
-        }
-
-        .sb-clock-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding-left: 10px;
-            border-left: 1px solid rgba(255, 255, 255, 0.14);
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 15px;
-            font-weight: 800;
-            color: var(--primary);
-            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.65);
+            font-size: 18px;
         }
 
         .sb-added-time {
-            font-size: 11px;
-            color: #facc15;
+            font-size: 10px;
+            color: #b45309;
             font-weight: 900;
-            background: rgba(250, 204, 21, 0.18);
+            background: #fde68a;
             padding: 1px 4px;
             border-radius: 3px;
+        }
+
+        /* Bottom-right standalone LIVE watermark bug (separate from scorebug) */
+        .live-corner-bug {
+            position: absolute;
+            right: 36px;
+            bottom: 28px;
+            display: inline-flex;
+            align-items: center;
+            background: #ffffff;
+            color: #000000;
+            border: 3px solid #000000;
+            padding: 5px 13px;
+            border-radius: 9px;
+            pointer-events: auto;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+        }
+
+        .live-corner-bug .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: #000000;
+            padding: 0;
+            border-radius: 0;
+            font-family: Impact, 'Arial Narrow', 'Inter', sans-serif;
+            font-size: 25px;
+            line-height: 0.95;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .live-corner-bug .live-badge.is-live::before {
+            content: '';
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: #000000;
+            flex-shrink: 0;
+        }
+
+        .live-corner-meta {
+            display: none;
+        }
+
+        .live-corner-logo {
+            width: 14px;
+            height: 14px;
+            object-fit: contain;
+        }
+
+        @keyframes pulse-dot {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.75); }
+            100% { opacity: 1; transform: scale(1); }
         }
 
         .sb-penalties {
@@ -434,11 +452,11 @@
         .hud-overlay {
             position: fixed;
             bottom: 20px;
-            right: 20px;
+            left: 20px;
             z-index: 100;
             display: flex;
             flex-direction: column;
-            align-items: flex-end;
+            align-items: flex-start;
             gap: 10px;
             pointer-events: auto;
             font-size: 12px;
@@ -446,7 +464,8 @@
 
         body.mode-program .hud-overlay,
         body.mode-director .hud-overlay,
-        body.mode-camera .hud-overlay {
+        body.mode-camera .hud-overlay,
+        body.hud-hidden .hud-overlay {
             display: none !important;
         }
 
@@ -1305,8 +1324,8 @@
 </head>
 <body class="mode-overlay">
 
-    <!-- Canvas Compositor (renders composite video + scoreboard + alerts, default 720p mobile-first) -->
-    <canvas id="stream-canvas" width="1280" height="720"></canvas>
+    <!-- Canvas Compositor (renders composite video + scoreboard + alerts at crisp 1080p) -->
+    <canvas id="stream-canvas" width="1920" height="1080"></canvas>
 
     <!-- Local phone camera viewfinder for mode=camera -->
     <video id="camera-video" autoplay playsinline muted></video>
@@ -1317,10 +1336,9 @@
     <!-- DOM Broadcast Stage (active for transparent mode=overlay in OBS) -->
     <div id="broadcast-stage">
         <div id="scorebug" class="scorebug-container">
-            <div class="scorebug-header">
-                <img id="sb-tourney-logo" class="tourney-logo" src="logo.png" alt="">
-                <span id="sb-tourney-name">ScorePo TV</span>
-                <span id="sb-live-badge" class="live-badge">LIVE</span>
+            <div class="sb-clock-cap">
+                <span id="sb-clock">00:00</span>
+                <span id="sb-added-time" class="sb-added-time" style="display:none;">+0'</span>
             </div>
             <div class="scorebug-body">
                 <!-- Team A -->
@@ -1330,18 +1348,14 @@
                     <span id="sb-reds-a" style="display:flex;"></span>
                 </div>
 
-                <!-- Center Score & Clock -->
+                <!-- Center Score -->
                 <div class="sb-center">
                     <div class="sb-score-group">
                         <span id="sb-score-a" class="sb-score-digit">0</span>
                         <span class="sb-score-divider">-</span>
                         <span id="sb-score-b" class="sb-score-digit">0</span>
                     </div>
-                    <div class="sb-clock-group">
-                        <span id="sb-clock">00:00</span>
-                        <span id="sb-added-time" class="sb-added-time" style="display:none;">+0'</span>
-                        <span id="sb-penalties" class="sb-penalties" style="display:none;">(0-0)</span>
-                    </div>
+                    <span id="sb-penalties" class="sb-penalties" style="display:none;">(0-0)</span>
                 </div>
 
                 <!-- Team B -->
@@ -1351,6 +1365,16 @@
                     <img id="sb-logo-b" class="sb-team-logo" src="logo.png" alt="">
                 </div>
             </div>
+        </div>
+
+        <!-- Bottom-Right LIVE Bug (independent from Scorebug) -->
+        <div id="sb-live-corner" class="live-corner-bug">
+            <span id="sb-live-badge" class="live-badge is-live">LIVE</span>
+            <span class="live-corner-meta">
+                <img id="sb-tourney-logo" class="live-corner-logo" src="logo.png" alt="">
+                <span id="sb-phase-text" style="display:none;"></span>
+                <span id="sb-tourney-name">ScorePo TV</span>
+            </span>
         </div>
 
         <!-- Lower Third Event Alerts (Goal, Cards, Subs) -->
@@ -1499,7 +1523,7 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+        const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 
         // WebRTC Configuration with public Google STUN servers
         const rtcConfig = {
@@ -1539,9 +1563,9 @@
         let currentPosIndex = Math.max(0, positions.indexOf(initialPos));
         let wakeLockObj = null;
 
-        // Canvas Dimensions (720p mobile-first default, optional 1080p)
-        let canvasW = 1280;
-        let canvasH = 720;
+        // Canvas Dimensions (crisp 1080p default for sharp broadcast typography & crests)
+        let canvasW = 1920;
+        let canvasH = 1080;
         let targetFpsInterval = 1000 / 30;
         let lastDrawTime = 0;
 
@@ -1600,12 +1624,63 @@
         // Active Alerts
         let activeAlerts = [];
 
+        // VAR Rolling Replay Ring Buffer & On-Air Sync (mode=program)
+        const VAR_CAM_ID = 'cam_var_replay';
+        const VAR_REVIEW_CAM_ID = 'cam_var_review';
+        const isSpecialClipCam = (id) => id === VAR_CAM_ID || id === VAR_REVIEW_CAM_ID;
+        const VAR_CAPTURE_INTERVAL_MS = 100;
+        const VAR_MAX_FRAMES = 250;
+        const STINGER_DURATION_MS = 720;
+        const varReplayBuffers = new Map();
+        const varReplayImgCache = new Map();
+        let lastVarCaptureAt = 0;
+        let varCaptureCanvas = null;
+        let varCaptureCtx = null;
+        let stingerSnapCanvas = null;
+        let stingerSnapCtx = null;
+        let cachedTournamentLogo = '';
+        let fetchedTourneyIdForLogo = '';
+        let stingerState = {
+            active: false,
+            direction: 'in',
+            kind: 'replay',
+            startTime: 0,
+            lastTriggeredAt: 0,
+            hasSnapshot: false
+        };
+        let lastVarReplayId = '';
+        let varOnAirState = {
+            active: false,
+            mode: 'replay',
+            id: '',
+            sourceId: 'program',
+            frames: [],
+            speed: 0.5,
+            zoom: 1,
+            panX: 0,
+            panY: 0,
+            returnCamId: '',
+            startedAtMs: 0,
+            lastImgDrawn: null,
+            liveFrameUrl: '',
+            liveFrameTs: 0
+        };
+
         // Cross-tab Broadcast Sync
         const broadcastChannel = matchId ? new BroadcastChannel('scorepo_broadcast_' + matchId) : null;
         if (broadcastChannel) {
             broadcastChannel.onmessage = (event) => {
                 if (event.data?.type === 'SWITCH_ACTIVE_CAM') {
-                    setActiveCamera(event.data.camId, false);
+                    if (!isSpecialClipCam(event.data.camId)) {
+                        if (varOnAirState.active) {
+                            triggerBroadcastStinger('out', varOnAirState.mode || 'replay');
+                            varOnAirState.active = false;
+                            varOnAirState.lastImgDrawn = null;
+                        }
+                        setActiveCamera(event.data.camId, false);
+                    }
+                } else if (event.data?.type === 'VAR_REPLAY_STATE') {
+                    applyVarReplayCommand(event.data.varReplay);
                 }
             };
         }
@@ -1621,6 +1696,9 @@
 
         // Initialize App Mode
         document.body.className = `mode-${currentMode}`;
+        if (urlParams.get('hud') === '0' || urlParams.get('clean') === '1') {
+            document.body.classList.add('hud-hidden');
+        }
         applyPosition(positions[currentPosIndex]);
         requestAnimationFrame(renderCompositorLoop);
 
@@ -1753,6 +1831,13 @@
 
                 const data = snap.data();
                 data.id = snap.id;
+                if (data.tournamentLogo) cachedTournamentLogo = data.tournamentLogo;
+                else if (data.tournamentId && data.tournamentId !== fetchedTourneyIdForLogo) {
+                    fetchedTourneyIdForLogo = data.tournamentId;
+                    getDoc(doc(db, "tournaments", data.tournamentId)).then((tSnap) => {
+                        if (tSnap.exists() && tSnap.data()?.logo) cachedTournamentLogo = tSnap.data().logo;
+                    }).catch(() => {});
+                }
                 updateScoreboard(data);
 
                 if (currentMode === 'overlay') {
@@ -1765,9 +1850,40 @@
             });
         }
 
+        const teamShortCache = new Map();
+        async function hydrateTeamShortNames(m) {
+            if (!m) return;
+            for (const side of ['teamA', 'teamB']) {
+                const t = m[side];
+                if (!t || !t.id || t.id === 'TBD' || t.shortName || t.abbr) continue;
+                if (teamShortCache.has(t.id)) {
+                    const cached = teamShortCache.get(t.id);
+                    if (cached) t.shortName = cached;
+                    continue;
+                }
+                teamShortCache.set(t.id, '');
+                try {
+                    const snap = await getDoc(doc(db, "teams", t.id));
+                    if (snap.exists()) {
+                        const code = String(snap.data()?.shortName || snap.data()?.abbr || '').trim().toUpperCase().slice(0, 5);
+                        if (code) {
+                            teamShortCache.set(t.id, code);
+                            if (currentMatch?.[side]?.id === t.id) {
+                                currentMatch[side].shortName = code;
+                                updateScoreboard(currentMatch);
+                            }
+                        }
+                    }
+                } catch (_) {}
+            }
+        }
+
         function updateScoreboard(m) {
             const isFirstLoad = !currentMatch;
+            if (m?.teamA?.id && !m.teamA.shortName && teamShortCache.get(m.teamA.id)) m.teamA.shortName = teamShortCache.get(m.teamA.id);
+            if (m?.teamB?.id && !m.teamB.shortName && teamShortCache.get(m.teamB.id)) m.teamB.shortName = teamShortCache.get(m.teamB.id);
             currentMatch = m;
+            hydrateTeamShortNames(m);
 
             const tourney = m.tournamentName || 'Football League';
             const elTourney = document.getElementById('sb-tourney-name');
@@ -1780,8 +1896,8 @@
             const joinTitle = document.getElementById('join-match-title');
             if (joinTitle) joinTitle.innerText = `${nameA} vs ${nameB} • ${tourney}`;
 
-            const codeA = getShortCode(nameA);
-            const codeB = getShortCode(nameB);
+            const codeA = getShortCode(m.teamA || nameA);
+            const codeB = getShortCode(m.teamB || nameB);
 
             if (document.getElementById('sb-code-a')) document.getElementById('sb-code-a').innerText = codeA;
             if (document.getElementById('sb-code-b')) document.getElementById('sb-code-b').innerText = codeB;
@@ -1797,21 +1913,28 @@
             if (document.getElementById('sb-score-b')) document.getElementById('sb-score-b').innerText = sB;
             if (document.getElementById('dir-score')) document.getElementById('dir-score').innerText = `${sA} - ${sB}`;
 
-            const isLive = !['Pending', 'FINISHED'].includes(m.status) && m.status;
+            const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
             const badge = document.getElementById('sb-live-badge');
+            const phaseText = document.getElementById('sb-phase-text');
             if (badge) {
-                if (m.status === 'FINISHED') {
-                    badge.innerText = 'FT';
-                    badge.style.background = '#475569';
-                } else if (m.status === 'HT') {
-                    badge.innerText = 'HT';
-                    badge.style.background = '#f59e0b';
+                badge.style.background = 'transparent';
+                if (m.status === 'FINISHED' || m.status === 'FT') {
+                    badge.classList.remove('is-live');
+                    badge.innerText = 'FULL TIME';
+                    if (phaseText) { phaseText.innerText = ''; phaseText.style.display = 'none'; }
+                } else if (m.status === 'HT' || m.status === 'ET HT') {
+                    badge.classList.remove('is-live');
+                    badge.innerText = 'HALF TIME';
+                    if (phaseText) { phaseText.innerText = ''; phaseText.style.display = 'none'; }
                 } else if (isLive) {
-                    badge.innerText = m.status === '2H' ? '2ND HALF' : (m.status === '1H' ? '1ST HALF' : m.status);
-                    badge.style.background = '#dc2626';
+                    badge.classList.add('is-live');
+                    badge.innerText = 'LIVE';
+                    const phaseLabel = m.status === '2H' ? '2ND HALF' : (m.status === '1H' ? '1ST HALF' : m.status);
+                    if (phaseText) { phaseText.innerText = `${phaseLabel} •`; phaseText.style.display = 'inline'; }
                 } else {
-                    badge.innerText = 'UPCOMING';
-                    badge.style.background = '#334155';
+                    badge.classList.remove('is-live');
+                    badge.innerText = 'PRE-MATCH';
+                    if (phaseText) { phaseText.innerText = ''; phaseText.style.display = 'none'; }
                 }
             }
 
@@ -1862,8 +1985,14 @@
             lastKnownScoreB = sB;
         }
 
-        function getShortCode(name = '') {
-            const clean = name.trim();
+        function getShortCode(teamOrName = '') {
+            if (teamOrName && typeof teamOrName === 'object') {
+                const custom = String(teamOrName.shortName || teamOrName.abbr || '').trim().toUpperCase();
+                if (custom) return custom.slice(0, 5);
+                return getShortCode(teamOrName.name || '');
+            }
+            const clean = String(teamOrName || '').trim();
+            if (!clean) return 'TEA';
             const words = clean.split(/\s+/);
             if (words.length >= 3) {
                 return (words[0][0] + words[1][0] + words[2][0]).toUpperCase();
@@ -1874,24 +2003,26 @@
             }
         }
 
-        function syncClock(m) {
-            matchSeconds = m.rawSeconds || 0;
-            isClockRunning = !!m.clockStartedAt;
+        function computeOverlayMatchSeconds(m) {
+            if (!m) return 0;
+            const base = Math.max(0, Number(m.rawSeconds) || 0);
+            if (!m.clockStartedAt) return base;
+            const startTime = m.clockStartedAt.toDate ? m.clockStartedAt.toDate().getTime() : new Date(m.clockStartedAt).getTime();
+            return Number.isFinite(startTime) ? (base + Math.max(0, Math.floor((Date.now() - startTime) / 1000))) : base;
+        }
 
-            if (isClockRunning && m.clockStartedAt) {
-                const startTime = m.clockStartedAt.toDate ? m.clockStartedAt.toDate().getTime() : new Date(m.clockStartedAt).getTime();
-                const elapsedSinceStart = Math.floor((Date.now() - startTime) / 1000);
-                matchSeconds += Math.max(0, elapsedSinceStart);
-            }
+        function syncClock(m) {
+            matchSeconds = computeOverlayMatchSeconds(m);
+            isClockRunning = !!m.clockStartedAt;
 
             renderClock();
 
             if (clockTimer) clearInterval(clockTimer);
             if (isClockRunning) {
                 clockTimer = setInterval(() => {
-                    matchSeconds++;
+                    matchSeconds = computeOverlayMatchSeconds(currentMatch);
                     renderClock();
-                }, 1000);
+                }, 500);
             }
         }
 
@@ -2056,7 +2187,7 @@
             const camOk = await startLocalCamera();
             if (!camOk) {
                 if (btn) { btn.disabled = false; btn.innerText = '📹 Start Filming & Request Approval'; }
-                if (errEl) {
+                if (errEl && !errEl.innerHTML.trim()) {
                     errEl.innerText = "Could not access camera/microphone. Please allow browser permissions and try again.";
                     errEl.style.display = 'block';
                 }
@@ -2220,6 +2351,18 @@
             if (selectedResolution === '480p') { width = 854; height = 480; }
 
             try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    const httpsPort = Number(window.location.port || 5175) + 1;
+                    const secureUrl = `https://${window.location.hostname}:${httpsPort}${window.location.pathname}${window.location.search}`;
+                    const errEl = document.getElementById('fan-join-error');
+                    if (errEl) {
+                        errEl.innerHTML = `Phone browsers require HTTPS to access the camera. <a href="${secureUrl}" style="color:#60a5fa; text-decoration:underline; font-weight:800;">Open HTTPS Camera Link</a> (tap Advanced → Proceed once).`;
+                        errEl.style.display = 'block';
+                    }
+                    if (statusLabel) statusLabel.innerText = 'HTTPS Required';
+                    showToast("Camera requires HTTPS on mobile browsers.");
+                    return false;
+                }
                 if (localCameraStream) {
                     localCameraStream.getTracks().forEach(t => t.stop());
                 }
@@ -2463,8 +2606,19 @@
             directorStateUnsub = onSnapshot(doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "meta", "director_state"), (snap) => {
                 if (!snap.exists()) return;
                 const d = snap.data();
-                if (d.activeCamId && d.activeCamId !== activeCamId) {
-                    setActiveCamera(d.activeCamId, false);
+                const hasLiveTarget = Boolean(d.activeCamId !== undefined && !isSpecialClipCam(d.activeCamId));
+                if (d.varReplay && d.varReplay.active && isSpecialClipCam(d.activeCamId)) {
+                    if (d.varReplay.mode === 'var' || d.varReplay.id !== lastVarReplayId) {
+                        applyVarReplayCommand(d.varReplay);
+                    }
+                } else if (d.varReplay && d.varReplay.active === false && varOnAirState.active) {
+                    applyVarReplayCommand({ active: false, targetCamId: hasLiveTarget ? d.activeCamId : undefined });
+                }
+                if (hasLiveTarget && (d.activeCamId !== activeCamId || varOnAirState.active)) {
+                    if (varOnAirState.active) triggerBroadcastStinger('out', varOnAirState.mode || 'replay');
+                    varOnAirState.active = false;
+                    varOnAirState.lastImgDrawn = null;
+                    setActiveCamera(d.activeCamId);
                 }
                 if (d.liveAlert && d.liveAlert.id && d.liveAlert.id !== lastShownAlertId) {
                     lastShownAlertId = d.liveAlert.id;
@@ -2616,9 +2770,10 @@
 
         function updateAudioGains() {
             if (!audioCtx) return;
+            const effectiveActiveCam = varOnAirState.active ? (varOnAirState.returnCamId || activeCamId) : activeCamId;
             Object.entries(audioSources).forEach(([id, node]) => {
                 let targetGain = 0;
-                if (audioMode === 'follow' && id === activeCamId) targetGain = 1;
+                if (audioMode === 'follow' && id === effectiveActiveCam) targetGain = 1;
                 else if (audioMode === 'locked' && id === lockedAudioCamId) targetGain = 1;
                 else if (audioMode === 'director_mic' && id === '_director_mic') targetGain = 1;
                 node.gain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.05);
@@ -2704,6 +2859,304 @@
             showToast(`Program output resolution: ${res}`);
         };
 
+        function captureStingerSnapshot() {
+            try {
+                if (!streamCanvas || !streamCanvas.width || !streamCanvas.height) return false;
+                if (!stingerSnapCanvas) {
+                    stingerSnapCanvas = document.createElement('canvas');
+                    stingerSnapCanvas.width = 960;
+                    stingerSnapCanvas.height = 540;
+                    stingerSnapCtx = stingerSnapCanvas.getContext('2d');
+                }
+                if (!stingerSnapCtx) return false;
+                stingerSnapCtx.drawImage(streamCanvas, 0, 0, 960, 540);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function triggerBroadcastStinger(direction = 'in', kind = 'replay') {
+            const now = performance.now();
+            if (stingerState.active && (now - stingerState.lastTriggeredAt) < 300) return;
+            const hasSnapshot = captureStingerSnapshot();
+            stingerState = {
+                active: true,
+                direction,
+                kind,
+                startTime: now,
+                lastTriggeredAt: now,
+                hasSnapshot
+            };
+        }
+
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        function drawBroadcastStinger(ctx, now) {
+            if (!stingerState.active) return;
+            const p = Math.min(1, Math.max(0, (now - stingerState.startTime) / STINGER_DURATION_MS));
+            if (p >= 1) {
+                stingerState.active = false;
+                return;
+            }
+            const rawLogo = cachedTournamentLogo || currentMatch?.tournamentLogo || currentMatch?.logo || '';
+            const logoEntry = rawLogo ? getCachedLogoImg(rawLogo) : null;
+            const hasLogo = Boolean(logoEntry && logoEntry.loaded && !logoEntry.failed);
+
+            const dir = stingerState.direction === 'out' ? -1 : 1;
+            const slant = 280;
+            const totalSpan = 1920 + slant * 2;
+            const accentColor = stingerState.kind === 'var' ? '#dc2626' : '#22c55e';
+            const secondAccent = stingerState.kind === 'var' ? '#f59e0b' : '#38bdf8';
+
+            let leadEdge, trailEdge;
+            if (p < 0.44) {
+                const k = easeInOutCubic(p / 0.44);
+                leadEdge = dir > 0 ? (-slant + k * totalSpan) : (1920 + slant - k * totalSpan);
+                trailEdge = dir > 0 ? -slant * 2 : (1920 + slant * 2);
+            } else if (p <= 0.56) {
+                leadEdge = dir > 0 ? (1920 + slant * 2) : -slant * 2;
+                trailEdge = dir > 0 ? -slant * 2 : (1920 + slant * 2);
+            } else {
+                const k = easeInOutCubic((p - 0.56) / 0.44);
+                leadEdge = dir > 0 ? (1920 + slant * 2) : -slant * 2;
+                trailEdge = dir > 0 ? (-slant + k * totalSpan) : (1920 + slant - k * totalSpan);
+            }
+
+            const fillSlantedBand = (xA, xB, color) => {
+                const minX = Math.min(xA, xB);
+                const maxX = Math.max(xA, xB);
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(minX - slant * 0.5, 0);
+                ctx.lineTo(maxX + slant * 0.5, 0);
+                ctx.lineTo(maxX - slant * 0.5, 1080);
+                ctx.lineTo(minX - slant * 1.5, 1080);
+                ctx.closePath();
+                ctx.fill();
+            };
+
+            ctx.save();
+            if (p < 0.44) {
+                fillSlantedBand(leadEdge, trailEdge, secondAccent);
+                fillSlantedBand(leadEdge - dir * 56, trailEdge, accentColor);
+                fillSlantedBand(leadEdge - dir * 112, trailEdge, '#1e1b4b');
+            } else if (p <= 0.56) {
+                ctx.fillStyle = '#1e1b4b';
+                ctx.fillRect(0, 0, 1920, 1080);
+            } else {
+                fillSlantedBand(trailEdge + dir * 112, leadEdge, secondAccent);
+                fillSlantedBand(trailEdge + dir * 56, leadEdge, accentColor);
+                fillSlantedBand(trailEdge, leadEdge, '#1e1b4b');
+            }
+
+            if (hasLogo && p > 0.16 && p < 0.84) {
+                let alpha = 1;
+                if (p < 0.36) alpha = (p - 0.16) / 0.2;
+                else if (p > 0.64) alpha = (0.84 - p) / 0.2;
+                const scale = 0.82 + easeInOutCubic(Math.min(1, p / 0.65)) * 0.24;
+                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                ctx.translate(960, 540);
+                ctx.scale(scale, scale);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(0, 0, 175, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = accentColor;
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.arc(0, 0, 188, 0, Math.PI * 2);
+                ctx.stroke();
+
+                drawContainedLogo(ctx, logoEntry, 0, 0, 240, 240);
+            }
+            ctx.restore();
+        }
+
+        function applyVarReplayCommand(cmd) {
+            if (!cmd) return;
+            if (!cmd.active) {
+                const target = cmd.targetCamId !== undefined ? cmd.targetCamId : varOnAirState.returnCamId;
+                const wasVar = varOnAirState.active;
+                if (wasVar) triggerBroadcastStinger('out', varOnAirState.mode || 'replay');
+                varOnAirState.active = false;
+                varOnAirState.lastImgDrawn = null;
+                if (wasVar && target !== undefined && target !== activeCamId) setActiveCamera(target);
+                else if (wasVar) updateAudioGains();
+                return;
+            }
+            const nextMode = cmd.mode === 'var' ? 'var' : 'replay';
+            if (nextMode === 'var') {
+                const wasManualVar = varOnAirState.active && varOnAirState.mode === 'var';
+                if (!wasManualVar) triggerBroadcastStinger('in', 'var');
+                lastVarReplayId = cmd.id || ('varrev_' + Date.now());
+                let resolvedUrl = cmd.frameDataUrl || '';
+                if (!resolvedUrl) {
+                    const srcBucket = varReplayBuffers.get(cmd.sourceId) || varReplayBuffers.get('program');
+                    const frames = srcBucket?.frames || [];
+                    if (frames.length > 0) {
+                        const targetTs = Number(cmd.frameTs) || 0;
+                        const matchFrame = targetTs
+                            ? frames.reduce((best, f) => (!best || Math.abs(f.ts - targetTs) < Math.abs(best.ts - targetTs) ? f : best), null)
+                            : frames[frames.length - 1];
+                        resolvedUrl = matchFrame?.dataUrl || '';
+                    }
+                }
+                varOnAirState = {
+                    ...varOnAirState,
+                    active: true,
+                    mode: 'var',
+                    id: lastVarReplayId,
+                    sourceId: cmd.sourceId || 'program',
+                    speed: Number(cmd.speed) || 0.5,
+                    zoom: Number(cmd.zoom) || 1,
+                    panX: Number(cmd.panX) || 0,
+                    panY: Number(cmd.panY) || 0,
+                    returnCamId: cmd.returnCamId || varOnAirState.returnCamId || activeCamId || '',
+                    liveFrameUrl: resolvedUrl || varOnAirState.liveFrameUrl || '',
+                    liveFrameTs: Number(cmd.frameTs) || Date.now()
+                };
+                if (!wasManualVar) updateAudioGains();
+                return;
+            }
+
+            if (cmd.id && cmd.id === lastVarReplayId && varOnAirState.active) return;
+            triggerBroadcastStinger('in', 'replay');
+            lastVarReplayId = cmd.id || ('rep_' + Date.now());
+            const srcBucket = varReplayBuffers.get(cmd.sourceId) || varReplayBuffers.get('program');
+            const allFrames = srcBucket?.frames || [];
+            if (allFrames.length === 0) return;
+            let clipFrames = allFrames.filter((f) => f.ts >= (cmd.startTs || 0) && f.ts <= (cmd.endTs || Date.now()));
+            if (clipFrames.length === 0) clipFrames = allFrames.slice(-80);
+            varOnAirState = {
+                active: true,
+                mode: 'replay',
+                id: lastVarReplayId,
+                sourceId: cmd.sourceId || 'program',
+                frames: clipFrames,
+                speed: Number(cmd.speed) || 0.5,
+                zoom: Number(cmd.zoom) || 1,
+                panX: Number(cmd.panX) || 0,
+                panY: Number(cmd.panY) || 0,
+                returnCamId: cmd.returnCamId || activeCamId || '',
+                startedAtMs: performance.now(),
+                lastImgDrawn: null,
+                liveFrameUrl: '',
+                liveFrameTs: 0
+            };
+            updateAudioGains();
+        }
+
+        function captureProgramVarFrames(now) {
+            if (currentMode !== 'program' || varOnAirState.active) return;
+            if (now - lastVarCaptureAt < VAR_CAPTURE_INTERVAL_MS) return;
+            lastVarCaptureAt = now;
+            if (!varCaptureCanvas) {
+                varCaptureCanvas = document.createElement('canvas');
+                varCaptureCanvas.width = 854;
+                varCaptureCanvas.height = 480;
+                varCaptureCtx = varCaptureCanvas.getContext('2d');
+            }
+            if (!varCaptureCtx) return;
+            const ts = Date.now();
+            const pushSrc = (sourceId, src, vw, vh) => {
+                try {
+                    varCaptureCtx.fillStyle = '#06090e';
+                    varCaptureCtx.fillRect(0, 0, 854, 480);
+                    const sr = (vw || 16) / (vh || 9);
+                    const dr = 854 / 480;
+                    let dw = 854, dh = 480, dx = 0, dy = 0;
+                    if (Math.abs(sr - dr) > 0.02) {
+                        if (sr > dr) { dw = 854; dh = 854 / sr; dy = (480 - dh) / 2; }
+                        else { dh = 480; dw = 480 * sr; dx = (854 - dw) / 2; }
+                    }
+                    varCaptureCtx.drawImage(src, dx, dy, dw, dh);
+                    const dataUrl = varCaptureCanvas.toDataURL('image/jpeg', 0.72);
+                    let bucket = varReplayBuffers.get(sourceId);
+                    if (!bucket) { bucket = { frames: [] }; varReplayBuffers.set(sourceId, bucket); }
+                    bucket.frames.push({ ts, dataUrl });
+                    if (bucket.frames.length > VAR_MAX_FRAMES) bucket.frames.shift();
+                } catch (_) {}
+            };
+            if (streamCanvas) pushSrc('program', streamCanvas, streamCanvas.width, streamCanvas.height);
+            Object.keys(onlineCameras).forEach((camId) => {
+                const vid = document.getElementById(`webrtc-vid-${camId}`);
+                if (vid && vid.readyState >= 2 && !vid.paused) pushSrc(camId, vid, vid.videoWidth || 1280, vid.videoHeight || 720);
+            });
+        }
+
+        function drawProgramCachedFrame(ctx, dataUrl, badgeText, badgeColor) {
+            if (!dataUrl && !varOnAirState.lastImgDrawn) return false;
+            let cached = dataUrl ? varReplayImgCache.get(dataUrl) : null;
+            if (dataUrl && !cached) {
+                const img = new Image();
+                img.src = dataUrl;
+                varReplayImgCache.set(dataUrl, img);
+                if (varReplayImgCache.size > 320) varReplayImgCache.delete(varReplayImgCache.keys().next().value);
+                cached = img;
+            }
+            const imgToDraw = (cached && cached.complete) ? cached : varOnAirState.lastImgDrawn;
+            ctx.fillStyle = '#06090e';
+            ctx.fillRect(0, 0, 1920, 1080);
+            if (imgToDraw && imgToDraw.complete) {
+                varOnAirState.lastImgDrawn = imgToDraw;
+                const z = varOnAirState.zoom || 1;
+                const scaleFactor = 1920 / 960;
+                const dw = 1920 * z;
+                const dh = 1080 * z;
+                const maxX = Math.max(0, (dw - 1920) / 2);
+                const maxY = Math.max(0, (dh - 1080) / 2);
+                const px = Math.max(-maxX, Math.min(maxX, (varOnAirState.panX || 0) * scaleFactor));
+                const py = Math.max(-maxY, Math.min(maxY, (varOnAirState.panY || 0) * scaleFactor));
+                ctx.drawImage(imgToDraw, (1920 - dw) / 2 + px, (1080 - dh) / 2 + py, dw, dh);
+            }
+            ctx.save();
+            ctx.font = '900 16px "Inter", sans-serif';
+            const tw = ctx.measureText(badgeText).width;
+            const bw = tw + 44;
+            const bx = 1920 - 60 - bw;
+            const by = 48;
+            ctx.fillStyle = badgeColor;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bw, 36, 8);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(bx + 18, by + 18, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.textAlign = 'left';
+            ctx.fillText(badgeText, bx + 32, by + 24);
+            ctx.restore();
+            return true;
+        }
+
+        function drawProgramVarReplayFrame(ctx) {
+            if (varOnAirState.mode === 'var') {
+                const zoomTxt = (varOnAirState.zoom || 1) > 1 ? ` • ${varOnAirState.zoom}x` : '';
+                return drawProgramCachedFrame(ctx, varOnAirState.liveFrameUrl, `VAR REVIEW${zoomTxt}`, '#dc2626');
+            }
+            const frames = varOnAirState.frames || [];
+            if (frames.length === 0) {
+                triggerBroadcastStinger('out', 'replay');
+                varOnAirState.active = false;
+                return false;
+            }
+            const elapsedMs = performance.now() - varOnAirState.startedAtMs;
+            const idx = Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS);
+            if (idx >= frames.length) {
+                triggerBroadcastStinger('out', 'replay');
+                varOnAirState.active = false;
+                updateAudioGains();
+                return false;
+            }
+            const frame = frames[Math.max(0, idx)];
+            return drawProgramCachedFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7');
+        }
+
         function renderCompositorLoop(now) {
             requestAnimationFrame(renderCompositorLoop);
             if (now - lastDrawTime < targetFpsInterval) return;
@@ -2717,12 +3170,48 @@
 
             drawActiveVideo(streamCtx);
             drawScorebug(streamCtx);
+            drawLiveCornerBug(streamCtx);
             drawAlerts(streamCtx);
+            drawBroadcastStinger(streamCtx, now);
 
             streamCtx.restore();
+            captureProgramVarFrames(now);
+        }
+
+        function drawVideoCover(ctx, videoEl) {
+            const vw = videoEl.videoWidth || 1920;
+            const vh = videoEl.videoHeight || 1080;
+            const targetRatio = 1920 / 1080;
+            const videoRatio = vw / vh;
+            let drawW = 1920;
+            let drawH = 1080;
+            let dx = 0;
+            let dy = 0;
+            if (Math.abs(videoRatio - targetRatio) > 0.02) {
+                if (videoRatio > targetRatio) {
+                    drawH = 1080;
+                    drawW = 1080 * videoRatio;
+                    dx = (1920 - drawW) / 2;
+                } else {
+                    drawW = 1920;
+                    drawH = 1920 / videoRatio;
+                    dy = (1080 - drawH) / 2;
+                }
+            }
+            ctx.drawImage(videoEl, dx, dy, drawW, drawH);
         }
 
         function drawActiveVideo(ctx) {
+            if (stingerState.active && stingerState.hasSnapshot && stingerSnapCanvas) {
+                const p = (performance.now() - stingerState.startTime) / STINGER_DURATION_MS;
+                if (p < 0.48) {
+                    ctx.drawImage(stingerSnapCanvas, 0, 0, 1920, 1080);
+                    return;
+                }
+            }
+            if (varOnAirState.active) {
+                if (drawProgramVarReplayFrame(ctx)) return;
+            }
             let activeVid = null;
             let prevVid = null;
 
@@ -2745,12 +3234,12 @@
             if (hasActiveVideo) {
                 if (transitionProgress < 1.0 && hasPrevVideo) {
                     ctx.globalAlpha = 1.0 - transitionProgress;
-                    ctx.drawImage(prevVid, 0, 0, 1920, 1080);
+                    drawVideoCover(ctx, prevVid);
                     ctx.globalAlpha = transitionProgress;
-                    ctx.drawImage(activeVid, 0, 0, 1920, 1080);
+                    drawVideoCover(ctx, activeVid);
                     ctx.globalAlpha = 1.0;
                 } else {
-                    ctx.drawImage(activeVid, 0, 0, 1920, 1080);
+                    drawVideoCover(ctx, activeVid);
                 }
             } else {
                 drawStandbyCard(ctx);
@@ -2758,23 +3247,43 @@
         }
 
         function drawStandbyCard(ctx) {
-            const grad = ctx.createLinearGradient(0, 0, 1920, 1080);
-            grad.addColorStop(0, '#070a12');
-            grad.addColorStop(0.5, '#0f172a');
-            grad.addColorStop(1, '#06090e');
-            ctx.fillStyle = grad;
+            ctx.fillStyle = '#0b0f14';
             ctx.fillRect(0, 0, 1920, 1080);
 
             ctx.save();
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 36px "Cabinet Grotesk", sans-serif';
-            ctx.fillText('SCOREPO TV • BROADCAST PROGRAM FEED', 960, 520);
-
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '600 20px "Inter", sans-serif';
-            ctx.fillText('Waiting for live camera feed... (Accept a phone camera in Match Control Room)', 960, 565);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '900 36px "Cabinet Grotesk", Inter, sans-serif';
+            ctx.fillText('SCOREPO TV • BROADCAST PROGRAM FEED', 960, 540);
             ctx.restore();
+        }
+
+        const cachedLogoImgs = new Map();
+        function getCachedLogoImg(src) {
+            const key = String(src || '').trim();
+            if (!key) return null;
+            if (cachedLogoImgs.has(key)) return cachedLogoImgs.get(key);
+            const img = new Image();
+            if (!key.startsWith('data:')) img.crossOrigin = 'anonymous';
+            const entry = { img, loaded: false, failed: false };
+            img.onload = () => { entry.loaded = true; };
+            img.onerror = () => { entry.failed = true; };
+            img.src = key;
+            cachedLogoImgs.set(key, entry);
+            return entry;
+        }
+
+        function drawContainedLogo(ctx, entry, centerX, centerY, maxW, maxH) {
+            if (!entry || !entry.loaded || entry.failed) return;
+            const img = entry.img;
+            const nw = img.naturalWidth || maxW;
+            const nh = img.naturalHeight || maxH;
+            const scale = Math.min(maxW / nw, maxH / nh);
+            const dw = nw * scale;
+            const dh = nh * scale;
+            try {
+                ctx.drawImage(img, centerX - dw / 2, centerY - dh / 2, dw, dh);
+            } catch {}
         }
 
         function drawScorebug(ctx) {
@@ -2783,82 +3292,153 @@
 
             ctx.save();
             const pos = positions[currentPosIndex];
-            let x = 60, y = 50;
-            const sbWidth = 460;
-            const sbHeight = 52;
+            const wingW = 152;
+            const centerTopW = 114;
+            const centerBotW = 138;
+            const barH = 44;
+            const totalW = wingW * 2 + centerTopW;
+            let cx = 76 + totalW / 2;
+            let y = 62;
 
             if (pos === 'top-center') {
-                x = (1920 - sbWidth) / 2;
-                y = 50;
+                cx = 960;
+                y = 62;
             } else if (pos === 'bottom') {
-                x = (1920 - sbWidth) / 2;
-                y = 1080 - 120;
+                cx = 960;
+                y = 1080 - 94;
             }
 
-            const headerHeight = 22;
-            const headerWidth = 240;
-            ctx.fillStyle = 'rgba(8, 12, 20, 0.95)';
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-            ctx.lineWidth = 1;
-
-            ctx.beginPath();
-            ctx.roundRect(x, y - headerHeight, headerWidth, headerHeight, [8, 8, 0, 0]);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.font = '800 11px "Inter", sans-serif';
-            ctx.fillStyle = '#cbd5e1';
-            ctx.textAlign = 'left';
-            const tourneyTitle = (m.tournamentName || 'SCOREPO TV').slice(0, 24).toUpperCase();
-            ctx.fillText(tourneyTitle, x + 12, y - 6);
-
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath();
-            ctx.roundRect(x + headerWidth - 46, y - headerHeight + 3, 38, 16, 4);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 9px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('LIVE', x + headerWidth - 27, y - 6);
-
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-            ctx.shadowBlur = 24;
-            ctx.shadowOffsetY = 10;
-
-            ctx.fillStyle = 'rgba(10, 15, 24, 0.95)';
-            ctx.beginPath();
-            ctx.roundRect(x, y, sbWidth, sbHeight, [0, 12, 12, 12]);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.shadowColor = 'transparent';
-
-            const nameA = m.teamA?.name || 'Team A';
-            const codeA = getShortCode(nameA);
-            ctx.font = '900 19px "Cabinet Grotesk", sans-serif';
-            ctx.fillStyle = '#ffffff';
-            ctx.textAlign = 'left';
-            ctx.fillText(codeA, x + 20, y + 33);
-
-            const sA = m.scoreA !== undefined ? m.scoreA : 0;
-            const sB = m.scoreB !== undefined ? m.scoreB : 0;
-            ctx.font = '900 28px "Cabinet Grotesk", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`${sA} - ${sB}`, x + 230, y + 36);
+            const topTabW = 122;
+            const topTabH = 22;
 
             const mins = Math.floor(matchSeconds / 60);
             const secs = matchSeconds % 60;
             const clockStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            ctx.font = '800 16px "JetBrains Mono", monospace';
-            ctx.fillStyle = '#00ff87';
-            ctx.fillText(clockStr, x + 325, y + 33);
+            const addedTime = m.status === '1H' ? m.addedTime?.firstHalf : (m.status === '2H' ? m.addedTime?.secondHalf : null);
 
-            const nameB = m.teamB?.name || 'Team B';
-            const codeB = getShortCode(nameB);
-            ctx.font = '900 19px "Cabinet Grotesk", sans-serif';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.roundRect(cx - topTabW / 2, y - topTabH, topTabW, topTabH + 2, [8, 8, 0, 0]);
+            ctx.fill();
+
+            ctx.font = '800 13px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.fillText(addedTime && addedTime > 0 ? `${clockStr} +${addedTime}'` : clockStr, cx, y - 6);
+
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetY = 6;
+
+            // Left white wing
             ctx.fillStyle = '#ffffff';
-            ctx.textAlign = 'right';
-            ctx.fillText(codeB, x + sbWidth - 20, y + 33);
+            ctx.beginPath();
+            ctx.moveTo(cx - centerTopW / 2 - wingW, y + 4);
+            ctx.lineTo(cx - centerTopW / 2, y + 4);
+            ctx.lineTo(cx - centerBotW / 2, y + barH);
+            ctx.lineTo(cx - centerBotW / 2 - wingW + 10, y + barH);
+            ctx.quadraticCurveTo(cx - centerBotW / 2 - wingW, y + barH, cx - centerBotW / 2 - wingW, y + barH - 10);
+            ctx.closePath();
+            ctx.fill();
+
+            // Right white wing
+            ctx.beginPath();
+            ctx.moveTo(cx + centerTopW / 2, y + 4);
+            ctx.lineTo(cx + centerTopW / 2 + wingW, y + 4);
+            ctx.lineTo(cx + centerBotW / 2 + wingW, y + barH - 10);
+            ctx.quadraticCurveTo(cx + centerBotW / 2 + wingW, y + barH, cx + centerBotW / 2 + wingW - 10, y + barH);
+            ctx.lineTo(cx + centerBotW / 2, y + barH);
+            ctx.closePath();
+            ctx.fill();
+
+            // Center dark navy-teal trapezoid
+            ctx.fillStyle = '#0b3550';
+            ctx.beginPath();
+            ctx.moveTo(cx - centerTopW / 2, y);
+            ctx.lineTo(cx + centerTopW / 2, y);
+            ctx.lineTo(cx + centerBotW / 2, y + barH);
+            ctx.lineTo(cx - centerBotW / 2, y + barH);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+
+            const codeA = getShortCode(m.teamA || 'Team A');
+            const codeB = getShortCode(m.teamB || 'Team B');
+            const sA = m.scoreA !== undefined ? m.scoreA : 0;
+            const sB = m.scoreB !== undefined ? m.scoreB : 0;
+
+            ctx.font = '900 18px "Cabinet Grotesk", Inter, sans-serif';
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.fillText(codeA, cx - centerBotW / 2 - (wingW - 36) / 2, y + 30);
+            ctx.fillText(codeB, cx + centerBotW / 2 + (wingW - 36) / 2, y + 30);
+
+            ctx.font = '900 24px "Cabinet Grotesk", Inter, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${sA} - ${sB}`, cx, y + 31);
+
+            const leftCrestX = cx - centerTopW / 2 - wingW;
+            const rightCrestX = cx + centerTopW / 2 + wingW;
+            const crestY = y + barH / 2 + 2;
+            const logoA = getCachedLogoImg(m.teamA?.logo || 'logo.png');
+            const logoB = getCachedLogoImg(m.teamB?.logo || 'logo.png');
+            drawContainedLogo(ctx, logoA, leftCrestX, crestY, 54, 54);
+            drawContainedLogo(ctx, logoB, rightCrestX, crestY, 54, 54);
+
+            ctx.restore();
+        }
+
+        function drawLiveCornerBug(ctx) {
+            const m = currentMatch;
+            if (!m) return;
+
+            ctx.save();
+            const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
+            const statusText = isLive
+                ? 'LIVE'
+                : (m.status === 'FINISHED' || m.status === 'FT'
+                    ? 'FULL TIME'
+                    : (m.status === 'HT' || m.status === 'ET HT' ? 'HALF TIME' : 'PRE-MATCH'));
+
+            ctx.font = '900 32px Impact, "Arial Narrow", "Inter", sans-serif';
+            const textW = ctx.measureText(statusText).width;
+            const h = 44;
+            const r = 10;
+            const dotR = 10;
+            const padLeft = isLive ? 13 : 16;
+            const dotSpace = isLive ? (dotR * 2 + 10) : 0;
+            const padRight = 15;
+            const totalW = Math.round(padLeft + dotSpace + textW + padRight);
+            const x = 1920 - 48 - totalW;
+            const y = 1080 - 40 - h;
+
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetY = 4;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(x, y, totalW, h, r);
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.roundRect(x, y, totalW, h, r);
+            ctx.stroke();
+
+            ctx.fillStyle = '#000000';
+            if (isLive) {
+                ctx.beginPath();
+                ctx.arc(x + padLeft + dotR, y + h / 2, dotR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(statusText, x + padLeft + dotSpace, y + h / 2 + 1);
 
             ctx.restore();
         }
@@ -2944,9 +3524,10 @@
         window.copyObsOverlayUrl = () => {
             const url = new URL(window.location.href);
             url.searchParams.set('mode', 'overlay');
+            url.searchParams.set('hud', '0');
             url.searchParams.delete('key');
             navigator.clipboard.writeText(url.toString()).then(() => {
-                showToast("Transparent Scoreboard Overlay URL copied!");
+                showToast("Clean OBS Scoreboard Overlay URL copied (HUD hidden)!");
             }).catch(() => {
                 uiPrompt("Copy Overlay URL:", url.toString(), { title: 'Overlay URL', readOnly: true, confirmText: 'Done' });
             });

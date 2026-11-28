@@ -30,8 +30,13 @@ export function escapeHtml(str) {
     }[m]));
 }
 
-export function getShortCode(name = '') {
-    const clean = String(name || '').trim();
+export function getShortCode(teamOrName = '') {
+    if (teamOrName && typeof teamOrName === 'object') {
+        const custom = String(teamOrName.shortName || teamOrName.abbr || '').trim().toUpperCase();
+        if (custom) return custom.slice(0, 5);
+        return getShortCode(teamOrName.name || '');
+    }
+    const clean = String(teamOrName || '').trim();
     if (!clean) return 'TEA';
     const words = clean.split(/\s+/);
     if (words.length >= 3) return (words[0][0] + words[1][0] + words[2][0]).toUpperCase();
@@ -66,6 +71,7 @@ export function createDirectorEngine({
     db,
     getMatchId,
     getMatchData,
+    getTournamentLogo,
     getMatchSeconds,
     isAuthorizedOrganizer,
     getCurrentUserEmail,
@@ -99,9 +105,9 @@ export function createDirectorEngine({
     let transitionMode = 'cut';
     let transitionProgress = 1.0;
 
-    // Canvas Compositor State
-    let canvasW = 1280;
-    let canvasH = 720;
+    // Canvas Compositor State (1080p Full HD default for crisp overlays & crests)
+    let canvasW = 1920;
+    let canvasH = 1080;
     const targetFpsInterval = 1000 / 30;
     let lastDrawTime = 0;
     let currentPosIndex = 0;
@@ -146,9 +152,88 @@ export function createDirectorEngine({
     let activeAlerts = [];
     let lastShownAlertId = null;
 
+    const VAR_CAM_ID = 'cam_var_replay';
+    const VAR_REVIEW_CAM_ID = 'cam_var_review';
+    const VAR_CAPTURE_INTERVAL_MS = 100;
+    const VAR_MAX_FRAMES = 250;
+    const STINGER_DURATION_MS = 720;
+    const varReplayBuffers = new Map(); // sourceId -> { label, frames: [{ ts, clockStr, dataUrl }] }
+    let lastVarCaptureAt = 0;
+    let varCaptureCanvas = null;
+    let varCaptureCtx = null;
+    let varSyncCanvas = null;
+    let varSyncCtx = null;
+    const varReplayImgCache = new Map();
+    let varFirestoreSyncTimer = null;
+    let lastVarFirestoreSyncAt = 0;
+    let stingerSnapCanvas = null;
+    let stingerSnapCtx = null;
+    let stingerState = {
+        active: false,
+        direction: 'in', // 'in' (cam -> replay/var) | 'out' (replay/var -> cam)
+        kind: 'replay',  // 'replay' | 'var'
+        startTime: 0,
+        lastTriggeredAt: 0,
+        hasSnapshot: false
+    };
+    let varOnAirState = {
+        active: false,
+        mode: 'replay', // 'replay' (auto-return) | 'var' (manual scrub, stays on air)
+        id: '',
+        sourceId: 'program',
+        frames: [],
+        startTs: 0,
+        endTs: 0,
+        speed: 0.5,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        returnCamId: '',
+        startedAtMs: 0,
+        lastImgDrawn: null,
+        liveFrameUrl: '',
+        liveFrameTs: 0,
+        liveClockStr: ''
+    };
+    const isSpecialClipCam = (id) => id === VAR_CAM_ID || id === VAR_REVIEW_CAM_ID;
+
+    let localNetworkInfo = null;
+    let networkInfoPromise = null;
+
+    const isLoopbackHostname = () => ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location.hostname);
+
+    async function loadLocalNetworkInfo() {
+        if (localNetworkInfo) return localNetworkInfo;
+        if (!isLoopbackHostname()) return null;
+        if (!networkInfoPromise) {
+            networkInfoPromise = fetch('/api/network-info', { cache: 'no-store' })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => {
+                    if (data && data.ip) {
+                        localNetworkInfo = data;
+                        window.dispatchEvent(new CustomEvent('scorepo:network-info-ready', { detail: data }));
+                    }
+                    return localNetworkInfo;
+                })
+                .catch(() => null);
+        }
+        return networkInfoPromise;
+    }
+
     const getBaseOverlayPath = () => {
         const cleanDir = window.location.pathname.replace(/[^/]*$/, '');
         return `${window.location.origin}${cleanDir}broadcast_overlay.html`;
+    };
+
+    const getMobileOverlayPath = () => {
+        const cleanDir = window.location.pathname.replace(/[^/]*$/, '');
+        if (isLoopbackHostname() && localNetworkInfo?.ip) {
+            const proto = localNetworkInfo.httpsEnabled ? 'https' : 'http';
+            const port = localNetworkInfo.httpsEnabled ? localNetworkInfo.httpsPort : localNetworkInfo.httpPort;
+            const portPart = port ? `:${port}` : '';
+            return `${proto}://${localNetworkInfo.ip}${portPart}${cleanDir}broadcast_overlay.html`;
+        }
+        return getBaseOverlayPath();
     };
 
     const getStreamCanvas = () => document.getElementById('director-stream-canvas');
@@ -204,14 +289,15 @@ export function createDirectorEngine({
 
     function updateAudioGains() {
         if (!audioCtx) return;
+        const effectiveActiveCam = isSpecialClipCam(activeCamId) ? varOnAirState.returnCamId : activeCamId;
         Object.entries(audioSources).forEach(([id, node]) => {
             let targetGain = 0;
-            if (audioMode === 'follow' && id === activeCamId) targetGain = 1;
+            if (audioMode === 'follow' && id === effectiveActiveCam) targetGain = 1;
             else if (audioMode === 'locked' && id === lockedAudioCamId) targetGain = 1;
             else if (audioMode === 'director_mic' && id === '_director_mic') targetGain = 1;
             else if (audioMode === 'mix') {
                 if (id === '_director_mic') targetGain = micGainLevel;
-                else if (id === activeCamId) targetGain = camMixGainLevel;
+                else if (id === effectiveActiveCam) targetGain = camMixGainLevel;
             }
             node.gain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.05);
         });
@@ -442,7 +528,7 @@ export function createDirectorEngine({
         const grid = document.getElementById('director-camera-grid');
         if (!grid) return;
 
-        const rawCamIds = Object.keys(onlineCameras);
+        const rawCamIds = [...Object.keys(onlineCameras), VAR_CAM_ID, VAR_REVIEW_CAM_ID];
         const pinnedList = loadPinnedCameras();
         const camIds = [...rawCamIds].sort((a, b) => {
             const idxA = pinnedList.indexOf(a);
@@ -450,33 +536,28 @@ export function createDirectorEngine({
             if (idxA !== -1 && idxB !== -1) return idxA - idxB;
             if (idxA !== -1) return -1;
             if (idxB !== -1) return 1;
-            return 0;
+            const orderWeight = (id) => (id === VAR_CAM_ID ? 1 : (id === VAR_REVIEW_CAM_ID ? 2 : 0));
+            return orderWeight(a) - orderWeight(b);
         });
 
+        const approvedCount = Object.keys(onlineCameras).length;
         const countEl = document.getElementById('connected-cam-count');
-        if (countEl) countEl.innerText = `${camIds.length} Approved Camera${camIds.length === 1 ? '' : 's'}`;
-
-        if (camIds.length === 0) {
-            grid.innerHTML = `
-                <div class="cam-grid-empty">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:28px;height:28px;">
-                        <path d="M23 7l-7 5 7 5V7z"></path>
-                        <rect x="1" y="5" width="15" height="14" rx="2"></rect>
-                    </svg>
-                    <strong>No approved cameras connected</strong>
-                    <p>Share the secret Fan Camera Link or QR code under Staff &amp; Links, or tap This Device Cam to stream directly.</p>
-                    <button type="button" class="ctrl-btn" onclick="openStaffLinksTab()">Open Staff &amp; Links</button>
-                </div>
-            `;
-            return;
-        }
+        if (countEl) countEl.innerText = `${approvedCount} Approved Camera${approvedCount === 1 ? '' : 's'} + Replay & VAR`;
 
         Array.from(grid.children).forEach((el) => {
             if (!el.id || !el.id.startsWith('cam-tile-')) el.remove();
         });
 
+        const progCount = varReplayBuffers.get('program')?.frames?.length || 0;
+        const liveSourceCount = Object.keys(onlineCameras).reduce((acc, id) => Math.max(acc, varReplayBuffers.get(id)?.frames?.length || 0), progCount);
+        const readySecs = (liveSourceCount * 0.1).toFixed(0);
+
         camIds.forEach((camId) => {
-            const camData = onlineCameras[camId];
+            const isReplayTile = camId === VAR_CAM_ID;
+            const isVarTile = camId === VAR_REVIEW_CAM_ID;
+            const camData = isReplayTile
+                ? { name: 'Instant Replay (-8s @ 0.5x)' }
+                : (isVarTile ? { name: 'VAR Live Review (Manual)' } : onlineCameras[camId]);
             let tile = document.getElementById(`cam-tile-${camId}`);
             const isActive = camId === activeCamId;
             const isPreview = camId === previewCamId;
@@ -489,6 +570,57 @@ export function createDirectorEngine({
             grid.appendChild(tile);
 
             tile.className = `camera-tile ${isActive ? 'is-active' : ''} ${isPreview ? 'is-preview' : ''} ${isPinned ? 'is-pinned' : ''}`;
+            if (isReplayTile) {
+                tile.innerHTML = `
+                    <div class="cam-tile-video-container" onclick="${isActive ? 'stopVarOnAirReplay()' : `setActiveCamera('${VAR_CAM_ID}', true)`}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#090d16; padding:12px; text-align:center;">
+                        <canvas id="thumb-replay-canvas" width="320" height="180" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:${isActive ? '1' : '0.45'};"></canvas>
+                        <div class="cam-tile-overlay-top" style="z-index:2;">
+                            <span class="cam-name-pill" style="background:#0284c7; color:#fff;">REPLAY</span>
+                            <div style="display:flex; gap:4px; align-items:center;">
+                                ${isPinned ? '<span class="cam-pin-badge">PINNED</span>' : ''}
+                                <span class="cam-tally-pill">${isActive ? 'ON AIR' : `${readySecs}s READY`}</span>
+                            </div>
+                        </div>
+                        <span style="position:relative; z-index:2; font-size:11px; font-weight:800; color:#e2e8f0; background:rgba(15,23,42,0.85); padding:4px 10px; border-radius:999px;">${isActive ? 'Auto-returns after 8s • Tap to Return' : 'Auto 8s Slow-Mo + Return'}</span>
+                    </div>
+                    <div class="cam-tile-controls">
+                        <button type="button" class="cam-tile-btn btn-take" onclick="${isActive ? 'stopVarOnAirReplay()' : `setActiveCamera('${VAR_CAM_ID}', true)`}">
+                            ${isActive ? 'RETURN LIVE' : 'TAKE REPLAY'}
+                        </button>
+                        <button type="button" class="cam-tile-btn btn-pin ${isPinned ? 'is-pinned' : ''}" onclick="togglePinCamera('${VAR_CAM_ID}')" title="${isPinned ? 'Unpin Replay tile' : 'Pin Replay tile first'}">
+                            ${isPinned ? 'Pinned' : 'Pin'}
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            if (isVarTile) {
+                tile.innerHTML = `
+                    <div class="cam-tile-video-container" onclick="${isActive ? 'stopVarManualReview()' : 'takeVarReviewOnAir()'}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#090d16; padding:12px; text-align:center;">
+                        <canvas id="thumb-var-canvas" width="320" height="180" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:${isActive ? '1' : '0.45'};"></canvas>
+                        <div class="cam-tile-overlay-top" style="z-index:2;">
+                            <span class="cam-name-pill" style="background:#dc2626; color:#fff;">VAR REVIEW</span>
+                            <div style="display:flex; gap:4px; align-items:center;">
+                                ${isPinned ? '<span class="cam-pin-badge">PINNED</span>' : ''}
+                                <span class="cam-tally-pill">${isActive ? 'ON AIR • MANUAL' : `${readySecs}s READY`}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cam-tile-controls">
+                        <button type="button" class="cam-tile-btn btn-take" onclick="${isActive ? 'stopVarManualReview()' : 'takeVarReviewOnAir()'}">
+                            ${isActive ? 'RETURN LIVE' : 'TAKE VAR'}
+                        </button>
+                        <button type="button" class="cam-tile-btn btn-pin ${isPinned ? 'is-pinned' : ''}" onclick="togglePinCamera('${VAR_REVIEW_CAM_ID}')" title="${isPinned ? 'Unpin VAR tile' : 'Pin VAR tile first'}">
+                            ${isPinned ? 'Pinned' : 'Pin'}
+                        </button>
+                        <button type="button" class="cam-tile-btn" onclick="openVarReviewModal()" title="Open VAR Scrubber & Angles">
+                            Review
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
             tile.innerHTML = `
                 <div class="cam-tile-video-container" onclick="setActiveCamera('${escapeHtml(camId)}', true)">
                     <video class="cam-tile-video" id="thumb-video-${escapeHtml(camId)}" autoplay playsinline muted></video>
@@ -527,6 +659,7 @@ export function createDirectorEngine({
         const matchId = getMatchId();
         if (!matchId || !sessionKey || !isAuthorizedOrganizer()) return;
         teardownSessionSubscriptions();
+        varReplayBuffers.clear();
 
         const camsColl = collection(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'cams');
         streamsCollUnsub = onSnapshot(camsColl, (snapshot) => {
@@ -567,9 +700,19 @@ export function createDirectorEngine({
         });
 
         directorStateUnsub = onSnapshot(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), (snap) => {
-            if (!snap.exists()) return;
+            if (!snap.exists() || snap.metadata?.hasPendingWrites) return;
             const d = snap.data();
-            if (d.activeCamId && d.activeCamId !== activeCamId) {
+            if (isSpecialClipCam(d.activeCamId)) {
+                if (d.varReplay?.active === true && d.varReplay.id) {
+                    if (d.varReplay.mode === 'var') {
+                        pushVarReviewFrame(d.varReplay, false);
+                    } else if (d.varReplay.id !== varOnAirState.id) {
+                        startVarOnAirReplay(d.varReplay);
+                    }
+                }
+            } else if (d.activeCamId !== undefined && d.activeCamId !== activeCamId) {
+                varOnAirState.active = false;
+                varOnAirState.lastImgDrawn = null;
                 setActiveCamera(d.activeCamId, false);
             }
             if (d.liveAlert?.id) {
@@ -580,16 +723,362 @@ export function createDirectorEngine({
         });
     }
 
-    function setActiveCamera(camId, broadcast = true) {
+    function captureStingerSnapshot() {
+        try {
+            const sc = getStreamCanvas();
+            if (!sc || !sc.width || !sc.height) return false;
+            if (!stingerSnapCanvas) {
+                stingerSnapCanvas = document.createElement('canvas');
+                stingerSnapCanvas.width = 960;
+                stingerSnapCanvas.height = 540;
+                stingerSnapCtx = stingerSnapCanvas.getContext('2d');
+            }
+            if (!stingerSnapCtx) return false;
+            stingerSnapCtx.drawImage(sc, 0, 0, 960, 540);
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function triggerBroadcastStinger(direction = 'in', kind = 'replay') {
+        const now = performance.now();
+        if (stingerState.active && (now - stingerState.lastTriggeredAt) < 300) return;
+        const hasSnapshot = captureStingerSnapshot();
+        stingerState = {
+            active: true,
+            direction,
+            kind,
+            startTime: now,
+            lastTriggeredAt: now,
+            hasSnapshot
+        };
+    }
+
+    function getCompactFrameDataUrl(dataUrl) {
+        if (!dataUrl || dataUrl.length <= 120000) return dataUrl;
+        const cachedImg = varReplayImgCache.get(dataUrl);
+        if (!cachedImg || !cachedImg.complete) return '';
+        try {
+            if (!varSyncCanvas) {
+                varSyncCanvas = document.createElement('canvas');
+                varSyncCanvas.width = 640;
+                varSyncCanvas.height = 360;
+                varSyncCtx = varSyncCanvas.getContext('2d');
+            }
+            if (!varSyncCtx) return '';
+            varSyncCtx.fillStyle = '#06090e';
+            varSyncCtx.fillRect(0, 0, 640, 360);
+            varSyncCtx.drawImage(cachedImg, 0, 0, 640, 360);
+            return varSyncCanvas.toDataURL('image/jpeg', 0.62);
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function notifyVarStateChange() {
+        window.dispatchEvent(new CustomEvent('scorepo:var-live-changed', {
+            detail: { active: varOnAirState.active && varOnAirState.mode === 'var', mode: varOnAirState.mode }
+        }));
+    }
+
+    function startVarOnAirReplay(opts = {}) {
+        const comingFromLive = !isSpecialClipCam(activeCamId);
+        const prevLive = comingFromLive
+            ? activeCamId
+            : (varOnAirState.returnCamId || Object.keys(onlineCameras)[0] || '');
+        const chosenSource = opts.sourceId || (prevLive && varReplayBuffers.get(prevLive)?.frames?.length ? prevLive : 'program');
+        const bucket = varReplayBuffers.get(chosenSource) || varReplayBuffers.get('program');
+        const allFrames = bucket?.frames || [];
+        if (allFrames.length === 0) {
+            showToast('No replay frames buffered yet — let camera/feed run for a second first.', 'warning');
+            return false;
+        }
+        if (comingFromLive || activeCamId !== VAR_CAM_ID) {
+            triggerBroadcastStinger('in', 'replay');
+        }
+        const latestTs = allFrames[allFrames.length - 1].ts;
+        const startTs = Number(opts.startTs) || (latestTs - 8000);
+        const endTs = Number(opts.endTs) || latestTs;
+        let clipFrames = allFrames.filter((f) => f.ts >= startTs && f.ts <= endTs);
+        if (clipFrames.length === 0) clipFrames = allFrames.slice(-80);
+
+        const speed = Number(opts.speed) || 0.5;
+        const zoom = Number(opts.zoom) || 1;
+        const panX = Number(opts.panX) || 0;
+        const panY = Number(opts.panY) || 0;
+        const replayId = 'rep_' + Date.now();
+
+        varOnAirState = {
+            active: true,
+            mode: 'replay',
+            id: replayId,
+            sourceId: chosenSource,
+            frames: clipFrames,
+            startTs: clipFrames[0].ts,
+            endTs: clipFrames[clipFrames.length - 1].ts,
+            speed,
+            zoom,
+            panX,
+            panY,
+            returnCamId: prevLive,
+            startedAtMs: performance.now(),
+            lastImgDrawn: null,
+            liveFrameUrl: '',
+            liveFrameTs: 0,
+            liveClockStr: ''
+        };
+
+        previousCamId = prevLive;
+        activeCamId = VAR_CAM_ID;
+        transitionProgress = 1.0;
+
+        const activeLabel = document.getElementById('program-active-name');
+        const tallyLabel = document.getElementById('program-tally-label');
+        if (activeLabel) activeLabel.innerText = `Active: Instant Replay (${speed}x)`;
+        if (tallyLabel) tallyLabel.innerText = `ON AIR: REPLAY ${speed}x`;
+
+        renderDirectorCameraGrid();
+        updateAudioGains();
+        notifyVarStateChange();
+
+        const syncPayload = {
+            active: true,
+            mode: 'replay',
+            id: replayId,
+            sourceId: chosenSource,
+            startTs: varOnAirState.startTs,
+            endTs: varOnAirState.endTs,
+            speed,
+            zoom,
+            panX,
+            panY,
+            returnCamId: prevLive
+        };
+        broadcastChannel?.postMessage({ type: 'VAR_REPLAY_STATE', varReplay: syncPayload });
+        const matchId = getMatchId();
+        if (matchId && sessionKey && isAuthorizedOrganizer()) {
+            setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
+                activeCamId: VAR_CAM_ID,
+                varReplay: syncPayload,
+                updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+        }
+        showToast(`Instant Replay ON AIR (${speed}x) — auto-returns when done.`, 'success');
+        return true;
+    }
+
+    function pushVarReviewFrame(opts = {}, broadcast = true) {
+        const wasVarManual = varOnAirState.active && varOnAirState.mode === 'var' && activeCamId === VAR_REVIEW_CAM_ID;
+        const comingFromLive = !isSpecialClipCam(activeCamId);
+        const prevLive = comingFromLive
+            ? activeCamId
+            : (varOnAirState.returnCamId || Object.keys(onlineCameras)[0] || '');
+
+        const chosenSource = opts.sourceId || varOnAirState.sourceId || (prevLive && varReplayBuffers.get(prevLive)?.frames?.length ? prevLive : 'program');
+        let dataUrl = opts.dataUrl || opts.frameDataUrl || '';
+        let frameTs = Number(opts.ts || opts.frameTs) || 0;
+        let clockStr = opts.clockStr || '';
+
+        if (!dataUrl) {
+            const bucket = varReplayBuffers.get(chosenSource) || varReplayBuffers.get('program');
+            const frames = bucket?.frames || [];
+            if (frames.length === 0) {
+                if (broadcast) showToast('No VAR frames buffered yet — let camera/feed run first.', 'warning');
+                return false;
+            }
+            const pick = frameTs
+                ? frames.reduce((best, f) => (!best || Math.abs(f.ts - frameTs) < Math.abs(best.ts - frameTs) ? f : best), null)
+                : frames[frames.length - 1];
+            dataUrl = pick?.dataUrl || '';
+            frameTs = pick?.ts || Date.now();
+            clockStr = pick?.clockStr || '';
+        }
+
+        if (!wasVarManual && activeCamId !== VAR_REVIEW_CAM_ID) {
+            triggerBroadcastStinger('in', 'var');
+        }
+
+        const revId = opts.id || (wasVarManual && varOnAirState.id ? varOnAirState.id : ('varrev_' + Date.now()));
+        const speed = Number(opts.speed) || varOnAirState.speed || 0.5;
+        const zoom = Number(opts.zoom) || 1;
+        const panX = Number(opts.panX) || 0;
+        const panY = Number(opts.panY) || 0;
+
+        varOnAirState = {
+            ...varOnAirState,
+            active: true,
+            mode: 'var',
+            id: revId,
+            sourceId: chosenSource,
+            speed,
+            zoom,
+            panX,
+            panY,
+            returnCamId: prevLive,
+            liveFrameUrl: dataUrl,
+            liveFrameTs: frameTs,
+            liveClockStr: clockStr
+        };
+
+        if (activeCamId !== VAR_REVIEW_CAM_ID) {
+            previousCamId = prevLive;
+            activeCamId = VAR_REVIEW_CAM_ID;
+            transitionProgress = 1.0;
+            renderDirectorCameraGrid();
+            updateAudioGains();
+            notifyVarStateChange();
+        }
+
+        const activeLabel = document.getElementById('program-active-name');
+        const tallyLabel = document.getElementById('program-tally-label');
+        if (activeLabel) activeLabel.innerText = `Active: VAR Review (${zoom}x)`;
+        if (tallyLabel) tallyLabel.innerText = `ON AIR: VAR REVIEW`;
+
+        if (!broadcast) return true;
+
+        const channelPayload = {
+            active: true,
+            mode: 'var',
+            id: revId,
+            sourceId: chosenSource,
+            frameTs,
+            clockStr,
+            speed,
+            zoom,
+            panX,
+            panY,
+            returnCamId: prevLive,
+            frameDataUrl: dataUrl
+        };
+        broadcastChannel?.postMessage({ type: 'VAR_REPLAY_STATE', varReplay: channelPayload });
+
+        const matchId = getMatchId();
+        if (matchId && sessionKey && isAuthorizedOrganizer()) {
+            const flushFirestore = () => {
+                lastVarFirestoreSyncAt = Date.now();
+                const compactUrl = getCompactFrameDataUrl(varOnAirState.liveFrameUrl);
+                const dbPayload = {
+                    active: true,
+                    mode: 'var',
+                    id: varOnAirState.id,
+                    sourceId: varOnAirState.sourceId,
+                    frameTs: varOnAirState.liveFrameTs,
+                    clockStr: varOnAirState.liveClockStr,
+                    speed: varOnAirState.speed,
+                    zoom: varOnAirState.zoom,
+                    panX: varOnAirState.panX,
+                    panY: varOnAirState.panY,
+                    returnCamId: varOnAirState.returnCamId,
+                    ...(compactUrl ? { frameDataUrl: compactUrl } : {})
+                };
+                setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
+                    activeCamId: VAR_REVIEW_CAM_ID,
+                    varReplay: dbPayload,
+                    updatedAt: Date.now()
+                }, { merge: true }).catch(() => {});
+            };
+            const elapsed = Date.now() - lastVarFirestoreSyncAt;
+            if (varFirestoreSyncTimer) {
+                clearTimeout(varFirestoreSyncTimer);
+                varFirestoreSyncTimer = null;
+            }
+            if (!wasVarManual || elapsed >= 150) {
+                flushFirestore();
+            } else {
+                varFirestoreSyncTimer = setTimeout(() => {
+                    varFirestoreSyncTimer = null;
+                    if (varOnAirState.active && varOnAirState.mode === 'var') flushFirestore();
+                }, 150 - elapsed);
+            }
+        }
+        return true;
+    }
+
+    function stopVarManualReview(nextCamId = null) {
+        if (varFirestoreSyncTimer) {
+            clearTimeout(varFirestoreSyncTimer);
+            varFirestoreSyncTimer = null;
+        }
+        if (!(varOnAirState.active && varOnAirState.mode === 'var') && activeCamId !== VAR_REVIEW_CAM_ID) return;
+        const prevValid = varOnAirState.returnCamId && onlineCameras[varOnAirState.returnCamId]
+            ? varOnAirState.returnCamId
+            : '';
+        const firstOnline = Object.keys(onlineCameras)[0] || '';
+        const targetCam = (nextCamId !== null && !isSpecialClipCam(nextCamId))
+            ? nextCamId
+            : (prevValid || firstOnline);
+        triggerBroadcastStinger('out', 'var');
+        varOnAirState.active = false;
+        varOnAirState.lastImgDrawn = null;
+        notifyVarStateChange();
+        setActiveCamera(targetCam, true, true);
+    }
+
+    function stopVarOnAirReplay(nextCamId = null) {
+        if (varFirestoreSyncTimer) {
+            clearTimeout(varFirestoreSyncTimer);
+            varFirestoreSyncTimer = null;
+        }
+        if (!varOnAirState.active && !isSpecialClipCam(activeCamId)) return;
+        const prevMode = varOnAirState.mode || (activeCamId === VAR_REVIEW_CAM_ID ? 'var' : 'replay');
+        const prevValid = varOnAirState.returnCamId && onlineCameras[varOnAirState.returnCamId]
+            ? varOnAirState.returnCamId
+            : '';
+        const firstOnline = Object.keys(onlineCameras)[0] || '';
+        const targetCam = (nextCamId !== null && !isSpecialClipCam(nextCamId))
+            ? nextCamId
+            : (prevValid || firstOnline);
+        triggerBroadcastStinger('out', prevMode);
+        varOnAirState.active = false;
+        varOnAirState.lastImgDrawn = null;
+        notifyVarStateChange();
+        if (isSpecialClipCam(activeCamId) || (targetCam && targetCam !== activeCamId)) {
+            setActiveCamera(targetCam, true, true);
+            return;
+        }
+        broadcastChannel?.postMessage({ type: 'VAR_REPLAY_STATE', varReplay: { active: false, targetCamId: targetCam } });
+        const matchId = getMatchId();
+        if (matchId && sessionKey && isAuthorizedOrganizer()) {
+            setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
+                activeCamId: targetCam,
+                varReplay: { active: false },
+                updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+        }
+    }
+
+    function setActiveCamera(camId, broadcast = true, skipExitStinger = false) {
+        if (camId === VAR_CAM_ID) {
+            return startVarOnAirReplay({});
+        }
+        if (camId === VAR_REVIEW_CAM_ID) {
+            return pushVarReviewFrame({}, broadcast);
+        }
+        if (varFirestoreSyncTimer) {
+            clearTimeout(varFirestoreSyncTimer);
+            varFirestoreSyncTimer = null;
+        }
+        const wasVarActive = varOnAirState.active || isSpecialClipCam(activeCamId);
+        const prevMode = varOnAirState.mode || (activeCamId === VAR_REVIEW_CAM_ID ? 'var' : 'replay');
+        if (wasVarActive) {
+            if (!skipExitStinger) triggerBroadcastStinger('out', prevMode);
+            varOnAirState.active = false;
+            varOnAirState.lastImgDrawn = null;
+            notifyVarStateChange();
+            if (broadcast) {
+                broadcastChannel?.postMessage({ type: 'VAR_REPLAY_STATE', varReplay: { active: false, targetCamId: camId } });
+            }
+        }
         ensureAudioContext();
         if (camId !== activeCamId) {
-            previousCamId = activeCamId;
+            previousCamId = isSpecialClipCam(activeCamId) ? '' : activeCamId;
             activeCamId = camId;
             transitionProgress = transitionMode === 'dissolve' ? 0.0 : 1.0;
         }
 
         const camData = onlineCameras[camId];
-        const name = camData?.name || camId || 'Standby';
+        const name = camData?.name || (camId ? camId : 'Standby');
         const activeLabel = document.getElementById('program-active-name');
         const tallyLabel = document.getElementById('program-tally-label');
         if (activeLabel) activeLabel.innerText = `Active: ${name}`;
@@ -604,6 +1093,7 @@ export function createDirectorEngine({
             if (matchId && sessionKey) {
                 setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
                     activeCamId: camId,
+                    ...(wasVarActive ? { varReplay: { active: false } } : {}),
                     updatedAt: Date.now()
                 }, { merge: true }).catch(() => {});
 
@@ -616,7 +1106,7 @@ export function createDirectorEngine({
             }
         }
 
-        if (broadcast) showToast(`Live program switched to ${name}`, 'success');
+        if (broadcast) showToast(camId ? `Live program switched to ${name}` : 'Switched back to Standby', 'success');
     }
 
     async function approvePendingCamera(camId) {
@@ -813,15 +1303,201 @@ export function createDirectorEngine({
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f8fafc';
         ctx.font = '800 38px Inter, system-ui, sans-serif';
-        ctx.fillText('SCOREPO TV • BROADCAST PROGRAM FEED', 960, 515);
+        ctx.fillText('SCOREPO TV • BROADCAST PROGRAM FEED', 960, 540);
+        ctx.restore();
+    }
 
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 21px Inter, system-ui, sans-serif';
-        ctx.fillText('Waiting for live camera feed — accept a phone cam or add This Device Cam', 960, 565);
+    function drawVideoCover(ctx, videoEl) {
+        const vw = videoEl.videoWidth || 1920;
+        const vh = videoEl.videoHeight || 1080;
+        const targetRatio = 1920 / 1080;
+        const videoRatio = vw / vh;
+        let drawW = 1920;
+        let drawH = 1080;
+        let dx = 0;
+        let dy = 0;
+        if (Math.abs(videoRatio - targetRatio) > 0.02) {
+            if (videoRatio > targetRatio) {
+                drawH = 1080;
+                drawW = 1080 * videoRatio;
+                dx = (1920 - drawW) / 2;
+            } else {
+                drawW = 1920;
+                drawH = 1920 / videoRatio;
+                dy = (1080 - drawH) / 2;
+            }
+        }
+        ctx.drawImage(videoEl, dx, dy, drawW, drawH);
+    }
+
+    function drawCachedReplayOrVarFrame(ctx, dataUrl, badgeText, badgeColor) {
+        if (!dataUrl && !varOnAirState.lastImgDrawn) return false;
+        let cached = dataUrl ? varReplayImgCache.get(dataUrl) : null;
+        if (dataUrl && !cached) {
+            const img = new Image();
+            img.src = dataUrl;
+            varReplayImgCache.set(dataUrl, img);
+            if (varReplayImgCache.size > 320) {
+                varReplayImgCache.delete(varReplayImgCache.keys().next().value);
+            }
+            cached = img;
+        }
+        const imgToDraw = (cached && cached.complete) ? cached : varOnAirState.lastImgDrawn;
+        ctx.fillStyle = '#06090e';
+        ctx.fillRect(0, 0, 1920, 1080);
+        if (imgToDraw && imgToDraw.complete) {
+            varOnAirState.lastImgDrawn = imgToDraw;
+            const z = varOnAirState.zoom || 1;
+            const scaleFactor = 1920 / 960;
+            const dw = 1920 * z;
+            const dh = 1080 * z;
+            const maxX = Math.max(0, (dw - 1920) / 2);
+            const maxY = Math.max(0, (dh - 1080) / 2);
+            const px = Math.max(-maxX, Math.min(maxX, (varOnAirState.panX || 0) * scaleFactor));
+            const py = Math.max(-maxY, Math.min(maxY, (varOnAirState.panY || 0) * scaleFactor));
+            ctx.drawImage(imgToDraw, (1920 - dw) / 2 + px, (1080 - dh) / 2 + py, dw, dh);
+        }
+
+        ctx.save();
+        ctx.font = '900 16px Inter, system-ui, sans-serif';
+        const tw = ctx.measureText(badgeText).width;
+        const bw = tw + 44;
+        const bx = 1920 - 60 - bw;
+        const by = 48;
+        ctx.fillStyle = badgeColor;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, 36, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx + 18, by + 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.fillText(badgeText, bx + 32, by + 24);
+        ctx.restore();
+        return true;
+    }
+
+    function drawVarReplayFrame(ctx) {
+        if (varOnAirState.mode === 'var') {
+            const zoomTxt = (varOnAirState.zoom || 1) > 1 ? ` • ${varOnAirState.zoom}x` : '';
+            return drawCachedReplayOrVarFrame(ctx, varOnAirState.liveFrameUrl, `VAR REVIEW${zoomTxt}`, '#dc2626');
+        }
+        const frames = varOnAirState.frames || [];
+        if (frames.length === 0) {
+            stopVarOnAirReplay();
+            return false;
+        }
+        const elapsedMs = performance.now() - varOnAirState.startedAtMs;
+        const idx = Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS);
+        if (idx >= frames.length) {
+            stopVarOnAirReplay();
+            return false;
+        }
+        const frame = frames[Math.max(0, idx)];
+        return drawCachedReplayOrVarFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7');
+    }
+
+    function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function drawBroadcastStinger(ctx, now) {
+        if (!stingerState.active) return;
+        const p = Math.min(1, Math.max(0, (now - stingerState.startTime) / STINGER_DURATION_MS));
+        if (p >= 1) {
+            stingerState.active = false;
+            return;
+        }
+        const m = getMatchData();
+        const rawLogo = (typeof getTournamentLogo === 'function' ? getTournamentLogo() : '') || m?.tournamentLogo || m?.logo || '';
+        const logoEntry = rawLogo ? getCachedLogoImage(rawLogo) : null;
+        const hasLogo = Boolean(logoEntry && logoEntry.loaded && !logoEntry.failed);
+
+        const dir = stingerState.direction === 'out' ? -1 : 1;
+        const slant = 280;
+        const totalSpan = 1920 + slant * 2;
+        const accentColor = stingerState.kind === 'var' ? '#dc2626' : '#22c55e';
+        const secondAccent = stingerState.kind === 'var' ? '#f59e0b' : '#38bdf8';
+
+        // Left-to-right on 'in', right-to-left on 'out'
+        let leadEdge, trailEdge;
+        if (p < 0.44) {
+            const k = easeInOutCubic(p / 0.44);
+            leadEdge = dir > 0 ? (-slant + k * totalSpan) : (1920 + slant - k * totalSpan);
+            trailEdge = dir > 0 ? -slant * 2 : (1920 + slant * 2);
+        } else if (p <= 0.56) {
+            leadEdge = dir > 0 ? (1920 + slant * 2) : -slant * 2;
+            trailEdge = dir > 0 ? -slant * 2 : (1920 + slant * 2);
+        } else {
+            const k = easeInOutCubic((p - 0.56) / 0.44);
+            leadEdge = dir > 0 ? (1920 + slant * 2) : -slant * 2;
+            trailEdge = dir > 0 ? (-slant + k * totalSpan) : (1920 + slant - k * totalSpan);
+        }
+
+        const fillSlantedBand = (xA, xB, color) => {
+            const minX = Math.min(xA, xB);
+            const maxX = Math.max(xA, xB);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(minX - slant * 0.5, 0);
+            ctx.lineTo(maxX + slant * 0.5, 0);
+            ctx.lineTo(maxX - slant * 0.5, 1080);
+            ctx.lineTo(minX - slant * 1.5, 1080);
+            ctx.closePath();
+            ctx.fill();
+        };
+
+        ctx.save();
+        if (p < 0.44) {
+            fillSlantedBand(leadEdge, trailEdge, secondAccent);
+            fillSlantedBand(leadEdge - dir * 56, trailEdge, accentColor);
+            fillSlantedBand(leadEdge - dir * 112, trailEdge, '#1e1b4b');
+        } else if (p <= 0.56) {
+            ctx.fillStyle = '#1e1b4b';
+            ctx.fillRect(0, 0, 1920, 1080);
+        } else {
+            fillSlantedBand(trailEdge + dir * 112, leadEdge, secondAccent);
+            fillSlantedBand(trailEdge + dir * 56, leadEdge, accentColor);
+            fillSlantedBand(trailEdge, leadEdge, '#1e1b4b');
+        }
+
+        if (hasLogo && p > 0.16 && p < 0.84) {
+            let alpha = 1;
+            if (p < 0.36) alpha = (p - 0.16) / 0.2;
+            else if (p > 0.64) alpha = (0.84 - p) / 0.2;
+            const scale = 0.82 + easeInOutCubic(Math.min(1, p / 0.65)) * 0.24;
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            ctx.translate(960, 540);
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 175, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(0, 0, 188, 0, Math.PI * 2);
+            ctx.stroke();
+
+            drawContainedLogo(ctx, logoEntry, 0, 0, 240, 240);
+        }
         ctx.restore();
     }
 
     function drawActiveVideo(ctx) {
+        if (stingerState.active && stingerState.hasSnapshot && stingerSnapCanvas) {
+            const p = (performance.now() - stingerState.startTime) / STINGER_DURATION_MS;
+            if (p < 0.48) {
+                ctx.drawImage(stingerSnapCanvas, 0, 0, 1920, 1080);
+                return;
+            }
+        }
+        if (isSpecialClipCam(activeCamId) && varOnAirState.active) {
+            if (drawVarReplayFrame(ctx)) return;
+        }
         const activeVid = activeCamId ? document.getElementById(`webrtc-vid-${activeCamId}`) : null;
         const prevVid = previousCamId ? document.getElementById(`webrtc-vid-${previousCamId}`) : null;
 
@@ -835,16 +1511,44 @@ export function createDirectorEngine({
         if (hasActiveVideo) {
             if (transitionProgress < 1.0 && hasPrevVideo) {
                 ctx.globalAlpha = 1.0 - transitionProgress;
-                ctx.drawImage(prevVid, 0, 0, 1920, 1080);
+                drawVideoCover(ctx, prevVid);
                 ctx.globalAlpha = transitionProgress;
-                ctx.drawImage(activeVid, 0, 0, 1920, 1080);
+                drawVideoCover(ctx, activeVid);
                 ctx.globalAlpha = 1.0;
             } else {
-                ctx.drawImage(activeVid, 0, 0, 1920, 1080);
+                drawVideoCover(ctx, activeVid);
             }
         } else {
             drawStandbyCard(ctx);
         }
+    }
+
+    const cachedLogoImages = new Map();
+    function getCachedLogoImage(src) {
+        const key = String(src || '').trim();
+        if (!key) return null;
+        if (cachedLogoImages.has(key)) return cachedLogoImages.get(key);
+        const img = new Image();
+        if (!key.startsWith('data:')) img.crossOrigin = 'anonymous';
+        const entry = { img, loaded: false, failed: false };
+        img.onload = () => { entry.loaded = true; };
+        img.onerror = () => { entry.failed = true; };
+        img.src = key;
+        cachedLogoImages.set(key, entry);
+        return entry;
+    }
+
+    function drawContainedLogo(ctx, entry, centerX, centerY, maxW, maxH) {
+        if (!entry || !entry.loaded || entry.failed) return;
+        const img = entry.img;
+        const nw = img.naturalWidth || maxW;
+        const nh = img.naturalHeight || maxH;
+        const scale = Math.min(maxW / nw, maxH / nh);
+        const dw = nw * scale;
+        const dh = nh * scale;
+        try {
+            ctx.drawImage(img, centerX - dw / 2, centerY - dh / 2, dw, dh);
+        } catch {}
     }
 
     function drawScorebug(ctx) {
@@ -853,78 +1557,166 @@ export function createDirectorEngine({
 
         ctx.save();
         const pos = POSITIONS[currentPosIndex];
-        let x = 60;
-        let y = 52;
-        const sbWidth = 480;
-        const sbHeight = 54;
+        const wingW = 152;
+        const centerTopW = 114;
+        const centerBotW = 138;
+        const barH = 44;
+        const totalW = wingW * 2 + centerTopW;
+        let cx = 76 + totalW / 2;
+        let y = 62;
 
         if (pos === 'top-center') {
-            x = (1920 - sbWidth) / 2;
-            y = 52;
+            cx = 960;
+            y = 62;
         } else if (pos === 'bottom') {
-            x = (1920 - sbWidth) / 2;
-            y = 1080 - 118;
+            cx = 960;
+            y = 1080 - 94;
         }
 
-        const headerHeight = 24;
-        const headerWidth = 286;
-        ctx.fillStyle = '#0d131d';
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 1.5;
+        const topTabW = 122;
+        const topTabH = 22;
 
-        ctx.beginPath();
-        ctx.roundRect(x, y - headerHeight, headerWidth, headerHeight, [8, 8, 0, 0]);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.font = '800 11px Inter, system-ui, sans-serif';
-        ctx.fillStyle = '#cbd5e1';
-        ctx.textAlign = 'left';
-        const tourneyTitle = (m.tournamentName || 'SCOREPO TV').slice(0, 22).toUpperCase();
-        ctx.fillText(tourneyTitle, x + 12, y - 7);
-
-        const phaseLabel = formatPhaseLabel(m.status);
-        ctx.fillStyle = m.status === 'FINISHED' ? '#475569' : '#dc2626';
-        ctx.beginPath();
-        ctx.roundRect(x + headerWidth - 82, y - headerHeight + 4, 74, 16, 4);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 9px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(phaseLabel.slice(0, 11), x + headerWidth - 45, y - 8);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.roundRect(x, y, sbWidth, sbHeight, [0, 12, 12, 12]);
-        ctx.fill();
-        ctx.stroke();
-
-        const codeA = getShortCode(m.teamA?.name || 'Team A');
-        const codeB = getShortCode(m.teamB?.name || 'Team B');
-        const sA = m.scoreA !== undefined ? m.scoreA : 0;
-        const sB = m.scoreB !== undefined ? m.scoreB : 0;
+        // Top silver-slate clock tab
         const totalSeconds = Math.max(0, Number(getMatchSeconds()) || 0);
         const mins = Math.floor(totalSeconds / 60);
         const secs = totalSeconds % 60;
         const clockStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        const addedTime = m.status === '1H' ? m.addedTime?.firstHalf : (m.status === '2H' ? m.addedTime?.secondHalf : null);
 
-        ctx.font = '900 20px Inter, system-ui, sans-serif';
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.fillText(codeA, x + 20, y + 34);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.roundRect(cx - topTabW / 2, y - topTabH, topTabW, topTabH + 2, [8, 8, 0, 0]);
+        ctx.fill();
 
-        ctx.font = '900 28px Inter, system-ui, sans-serif';
+        ctx.font = '800 13px Inter, monospace';
+        ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'center';
-        ctx.fillText(`${sA} - ${sB}`, x + 235, y + 37);
+        ctx.fillText(addedTime && addedTime > 0 ? `${clockStr} +${addedTime}'` : clockStr, cx, y - 6);
 
-        ctx.font = '800 17px monospace';
-        ctx.fillStyle = '#22c55e';
-        ctx.fillText(clockStr, x + 336, y + 34);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
 
-        ctx.font = '900 20px Inter, system-ui, sans-serif';
+        // Left angled white team wing
         ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'right';
-        ctx.fillText(codeB, x + sbWidth - 20, y + 34);
+        ctx.beginPath();
+        ctx.moveTo(cx - centerTopW / 2 - wingW, y + 4);
+        ctx.lineTo(cx - centerTopW / 2, y + 4);
+        ctx.lineTo(cx - centerBotW / 2, y + barH);
+        ctx.lineTo(cx - centerBotW / 2 - wingW + 10, y + barH);
+        ctx.quadraticCurveTo(cx - centerBotW / 2 - wingW, y + barH, cx - centerBotW / 2 - wingW, y + barH - 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Right angled white team wing
+        ctx.beginPath();
+        ctx.moveTo(cx + centerTopW / 2, y + 4);
+        ctx.lineTo(cx + centerTopW / 2 + wingW, y + 4);
+        ctx.lineTo(cx + centerBotW / 2 + wingW, y + barH - 10);
+        ctx.quadraticCurveTo(cx + centerBotW / 2 + wingW, y + barH, cx + centerBotW / 2 + wingW - 10, y + barH);
+        ctx.lineTo(cx + centerBotW / 2, y + barH);
+        ctx.closePath();
+        ctx.fill();
+
+        // Center dark navy-teal trapezoid for score
+        ctx.fillStyle = '#0b3550';
+        ctx.beginPath();
+        ctx.moveTo(cx - centerTopW / 2, y);
+        ctx.lineTo(cx + centerTopW / 2, y);
+        ctx.lineTo(cx + centerBotW / 2, y + barH);
+        ctx.lineTo(cx - centerBotW / 2, y + barH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+
+        // Team names (codes) inside white wings
+        const codeA = getShortCode(m.teamA || 'Team A');
+        const codeB = getShortCode(m.teamB || 'Team B');
+        const sA = m.scoreA !== undefined ? m.scoreA : 0;
+        const sB = m.scoreB !== undefined ? m.scoreB : 0;
+
+        ctx.font = '900 18px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.fillText(codeA, cx - centerBotW / 2 - (wingW - 36) / 2, y + 30);
+        ctx.fillText(codeB, cx + centerBotW / 2 + (wingW - 36) / 2, y + 30);
+
+        // Red card pips next to team codes
+        const rA = m.stats?.A?.reds?.length || 0;
+        const rB = m.stats?.B?.reds?.length || 0;
+        ctx.fillStyle = '#dc2626';
+        for (let i = 0; i < Math.min(3, rA); i++) {
+            ctx.fillRect(cx - centerBotW / 2 - 22 - i * 10, y + 18, 7, 11);
+        }
+        for (let i = 0; i < Math.min(3, rB); i++) {
+            ctx.fillRect(cx + centerBotW / 2 + 15 + i * 10, y + 18, 7, 11);
+        }
+
+        // Score in center navy block
+        ctx.font = '900 24px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${sA} - ${sB}`, cx, y + 31);
+
+        // Team crests protruding cleanly on left and right edges preserving natural aspect ratio
+        const leftCrestX = cx - centerTopW / 2 - wingW;
+        const rightCrestX = cx + centerTopW / 2 + wingW;
+        const crestY = y + barH / 2 + 2;
+        const logoA = getCachedLogoImage(m.teamA?.logo || 'logo.png');
+        const logoB = getCachedLogoImage(m.teamB?.logo || 'logo.png');
+
+        drawContainedLogo(ctx, logoA, leftCrestX, crestY, 54, 54);
+        drawContainedLogo(ctx, logoB, rightCrestX, crestY, 54, 54);
+
+        ctx.restore();
+    }
+
+    function drawLiveCornerBug(ctx) {
+        const m = getMatchData();
+        if (!m) return;
+
+        ctx.save();
+        const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
+        const statusText = isLive ? 'LIVE' : formatPhaseLabel(m.status);
+
+        ctx.font = '900 32px Impact, "Arial Narrow", Inter, system-ui, sans-serif';
+        const textW = ctx.measureText(statusText).width;
+        const h = 44;
+        const r = 10;
+        const dotR = 10;
+        const padLeft = isLive ? 13 : 16;
+        const dotSpace = isLive ? (dotR * 2 + 10) : 0;
+        const padRight = 15;
+        const totalW = Math.round(padLeft + dotSpace + textW + padRight);
+        const x = 1920 - 48 - totalW;
+        const y = 1080 - 40 - h;
+
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(x, y, totalW, h, r);
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.roundRect(x, y, totalW, h, r);
+        ctx.stroke();
+
+        ctx.fillStyle = '#000000';
+        if (isLive) {
+            ctx.beginPath();
+            ctx.arc(x + padLeft + dotR, y + h / 2, dotR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(statusText, x + padLeft + dotSpace, y + h / 2 + 1);
 
         ctx.restore();
     }
@@ -1019,7 +1811,9 @@ export function createDirectorEngine({
 
         drawActiveVideo(streamCtx);
         drawScorebug(streamCtx);
+        drawLiveCornerBug(streamCtx);
         drawAlerts(streamCtx);
+        drawBroadcastStinger(streamCtx, now);
         streamCtx.restore();
 
         const previewCanvas = getPreviewCanvas();
@@ -1030,6 +1824,106 @@ export function createDirectorEngine({
             }
         }
         updateAudioVuMeter();
+        if (!varOnAirState.active) {
+            captureVarFrames(now, streamCanvas);
+        }
+        ['thumb-replay-canvas', 'thumb-var-canvas'].forEach((thumbId) => {
+            const th = document.getElementById(thumbId);
+            if (th) {
+                const tCtx = th.getContext('2d');
+                if (tCtx) tCtx.drawImage(streamCanvas, 0, 0, th.width, th.height);
+            }
+        });
+    }
+
+    function captureVarFrames(now, streamCanvas) {
+        if (now - lastVarCaptureAt < VAR_CAPTURE_INTERVAL_MS) return;
+        lastVarCaptureAt = now;
+
+        if (!varCaptureCanvas) {
+            varCaptureCanvas = document.createElement('canvas');
+            varCaptureCanvas.width = 854;
+            varCaptureCanvas.height = 480;
+            varCaptureCtx = varCaptureCanvas.getContext('2d');
+        }
+        if (!varCaptureCtx) return;
+
+        const totalSeconds = Math.max(0, Number(getMatchSeconds()) || 0);
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        const clockStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        const ts = Date.now();
+
+        const pushSourceFrame = (sourceId, label, drawSource, vw, vh) => {
+            try {
+                varCaptureCtx.fillStyle = '#06090e';
+                varCaptureCtx.fillRect(0, 0, 854, 480);
+                const srcRatio = (vw || 16) / (vh || 9);
+                const dstRatio = 854 / 480;
+                let dw = 854, dh = 480, dx = 0, dy = 0;
+                if (Math.abs(srcRatio - dstRatio) > 0.02) {
+                    if (srcRatio > dstRatio) {
+                        dw = 854; dh = 854 / srcRatio; dy = (480 - dh) / 2;
+                    } else {
+                        dh = 480; dw = 480 * srcRatio; dx = (854 - dw) / 2;
+                    }
+                }
+                varCaptureCtx.drawImage(drawSource, dx, dy, dw, dh);
+                const dataUrl = varCaptureCanvas.toDataURL('image/jpeg', 0.72);
+                let bucket = varReplayBuffers.get(sourceId);
+                if (!bucket) {
+                    bucket = { label, frames: [] };
+                    varReplayBuffers.set(sourceId, bucket);
+                } else {
+                    bucket.label = label;
+                }
+                bucket.frames.push({ ts, clockStr, dataUrl });
+                if (bucket.frames.length > VAR_MAX_FRAMES) {
+                    bucket.frames.shift();
+                }
+            } catch (_) {}
+        };
+
+        if (streamCanvas) {
+            pushSourceFrame('program', 'Program Feed', streamCanvas, streamCanvas.width, streamCanvas.height);
+        }
+
+        Object.entries(onlineCameras).forEach(([camId, camData]) => {
+            const vid = document.getElementById(`webrtc-vid-${camId}`);
+            if (vid && vid.readyState >= 2 && !vid.paused) {
+                pushSourceFrame(camId, camData?.label || camId, vid, vid.videoWidth || 1280, vid.videoHeight || 720);
+            }
+        });
+    }
+
+    function getVarSources() {
+        const list = [];
+        const prog = varReplayBuffers.get('program');
+        list.push({ id: 'program', label: 'Program Feed', count: prog ? prog.frames.length : 0 });
+        Object.entries(onlineCameras).forEach(([camId, camData]) => {
+            const buf = varReplayBuffers.get(camId);
+            if (buf && buf.frames.length > 0) {
+                list.push({ id: camId, label: camData?.label || buf.label || camId, count: buf.frames.length });
+            }
+        });
+        return list;
+    }
+
+    function getVarSnapshot(sourceId = 'program') {
+        const bucket = varReplayBuffers.get(sourceId) || varReplayBuffers.get('program');
+        if (!bucket) return { sourceId, label: 'Program Feed', frames: [] };
+        return { sourceId, label: bucket.label, frames: [...bucket.frames] };
+    }
+
+    function clearVarBuffer() {
+        varReplayBuffers.clear();
+        showToast('VAR replay buffer cleared.', 'success');
+    }
+
+    async function announceVarBanner(message = 'VAR Check in Progress') {
+        const m = getMatchData();
+        const mins = Math.floor(Math.max(0, Number(getMatchSeconds()) || 0) / 60);
+        return emitLiveAlert('custom', m?.tournamentName || 'Match Official', message, `${mins}'`, { isAuto: false });
     }
 
     function triggerLocalAlert(type, teamName, detail, minute = '') {
@@ -1219,7 +2113,7 @@ export function createDirectorEngine({
     function getCameraLink() {
         const matchId = getMatchId();
         if (!matchId || !sessionKey) return '';
-        return `${getBaseOverlayPath()}?id=${encodeURIComponent(matchId)}&mode=camera&key=${encodeURIComponent(sessionKey)}`;
+        return `${getMobileOverlayPath()}?id=${encodeURIComponent(matchId)}&mode=camera&key=${encodeURIComponent(sessionKey)}`;
     }
 
     function getProgramUrl() {
@@ -1228,10 +2122,11 @@ export function createDirectorEngine({
         return `${getBaseOverlayPath()}?id=${encodeURIComponent(matchId)}&mode=program&key=${encodeURIComponent(sessionKey)}`;
     }
 
-    function getOverlayUrl() {
+    function getOverlayUrl(clean = false) {
         const matchId = getMatchId();
         if (!matchId) return '';
-        return `${getBaseOverlayPath()}?id=${encodeURIComponent(matchId)}&mode=overlay`;
+        const base = `${getBaseOverlayPath()}?id=${encodeURIComponent(matchId)}&mode=overlay`;
+        return clean ? `${base}&hud=0` : base;
     }
 
     async function start() {
@@ -1243,6 +2138,7 @@ export function createDirectorEngine({
         }
         started = true;
         syncAutoAlertsButton();
+        loadLocalNetworkInfo();
 
         if (!broadcastChannel && matchId) {
             broadcastChannel = new BroadcastChannel('scorepo_broadcast_' + matchId);
@@ -1272,6 +2168,7 @@ export function createDirectorEngine({
         }
         clearInterval(recordTimerInterval);
         teardownSessionSubscriptions();
+        varReplayBuffers.clear();
         if (directorMicStream) {
             directorMicStream.getTracks().forEach((t) => t.stop());
             directorMicStream = null;
@@ -1302,6 +2199,17 @@ export function createDirectorEngine({
         lockAudioToCamera,
         togglePinCamera,
         setDirectorResolution,
+        getVarSources,
+        getVarSnapshot,
+        clearVarBuffer,
+        announceVarBanner,
+        startVarOnAirReplay,
+        stopVarOnAirReplay,
+        pushVarReviewFrame,
+        stopVarManualReview,
+        isVarReviewOnAir: () => Boolean(varOnAirState.active && varOnAirState.mode === 'var' && activeCamId === VAR_REVIEW_CAM_ID),
+        loadLocalNetworkInfo,
+        getNetworkInfo: () => localNetworkInfo,
         cycleScorebugPosition,
         openProgramFullscreen,
         isAutoAlertsEnabled: () => autoAlertsEnabled,

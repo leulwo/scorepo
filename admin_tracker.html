@@ -1134,6 +1134,7 @@
                             <div class="director-action-row">
                                 <button type="button" id="btn-auto-alerts-toggle" class="ctrl-btn is-active" onclick="toggleAutoAlerts()" title="Auto-trigger on-air banners when Goals, Cards, or Subs are saved">On-Air Alerts: ON</button>
                                 <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="sendCustomAlert()">Custom Alert</button>
+                                <button type="button" id="btn-var-review" class="ctrl-btn ctrl-btn-info" onclick="openVarReviewModal()" title="Open Instant Replay / VAR Incident Review">VAR Review</button>
                                 <button type="button" class="ctrl-btn" onclick="openCameraQrModal()">Camera QR</button>
                                 <button type="button" class="ctrl-btn ctrl-btn-info" onclick="openProgramFullscreen()">Program View</button>
                             </div>
@@ -1151,10 +1152,10 @@
                                 <span class="tally-pill-live" id="program-tally-label">STANDBY</span>
                                 <span id="program-active-name" style="color:var(--text-sub);">Active: Standby</span>
                             </div>
-                            <canvas id="director-preview-canvas" width="1280" height="720"></canvas>
+                            <canvas id="director-preview-canvas" width="1920" height="1080"></canvas>
                         </div>
 
-                        <canvas id="director-stream-canvas" width="1280" height="720" style="display:none;"></canvas>
+                        <canvas id="director-stream-canvas" width="1920" height="1080" style="display:none;"></canvas>
                         <div id="webrtc-video-pool" style="display:none;"></div>
 
                         <div class="director-controls-grid">
@@ -1168,8 +1169,8 @@
                                 </div>
                                 <div class="director-action-row">
                                     <select onchange="setDirectorResolution(this.value)" aria-label="Broadcast resolution" style="flex:1; min-width:110px;">
-                                        <option value="720p" selected>720p HD (Default)</option>
-                                        <option value="1080p">1080p Full HD</option>
+                                        <option value="1080p" selected>1080p Full HD (Default)</option>
+                                        <option value="720p">720p HD</option>
                                     </select>
                                     <button type="button" class="ctrl-btn" onclick="cycleScorebugPosition()">Move Scorebug</button>
                                 </div>
@@ -1272,14 +1273,23 @@
                     </div>
 
                     <div class="utility-card">
+                        <h3>YouTube Live Stream URL</h3>
+                        <p>Set the public YouTube Live watch link so fans can watch directly in Match Center.</p>
+                        <input type="text" id="ctrl-yt-live-url" placeholder="https://youtube.com/watch?v=... or youtu.be/..." style="margin-bottom:8px;">
+                        <p id="ctrl-yt-live-status" style="font-size:12px; margin:0 0 10px 0;"></p>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <button type="button" id="ctrl-save-yt-btn" class="ctrl-btn ctrl-btn-primary" style="flex:1; min-width:0;" onclick="saveControlYouTubeUrl(false)">Save Live URL</button>
+                            <button type="button" class="ctrl-btn" style="width:auto; flex:0 0 auto; padding-left:18px; padding-right:18px;" onclick="saveControlYouTubeUrl(true)">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="utility-card">
                         <h3>Broadcast Outputs &amp; Companion Tools</h3>
                         <p>Open companion tools or copy live overlay URLs for OBS / venue displays.</p>
                         <div style="display:flex; flex-direction:column; gap:8px;">
                             <button type="button" class="ctrl-btn" onclick="openPossessionTracker()">Open Possession Counter</button>
-                            <button type="button" class="ctrl-btn ctrl-btn-info" onclick="openTvOverlayWindow()">Open TV Overlay</button>
                             <button type="button" class="ctrl-btn ctrl-btn-info" onclick="copyOverlayLink()">Copy OBS Scoreboard Overlay URL</button>
                             <button type="button" id="btn-link-graphics" class="ctrl-btn" style="display:none;" onclick="openMatchGraphicsStudio()">Open Graphic Studio</button>
-                            <button type="button" id="btn-link-program" class="ctrl-btn ctrl-btn-primary" style="display:none;" onclick="openProgramFullscreen()">Open Fullscreen Program View</button>
                             <button type="button" id="btn-link-program-copy" class="ctrl-btn" style="display:none;" onclick="copyProgramLink()">Copy Fullscreen Program URL</button>
                         </div>
                     </div>
@@ -1289,6 +1299,65 @@
     </div>
 
     <!-- Modals -->
+
+    <!-- VAR Incident Review Modal -->
+    <div id="var-review-modal" class="modal" onclick="if(event.target===this)closeVarReviewModal()">
+        <div class="modal-content" style="width:min(960px, 96vw); max-height:94vh; overflow-y:auto; text-align:left; padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                <div>
+                    <h2 style="margin:0; font-size:18px; display:flex; align-items:center; gap:8px;">
+                        <span style="background:#dc2626; color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; font-weight:900;">VAR</span>
+                        Incident Replay Review
+                    </h2>
+                    <div id="var-buffer-meta" style="font-size:12px; color:var(--text-sub); margin-top:2px;">Rolling 25s multi-angle replay buffer</div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="var-live-toggle-btn" class="ctrl-btn ctrl-btn-danger" style="width:auto; margin:0;" onclick="toggleVarLiveBroadcast()">Broadcast VAR Live</button>
+                    <button type="button" class="ctrl-btn ctrl-btn-warn" style="width:auto; margin:0;" onclick="broadcastVarCheckAlert()">VAR Check Banner</button>
+                    <button type="button" class="ctrl-btn ctrl-btn-primary" style="width:auto; margin:0;" onclick="sendCurrentVarClipOnAir()">Auto Replay (8s)</button>
+                    <button type="button" class="ctrl-btn" style="width:auto; margin:0;" onclick="refreshVarSnapshot()">Refresh Buffer</button>
+                    <button type="button" class="ctrl-btn" style="width:auto; margin:0;" onclick="closeVarReviewModal()">Close</button>
+                </div>
+            </div>
+
+            <div id="var-angle-pills" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+
+            <div style="position:relative; background:#06090e; border:1px solid var(--border); border-radius:12px; overflow:hidden; aspect-ratio:16/9; width:100%; margin-bottom:12px;">
+                <canvas id="var-replay-canvas" width="960" height="540" style="width:100%; height:100%; display:block; cursor:grab; touch-action:none;"></canvas>
+                <div id="var-hud-pill" style="position:absolute; top:10px; left:10px; background:#0f172a; border:1px solid #334155; color:#f8fafc; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; pointer-events:none;">00:00 • 1x</div>
+                <div id="var-empty-overlay" style="position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; color:#94a3b8; font-size:13px;">
+                    No replay frames buffered yet. Keep Broadcast Studio open for a few seconds while camera or Program Feed runs.
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <input type="range" id="var-scrubber" min="0" max="0" value="0" oninput="scrubVarFrame(this.value)" style="flex:1; margin:0;">
+                <span id="var-frame-readout" style="font-size:12px; font-family:monospace; color:var(--text-main); min-width:90px; text-align:right;">0 / 0</span>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" id="var-play-btn" class="ctrl-btn ctrl-btn-primary" style="width:auto; margin:0;" onclick="toggleVarPlayback()">Play</button>
+                    <button type="button" class="ctrl-btn" style="width:auto; margin:0;" onclick="jumpVarSeconds(-10)">-10s</button>
+                    <button type="button" class="ctrl-btn" style="width:auto; margin:0;" onclick="jumpVarSeconds(-5)">-5s</button>
+                    <button type="button" class="ctrl-btn" style="width:auto; margin:0;" onclick="stepVarFrame(-1)">-1 Frame</button>
+                    <button type="button" class="ctrl-btn" style="width:auto; margin:0;" onclick="stepVarFrame(1)">+1 Frame</button>
+                    <button type="button" class="ctrl-btn" style="width:auto; margin:0;" onclick="jumpVarToEnd()">Live Edge</button>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <span style="font-size:11px; color:var(--text-sub); font-weight:700;">Speed:</span>
+                    <button type="button" class="ctrl-btn var-speed-btn" data-speed="0.25" style="width:auto; margin:0;" onclick="setVarSpeed(0.25)">0.25x</button>
+                    <button type="button" class="ctrl-btn var-speed-btn is-active" data-speed="0.5" style="width:auto; margin:0;" onclick="setVarSpeed(0.5)">0.5x</button>
+                    <button type="button" class="ctrl-btn var-speed-btn" data-speed="1" style="width:auto; margin:0;" onclick="setVarSpeed(1)">1x</button>
+                    <span style="font-size:11px; color:var(--text-sub); font-weight:700; margin-left:6px;">Zoom:</span>
+                    <button type="button" class="ctrl-btn var-zoom-btn is-active" data-zoom="1" style="width:auto; margin:0;" onclick="setVarZoom(1)">1x</button>
+                    <button type="button" class="ctrl-btn var-zoom-btn" data-zoom="2" style="width:auto; margin:0;" onclick="setVarZoom(2)">2x</button>
+                    <button type="button" class="ctrl-btn var-zoom-btn" data-zoom="3" style="width:auto; margin:0;" onclick="setVarZoom(3)">3x</button>
+                    <button type="button" class="ctrl-btn ctrl-btn-info" style="width:auto; margin:0;" onclick="saveVarStillFrame()">Save Frame</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div id="camera-qr-modal" class="modal" onclick="if(event.target===this)closeCameraQrModal()">
         <div class="modal-content" style="width:min(420px, 92vw);">
@@ -1418,6 +1487,7 @@
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <select id="le-formation-select" onchange="applyFormationPresetToPitch()" style="width:auto; font-size:12px; padding:6px 8px; margin:0;"></select>
+                        <button type="button" onclick="formatLineupToFormation()" title="Snap messy dragged players into clean formation positions without scrambling them" style="background:var(--accent); color:#061007; font-weight:800; width:auto; padding:6px 10px; font-size:12px; margin:0;">Format Grid</button>
                         <button type="button" onclick="autoFillPitchLineup()" style="background:var(--info); width:auto; padding:6px 10px; font-size:12px; margin:0;">Auto-Fill</button>
                         <button type="button" onclick="clearPitch()" style="background:#dc2626; width:auto; padding:6px 10px; font-size:12px; margin:0;">Reset</button>
                     </div>
@@ -1451,10 +1521,10 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
         import { initializeFirestore, getFirestore, doc, getDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
-        import { createDirectorEngine } from "./director_engine.js";
+        import { createDirectorEngine, escapeHtml } from "./director_engine.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
-        const auth = getAuth(app); const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+        const auth = getAuth(app); const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 
         const urlParams = new URLSearchParams(window.location.search);
         const matchId = urlParams.get('id');
@@ -1553,6 +1623,7 @@
             db,
             getMatchId: () => matchId,
             getMatchData: () => matchData,
+            getTournamentLogo: () => matchTournamentData?.logo || matchData?.tournamentLogo || '',
             getMatchSeconds: () => matchSeconds,
             isAuthorizedOrganizer: () => hasOrganizerBroadcastAccess(),
             getCurrentUserEmail: () => currentUser?.email || '',
@@ -1581,6 +1652,9 @@
         window.approvePendingCamera = (camId) => directorEngine.approvePendingCamera(camId);
         window.rejectOrKickCamera = (camId) => directorEngine.rejectOrKickCamera(camId);
         window.setActiveCamera = (camId, broadcast = true) => directorEngine.setActiveCamera(camId, broadcast);
+        window.stopVarOnAirReplay = (nextCamId = null) => directorEngine.stopVarOnAirReplay(nextCamId);
+        window.stopVarManualReview = (nextCamId = null) => directorEngine.stopVarManualReview(nextCamId);
+        window.takeVarReviewOnAir = () => window.openVarReviewModal(true);
         window.togglePinCamera = (camId) => directorEngine.togglePinCamera(camId);
         window.setTransitionMode = (mode) => directorEngine.setTransitionMode(mode);
         window.addLocalDirectorWebcam = () => directorEngine.addLocalDirectorWebcam();
@@ -1604,11 +1678,345 @@
         window.toggleDirectorRecording = () => directorEngine.toggleDirectorRecording();
         window.openStaffLinksTab = () => window.setControlView('links');
 
+        // --- VAR INSTANT REPLAY REVIEW CONTROLLER ---
+        let varState = {
+            sourceId: 'program',
+            frames: [],
+            index: 0,
+            playing: false,
+            liveOnAir: false,
+            speed: 0.5,
+            zoom: 1,
+            panX: 0,
+            panY: 0,
+            timerId: null,
+            dragging: false,
+            dragStartX: 0,
+            dragStartY: 0
+        };
+        const varImageCache = new Map();
+
+        function syncVarLiveToggleButton() {
+            const btn = document.getElementById('var-live-toggle-btn');
+            const active = Boolean(varState.liveOnAir && directorEngine.isVarReviewOnAir?.());
+            if (!active) varState.liveOnAir = Boolean(directorEngine.isVarReviewOnAir?.());
+            const isLive = varState.liveOnAir;
+            if (btn) {
+                btn.innerText = isLive ? '● VAR ON AIR (Return Live)' : 'Broadcast VAR Live';
+                btn.className = `ctrl-btn ${isLive ? 'ctrl-btn-primary is-active' : 'ctrl-btn-danger'}`;
+            }
+        }
+        window.addEventListener('scorepo:var-live-changed', () => {
+            varState.liveOnAir = Boolean(directorEngine.isVarReviewOnAir?.());
+            syncVarLiveToggleButton();
+        });
+
+        function renderVarCurrentFrame() {
+            const canvas = document.getElementById('var-replay-canvas');
+            const emptyOverlay = document.getElementById('var-empty-overlay');
+            const readout = document.getElementById('var-frame-readout');
+            const hud = document.getElementById('var-hud-pill');
+            const scrubber = document.getElementById('var-scrubber');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const total = varState.frames.length;
+            if (scrubber) {
+                scrubber.max = Math.max(0, total - 1);
+                scrubber.value = Math.max(0, Math.min(total - 1, varState.index));
+            }
+            if (total === 0) {
+                ctx.fillStyle = '#06090e';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                if (emptyOverlay) emptyOverlay.style.display = 'flex';
+                if (readout) readout.innerText = '0 / 0';
+                if (hud) hud.innerText = 'VAR • No Frames';
+                return;
+            }
+            if (emptyOverlay) emptyOverlay.style.display = 'none';
+
+            const idx = Math.max(0, Math.min(total - 1, varState.index));
+            varState.index = idx;
+            const frame = varState.frames[idx];
+            const lastTs = varState.frames[total - 1]?.ts || frame.ts;
+            const offsetSec = ((frame.ts - lastTs) / 1000).toFixed(1);
+            if (readout) readout.innerText = `${idx + 1} / ${total}`;
+            const liveBadge = varState.liveOnAir ? ' • ON AIR' : '';
+            if (hud) hud.innerText = `VAR • ${frame.clockStr} • ${offsetSec}s • ${varState.speed}x • Zoom ${varState.zoom}x${liveBadge}`;
+
+            const drawImg = (img) => {
+                ctx.save();
+                ctx.fillStyle = '#06090e';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                const z = varState.zoom;
+                const drawW = canvas.width * z;
+                const drawH = canvas.height * z;
+                const maxPanX = Math.max(0, (drawW - canvas.width) / 2);
+                const maxPanY = Math.max(0, (drawH - canvas.height) / 2);
+                varState.panX = Math.max(-maxPanX, Math.min(maxPanX, varState.panX));
+                varState.panY = Math.max(-maxPanY, Math.min(maxPanY, varState.panY));
+                const dx = (canvas.width - drawW) / 2 + varState.panX;
+                const dy = (canvas.height - drawH) / 2 + varState.panY;
+                ctx.drawImage(img, dx, dy, drawW, drawH);
+                ctx.restore();
+            };
+
+            let cached = varImageCache.get(frame.dataUrl);
+            if (cached && cached.complete) {
+                drawImg(cached);
+            } else {
+                const img = new Image();
+                img.onload = () => {
+                    varImageCache.set(frame.dataUrl, img);
+                    if (varImageCache.size > 320) {
+                        const firstKey = varImageCache.keys().next().value;
+                        varImageCache.delete(firstKey);
+                    }
+                    if (varState.frames[varState.index]?.dataUrl === frame.dataUrl) {
+                        drawImg(img);
+                    }
+                };
+                img.src = frame.dataUrl;
+            }
+
+            if (varState.liveOnAir && frame) {
+                directorEngine.pushVarReviewFrame({
+                    sourceId: varState.sourceId,
+                    ts: frame.ts,
+                    clockStr: frame.clockStr,
+                    dataUrl: frame.dataUrl,
+                    speed: varState.speed || 0.5,
+                    zoom: varState.zoom || 1,
+                    panX: varState.panX || 0,
+                    panY: varState.panY || 0
+                });
+            }
+        }
+
+        function stopVarPlayback() {
+            varState.playing = false;
+            if (varState.timerId) {
+                clearInterval(varState.timerId);
+                varState.timerId = null;
+            }
+            const btn = document.getElementById('var-play-btn');
+            if (btn) btn.innerText = 'Play';
+        }
+
+        function startVarPlayback() {
+            stopVarPlayback();
+            if (varState.frames.length < 2) return;
+            if (varState.index >= varState.frames.length - 1) varState.index = 0;
+            varState.playing = true;
+            const btn = document.getElementById('var-play-btn');
+            if (btn) btn.innerText = 'Pause';
+            const tickMs = Math.max(40, Math.round(100 / Math.max(0.25, varState.speed)));
+            varState.timerId = setInterval(() => {
+                if (varState.index >= varState.frames.length - 1) {
+                    stopVarPlayback();
+                    return;
+                }
+                varState.index += 1;
+                renderVarCurrentFrame();
+            }, tickMs);
+        }
+
+        function renderVarAnglePills() {
+            const box = document.getElementById('var-angle-pills');
+            if (!box) return;
+            const sources = directorEngine.getVarSources();
+            box.innerHTML = sources.map(s => `
+                <button type="button" class="ctrl-btn ${varState.sourceId === s.id ? 'is-active' : ''}" style="width:auto; margin:0;" onclick="switchVarAngle('${String(s.id).replace(/'/g, "\\'")}')">
+                    ${escapeHtml(s.label)} (${s.count})
+                </button>
+            `).join('');
+        }
+
+        window.refreshVarSnapshot = (targetSourceId = varState.sourceId, jumpToTail = false) => {
+            const snap = directorEngine.getVarSnapshot(targetSourceId);
+            const prevRatio = varState.frames.length > 1 ? varState.index / (varState.frames.length - 1) : 1;
+            varState.sourceId = snap.sourceId;
+            varState.frames = snap.frames || [];
+            if (jumpToTail || varState.frames.length <= 1) {
+                varState.index = Math.max(0, varState.frames.length - 1);
+            } else {
+                varState.index = Math.round(prevRatio * (varState.frames.length - 1));
+            }
+            const meta = document.getElementById('var-buffer-meta');
+            if (meta) {
+                const secs = (varState.frames.length * 0.1).toFixed(1);
+                meta.innerText = `${snap.label} • ${varState.frames.length} frames (${secs}s buffered)`;
+            }
+            renderVarAnglePills();
+            renderVarCurrentFrame();
+        };
+
+        window.openVarReviewModal = (startLive = false) => {
+            if (!hasOrganizerBroadcastAccess()) return showWarning('Organizer access required.');
+            stopVarPlayback();
+            varState.zoom = 1;
+            varState.panX = 0;
+            varState.panY = 0;
+            varState.liveOnAir = Boolean(startLive || directorEngine.isVarReviewOnAir?.());
+            document.querySelectorAll('.var-zoom-btn').forEach(b => b.classList.toggle('is-active', Number(b.dataset.zoom) === 1));
+            refreshVarSnapshot('program', true);
+            syncVarLiveToggleButton();
+            const modal = document.getElementById('var-review-modal');
+            if (modal) modal.style.display = 'flex';
+        };
+
+        window.toggleVarLiveBroadcast = () => {
+            if (varState.liveOnAir && directorEngine.isVarReviewOnAir?.()) {
+                varState.liveOnAir = false;
+                directorEngine.stopVarManualReview();
+                syncVarLiveToggleButton();
+                renderVarCurrentFrame();
+                return;
+            }
+            if (!varState.frames || varState.frames.length === 0) {
+                return showWarning('No VAR frames buffered yet — let camera/feed run first.');
+            }
+            varState.liveOnAir = true;
+            syncVarLiveToggleButton();
+            renderVarCurrentFrame();
+        };
+
+        window.closeVarReviewModal = () => {
+            stopVarPlayback();
+            const modal = document.getElementById('var-review-modal');
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.switchVarAngle = (sourceId) => {
+            const wasPlaying = varState.playing;
+            stopVarPlayback();
+            refreshVarSnapshot(sourceId, false);
+            if (wasPlaying) startVarPlayback();
+        };
+
+        window.toggleVarPlayback = () => {
+            if (varState.playing) stopVarPlayback();
+            else startVarPlayback();
+        };
+
+        window.scrubVarFrame = (val) => {
+            stopVarPlayback();
+            varState.index = parseInt(val, 10) || 0;
+            renderVarCurrentFrame();
+        };
+
+        window.stepVarFrame = (delta) => {
+            stopVarPlayback();
+            varState.index = Math.max(0, Math.min(varState.frames.length - 1, varState.index + delta));
+            renderVarCurrentFrame();
+        };
+
+        window.jumpVarSeconds = (secDelta) => {
+            const wasPlaying = varState.playing;
+            stopVarPlayback();
+            varState.index = Math.max(0, Math.min(varState.frames.length - 1, varState.index + Math.round(secDelta * 10)));
+            renderVarCurrentFrame();
+            if (wasPlaying) startVarPlayback();
+        };
+
+        window.jumpVarToEnd = () => {
+            stopVarPlayback();
+            varState.index = Math.max(0, varState.frames.length - 1);
+            renderVarCurrentFrame();
+        };
+
+        window.setVarSpeed = (spd) => {
+            varState.speed = Number(spd) || 0.5;
+            document.querySelectorAll('.var-speed-btn').forEach(b => b.classList.toggle('is-active', Number(b.dataset.speed) === varState.speed));
+            if (varState.playing) startVarPlayback();
+            else renderVarCurrentFrame();
+        };
+
+        window.setVarZoom = (z) => {
+            varState.zoom = Number(z) || 1;
+            if (varState.zoom === 1) { varState.panX = 0; varState.panY = 0; }
+            document.querySelectorAll('.var-zoom-btn').forEach(b => b.classList.toggle('is-active', Number(b.dataset.zoom) === varState.zoom));
+            renderVarCurrentFrame();
+        };
+
+        window.saveVarStillFrame = () => {
+            const canvas = document.getElementById('var-replay-canvas');
+            if (!canvas || varState.frames.length === 0) return showWarning('No VAR frame to save.');
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = `ScorePo_VAR_${Date.now()}.png`;
+            a.click();
+            showSuccess('VAR frame PNG saved.');
+        };
+
+        window.broadcastVarCheckAlert = async () => {
+            const headline = await uiPrompt(
+                'Push VAR banner onto the live broadcast?',
+                'VAR CHECK IN PROGRESS',
+                { title: 'Broadcast VAR Alert', confirmText: 'Go On Air' }
+            );
+            if (!headline || !headline.trim()) return;
+            await directorEngine.announceVarBanner(headline.trim());
+        };
+
+        window.sendCurrentVarClipOnAir = () => {
+            if (!varState.frames || varState.frames.length === 0) {
+                return showWarning('No VAR replay frames buffered yet.');
+            }
+            varState.liveOnAir = false;
+            syncVarLiveToggleButton();
+            const startFrame = varState.frames[Math.max(0, Math.min(varState.frames.length - 1, varState.index))];
+            const startTs = startFrame?.ts || (Date.now() - 8000);
+            const endTs = Math.min(varState.frames[varState.frames.length - 1]?.ts || Date.now(), startTs + 8000);
+            directorEngine.startVarOnAirReplay({
+                sourceId: varState.sourceId,
+                startTs,
+                endTs: endTs > startTs ? endTs : startTs + 8000,
+                speed: varState.speed || 0.5,
+                zoom: varState.zoom || 1,
+                panX: varState.panX || 0,
+                panY: varState.panY || 0
+            });
+            closeVarReviewModal();
+        };
+
+        (() => {
+            const canvas = document.getElementById('var-replay-canvas');
+            if (!canvas) return;
+            canvas.addEventListener('pointerdown', (e) => {
+                if (varState.zoom <= 1) return;
+                varState.dragging = true;
+                varState.dragStartX = e.clientX;
+                varState.dragStartY = e.clientY;
+                canvas.style.cursor = 'grabbing';
+                canvas.setPointerCapture(e.pointerId);
+            });
+            canvas.addEventListener('pointermove', (e) => {
+                if (!varState.dragging) return;
+                varState.panX += e.clientX - varState.dragStartX;
+                varState.panY += e.clientY - varState.dragStartY;
+                varState.dragStartX = e.clientX;
+                varState.dragStartY = e.clientY;
+                renderVarCurrentFrame();
+            });
+            const endDrag = () => {
+                varState.dragging = false;
+                canvas.style.cursor = varState.zoom > 1 ? 'grab' : 'default';
+            };
+            canvas.addEventListener('pointerup', endDrag);
+            canvas.addEventListener('pointercancel', endDrag);
+        })();
+
         function renderCameraQrCodes(url) {
             const isLocal = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname);
-            const hintText = isLocal
-                ? 'Phones on Wi-Fi need your PC LAN IP (or deployed HTTPS URL) instead of localhost.'
-                : 'Opens Fan Camera directly with the match secret key attached.';
+            const netInfo = directorEngine.getNetworkInfo ? directorEngine.getNetworkInfo() : null;
+            const usingLanHttps = url.startsWith('https://') && isLocal && Boolean(netInfo?.ip);
+            const hintText = usingLanHttps
+                ? `Same Wi-Fi / PC Hotspot (${netInfo.ip}) • On phone tap "Advanced → Proceed" once if prompted.`
+                : (url.includes('localhost') || url.includes('127.0.0.1') || url.includes('[::1]')
+                    ? 'Waiting for PC LAN IP... Make sure your phone is on the same Wi-Fi/Hotspot.'
+                    : 'Opens Fan Camera directly with the match secret key attached.');
 
             const inlineWrap = document.getElementById('ctrl-cam-qr-wrap');
             const inlineBox = document.getElementById('ctrl-cam-qr-box');
@@ -1644,7 +2052,10 @@
             if (!hasOrganizerBroadcastAccess()) return showWarning('Organizer access required.');
             const modal = document.getElementById('camera-qr-modal');
             if (modal) modal.style.display = 'flex';
-            await directorEngine.ensureSessionKey(false);
+            await Promise.all([
+                directorEngine.ensureSessionKey(false),
+                directorEngine.loadLocalNetworkInfo ? directorEngine.loadLocalNetworkInfo() : Promise.resolve()
+            ]);
             const url = directorEngine.getCameraLink();
             renderCameraQrCodes(url);
         };
@@ -1657,6 +2068,13 @@
         function syncLinksPaneValues() {
             const camInput = document.getElementById('ctrl-cam-secret-url');
             if (camInput && hasOrganizerBroadcastAccess()) {
+                directorEngine.loadLocalNetworkInfo?.().then(() => {
+                    const refreshedUrl = directorEngine.getCameraLink();
+                    if (refreshedUrl && camInput.value !== refreshedUrl) {
+                        camInput.value = refreshedUrl;
+                        renderCameraQrCodes(refreshedUrl);
+                    }
+                });
                 const camUrl = directorEngine.getCameraLink();
                 camInput.value = camUrl || 'Generating camera link...';
                 if (camUrl) renderCameraQrCodes(camUrl);
@@ -1670,6 +2088,16 @@
                 skStatus.innerText = matchData.broadcasterEmail
                     ? `Current scorekeeper: ${matchData.broadcasterEmail}`
                     : 'No assistant scorekeeper assigned yet.';
+            }
+            const ytInput = document.getElementById('ctrl-yt-live-url');
+            if (ytInput && document.activeElement !== ytInput && matchData) {
+                ytInput.value = matchData.liveUrl || '';
+            }
+            const ytStatus = document.getElementById('ctrl-yt-live-status');
+            if (ytStatus && matchData) {
+                ytStatus.innerText = matchData.liveUrl
+                    ? 'Active: fans see this stream in Match Center → Live.'
+                    : 'Not set yet.';
             }
         }
 
@@ -1693,9 +2121,19 @@
             if (target === 'links') syncLinksPaneValues();
         };
 
+        window.addEventListener('scorepo:network-info-ready', () => {
+            const camUrl = directorEngine.getCameraLink();
+            const camInput = document.getElementById('ctrl-cam-secret-url');
+            if (camInput && camUrl) camInput.value = camUrl;
+            if (camUrl) renderCameraQrCodes(camUrl);
+        });
+
         window.copySecretCameraLink = async () => {
             if (!hasOrganizerBroadcastAccess()) return showWarning('Organizer access required.');
-            await directorEngine.ensureSessionKey(false);
+            await Promise.all([
+                directorEngine.ensureSessionKey(false),
+                directorEngine.loadLocalNetworkInfo ? directorEngine.loadLocalNetworkInfo() : Promise.resolve()
+            ]);
             const url = directorEngine.getCameraLink();
             if (!url) return showWarning('Camera link not ready yet.');
             navigator.clipboard.writeText(url).then(() => {
@@ -1718,13 +2156,31 @@
         };
 
         window.copyOverlayLink = () => {
-            const url = directorEngine.getOverlayUrl();
+            const url = directorEngine.getOverlayUrl(true);
             if (!url) return;
             navigator.clipboard.writeText(url).then(() => {
-                showSuccess('OBS Scoreboard Overlay URL copied.');
+                showSuccess('Clean OBS Scoreboard Overlay URL copied (HUD hidden).');
             }).catch(() => {
                 uiPrompt('Copy OBS Overlay URL:', url, { title: 'OBS Overlay URL', readOnly: true, confirmText: 'Done' });
             });
+        };
+
+        window.saveControlYouTubeUrl = async (clear = false) => {
+            if (!checkMatchWriteAccess() || !matchId) return;
+            const input = document.getElementById('ctrl-yt-live-url');
+            const btn = document.getElementById('ctrl-save-yt-btn');
+            const url = clear ? '' : (input?.value || '').trim();
+            if (clear && input) input.value = '';
+            if (btn) { btn.innerText = 'Saving...'; btn.disabled = true; }
+            try {
+                await updateDoc(doc(db, 'matches', matchId), { liveUrl: url || null });
+                if (matchData) matchData.liveUrl = url || null;
+                syncLinksPaneValues();
+                showSuccess(url ? 'YouTube Live stream URL saved to Match Center.' : 'YouTube Live stream removed.');
+            } catch (e) {
+                showError('Failed to save YouTube URL: ' + e.message);
+            }
+            if (btn) { btn.innerText = 'Save Live URL'; btn.disabled = false; }
         };
 
         window.copyProgramLink = async () => {
@@ -1900,6 +2356,48 @@
         const isKnockoutMatch = () => ['knockout', 'double_elimination', 'playoffs'].includes(getMatchTypeKey());
         const getHalfDurationSeconds = () => (getMatchSettings().halfDuration || 45) * 60;
         const getExtraHalfSeconds = () => 15 * 60;
+        const getClockTimestampMs = (ts) => {
+            if (!ts) return null;
+            const ms = ts.toDate ? ts.toDate().getTime() : new Date(ts).getTime();
+            return Number.isFinite(ms) ? ms : null;
+        };
+        const computeLiveMatchSeconds = (data = matchData) => {
+            if (!data) return 0;
+            const base = Math.max(0, Number(data.rawSeconds) || 0);
+            if (!data.clockStartedAt) return base;
+            const startedAtMs = getClockTimestampMs(data.clockStartedAt);
+            if (startedAtMs === null) return base;
+            return base + Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+        };
+        const renderAdminClockDisplay = () => {
+            matchSeconds = computeLiveMatchSeconds(matchData);
+            const el = document.getElementById('match-clock-display');
+            if (el) el.innerText = formatClock(matchSeconds, matchData?.status);
+            if (typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
+        };
+        const startAdminClockInterval = () => {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            if (remoteSyncInterval) {
+                clearInterval(remoteSyncInterval);
+                remoteSyncInterval = null;
+            }
+            renderAdminClockDisplay();
+            timerInterval = setInterval(renderAdminClockDisplay, 500);
+        };
+        const stopAdminClockInterval = () => {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            if (remoteSyncInterval) {
+                clearInterval(remoteSyncInterval);
+                remoteSyncInterval = null;
+            }
+        };
+
         const formatClock = (seconds = matchSeconds, status = matchData?.status) => {
             if(status === 'Pending') return '00:00';
             if(status === 'PEN') return 'PEN';
@@ -2165,17 +2663,15 @@
                             await hydrateSquad('A');
                             await hydrateSquad('B');
 
-                            let baseSeconds = matchData.rawSeconds || 0;
+                            const baseSeconds = Math.max(0, matchData.rawSeconds || 0);
                             if (matchData.clockStartedAt) {
-                                const startedAt = matchData.clockStartedAt.toDate ? matchData.clockStartedAt.toDate() : new Date(matchData.clockStartedAt);
-                                matchSeconds = baseSeconds + Math.floor((new Date() - startedAt) / 1000);
+                                matchSeconds = computeLiveMatchSeconds(matchData);
                                 isClockRunning = true;
-                                timerInterval = setInterval(() => {
-                                    matchSeconds++; document.getElementById('match-clock-display').innerText = formatClock();
-                                    if(typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
-                                }, 1000);
+                                startAdminClockInterval();
                                 document.getElementById('clock-toggle-btn').innerText = "Pause";
                             } else {
+                                stopAdminClockInterval();
+                                isClockRunning = false;
                                 matchSeconds = baseSeconds;
                                 document.getElementById('match-clock-display').innerText = formatClock();
                             }
@@ -2226,32 +2722,25 @@
                                 matchData.lineupB = normalizeLineup(latest.lineupB);
                             }
 
-                            // Keep clock in sync
+                            // Keep clock in sync without double-counting running segments
                             const dbClockStartedAt = latest.clockStartedAt;
-                            const localClockStartedAt = matchData.clockStartedAt;
-                            const dbRawSeconds = latest.rawSeconds || 0;
-                            const dbStartedAtMs = dbClockStartedAt ? (dbClockStartedAt.toDate ? dbClockStartedAt.toDate().getTime() : new Date(dbClockStartedAt).getTime()) : null;
-                            const localStartedAtMs = localClockStartedAt ? (localClockStartedAt.toDate ? localClockStartedAt.toDate().getTime() : new Date(localClockStartedAt).getTime()) : null;
+                            const dbRawSeconds = Math.max(0, Number(latest.rawSeconds) || 0);
+                            const dbStartedAtMs = getClockTimestampMs(dbClockStartedAt);
+                            const localStartedAtMs = getClockTimestampMs(matchData.clockStartedAt);
 
-                            if (dbStartedAtMs !== localStartedAtMs || Math.abs(dbRawSeconds - (matchData.rawSeconds || 0)) > 2) {
-                                if (timerInterval) clearInterval(timerInterval);
+                            if (dbStartedAtMs !== localStartedAtMs || dbRawSeconds !== (Number(matchData.rawSeconds) || 0)) {
+                                stopAdminClockInterval();
                                 matchData.clockStartedAt = dbClockStartedAt;
                                 matchData.rawSeconds = dbRawSeconds;
 
                                 if (dbClockStartedAt) {
-                                    const startedAt = dbClockStartedAt.toDate ? dbClockStartedAt.toDate() : new Date(dbClockStartedAt);
-                                    matchSeconds = dbRawSeconds + Math.floor((new Date() - startedAt) / 1000);
                                     isClockRunning = true;
-                                    timerInterval = setInterval(() => {
-                                        matchSeconds++; 
-                                        document.getElementById('match-clock-display').innerText = formatClock();
-                                        if(typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
-                                    }, 1000);
+                                    startAdminClockInterval();
                                     document.getElementById('clock-toggle-btn').innerText = "Pause";
                                 } else {
                                     matchSeconds = dbRawSeconds;
                                     isClockRunning = false;
-                                    document.getElementById('clock-toggle-btn').innerText = "Start Clock";
+                                    document.getElementById('clock-toggle-btn').innerText = matchSeconds > 0 ? "Resume" : "Start Clock";
                                     document.getElementById('match-clock-display').innerText = formatClock();
                                 }
                             }
@@ -2549,6 +3038,106 @@
             return Math.max(6, Math.min(94, Number(val) || 50));
         }
 
+        function inferPositionFromCoords(x, y) {
+            const px = clampPitchCoord(x);
+            const py = clampPitchCoord(y);
+            if (py >= 86 && Math.abs(px - 50) <= 22) return 'GK';
+            let bestPos = 'CM';
+            let bestDist = Infinity;
+            for (const [pos, pt] of Object.entries(positionCoords)) {
+                if (pos === 'GK' && py < 85) continue;
+                const dist = Math.hypot((px - pt.x) * 0.9, (py - pt.y) * 1.15);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestPos = pos;
+                }
+            }
+            return bestPos;
+        }
+
+        function solveMinCostAssignment(costMatrix) {
+            const n = costMatrix.length;
+            const m = n ? costMatrix[0].length : 0;
+            if (n === 0 || m === 0) return [];
+            const u = Array(n + 1).fill(0);
+            const v = Array(m + 1).fill(0);
+            const p = Array(m + 1).fill(0);
+            const way = Array(m + 1).fill(0);
+            for (let i = 1; i <= n; i++) {
+                p[0] = i;
+                let j0 = 0;
+                const minv = Array(m + 1).fill(Infinity);
+                const used = Array(m + 1).fill(false);
+                do {
+                    used[j0] = true;
+                    const i0 = p[j0];
+                    let delta = Infinity;
+                    let j1 = 0;
+                    for (let j = 1; j <= m; j++) {
+                        if (used[j]) continue;
+                        const cur = costMatrix[i0 - 1][j - 1] - u[i0] - v[j];
+                        if (cur < minv[j]) {
+                            minv[j] = cur;
+                            way[j] = j0;
+                        }
+                        if (minv[j] < delta) {
+                            delta = minv[j];
+                            j1 = j;
+                        }
+                    }
+                    for (let j = 0; j <= m; j++) {
+                        if (used[j]) {
+                            u[p[j]] += delta;
+                            v[j] -= delta;
+                        } else {
+                            minv[j] -= delta;
+                        }
+                    }
+                    j0 = j1;
+                } while (p[j0] !== 0);
+                do {
+                    const j1 = way[j0];
+                    p[j0] = p[j1];
+                    j0 = j1;
+                } while (j0 !== 0);
+            }
+            const assignment = Array(n).fill(-1);
+            for (let j = 1; j <= m; j++) {
+                if (p[j] > 0) assignment[p[j] - 1] = j - 1;
+            }
+            return assignment;
+        }
+
+        function assignStartersToPresetSlots(starters, config) {
+            const slots = config.map((pos) => ({
+                pos,
+                x: positionCoords[pos]?.x ?? 50,
+                y: positionCoords[pos]?.y ?? 50
+            }));
+            const count = Math.min(starters.length, slots.length);
+            if (count === 0) return { cost: 0, mapped: [] };
+            const subset = starters.slice(0, count);
+            const costMatrix = subset.map((s) => {
+                const sx = (s.x !== null && s.x !== undefined) ? Number(s.x) : (positionCoords[s.pos]?.x ?? 50);
+                const sy = (s.y !== null && s.y !== undefined) ? Number(s.y) : (positionCoords[s.pos]?.y ?? 50);
+                return slots.map((slot) => Math.pow(sx - slot.x, 2) + Math.pow(sy - slot.y, 2));
+            });
+            const match = solveMinCostAssignment(costMatrix);
+            let totalCost = 0;
+            const mapped = starters.map((s, idx) => {
+                const slotIdx = idx < count ? match[idx] : -1;
+                if (slotIdx !== -1 && slots[slotIdx]) {
+                    totalCost += costMatrix[idx][slotIdx];
+                    const targetSlot = slots[slotIdx];
+                    return { ...clonePlayer(s), pos: targetSlot.pos, x: targetSlot.x, y: targetSlot.y };
+                }
+                const fx = clampPitchCoord(s.x ?? 50);
+                const fy = clampPitchCoord(s.y ?? 50);
+                return { ...clonePlayer(s), pos: inferPositionFromCoords(fx, fy), x: fx, y: fy };
+            });
+            return { cost: totalCost, mapped };
+        }
+
         function findNearestTokenTarget(pitchRect, clientX, clientY, ignoreIdx = -1) {
             const x = ((clientX - pitchRect.left) / pitchRect.width) * 100;
             const y = ((clientY - pitchRect.top) / pitchRect.height) * 100;
@@ -2575,9 +3164,9 @@
 
             if (swapIdx >= 0 && starters[swapIdx]) {
                 const outgoing = clonePlayer(starters[swapIdx]);
-                const x = clampPitchCoord(dropCoords?.x ?? outgoing.x ?? 50);
-                const y = clampPitchCoord(dropCoords?.y ?? outgoing.y ?? 50);
-                const pos = outgoing.pos || player.pos || 'CM';
+                const x = clampPitchCoord(outgoing.x ?? dropCoords?.x ?? positionCoords[outgoing.pos]?.x ?? 50);
+                const y = clampPitchCoord(outgoing.y ?? dropCoords?.y ?? positionCoords[outgoing.pos]?.y ?? 50);
+                const pos = inferPositionFromCoords(x, y);
                 starters[swapIdx] = { ...clonePlayer(player), pos, x, y };
                 tempLineup[team].subs = tempLineup[team].subs.filter((s) => s.name !== player.name);
                 if (!tempLineup[team].subs.some((s) => s.name === outgoing.name)) {
@@ -2592,26 +3181,48 @@
                 return;
             }
 
-            const slots = getFormationSlotList();
-            const targetPos = dropCoords ? (player.pos || slots[starters.length] || 'CM') : (slots[starters.length] || player.pos || 'CM');
-            const presetCoords = positionCoords[targetPos] || { x: 50, y: 50 };
-            const x = clampPitchCoord(dropCoords ? dropCoords.x : presetCoords.x);
-            const y = clampPitchCoord(dropCoords ? dropCoords.y : presetCoords.y);
-            starters.push({ ...clonePlayer(player), pos: targetPos, x, y });
+            if (dropCoords) {
+                const x = clampPitchCoord(dropCoords.x);
+                const y = clampPitchCoord(dropCoords.y);
+                const targetPos = inferPositionFromCoords(x, y);
+                starters.push({ ...clonePlayer(player), pos: targetPos, x, y });
+            } else {
+                const slots = getFormationSlotList();
+                const targetPos = slots[starters.length] || player.pos || 'CM';
+                const presetCoords = positionCoords[targetPos] || { x: 50, y: 50 };
+                starters.push({
+                    ...clonePlayer(player),
+                    pos: targetPos,
+                    x: clampPitchCoord(presetCoords.x),
+                    y: clampPitchCoord(presetCoords.y)
+                });
+            }
             tempLineup[team].subs = tempLineup[team].subs.filter((s) => s.name !== player.name);
             renderPitchLineup();
         }
 
         window.openLineupEditor = () => {
             tempLineup = {
-                A: { starters: JSON.parse(JSON.stringify(matchData.lineupA.starters)), subs: JSON.parse(JSON.stringify(matchData.lineupA.subs)) },
-                B: { starters: JSON.parse(JSON.stringify(matchData.lineupB.starters)), subs: JSON.parse(JSON.stringify(matchData.lineupB.subs)) }
+                A: {
+                    starters: JSON.parse(JSON.stringify(matchData.lineupA.starters)),
+                    subs: JSON.parse(JSON.stringify(matchData.lineupA.subs)),
+                    formation: matchData.lineupA.formation || ''
+                },
+                B: {
+                    starters: JSON.parse(JSON.stringify(matchData.lineupB.starters)),
+                    subs: JSON.parse(JSON.stringify(matchData.lineupB.subs)),
+                    formation: matchData.lineupB.formation || ''
+                }
             };
             toggleLineupTeam('A');
             document.getElementById('lineup-modal').style.display = 'flex';
         };
 
         window.toggleLineupTeam = (team) => {
+            const selEl = document.getElementById('le-formation-select');
+            if (selEl && selEl.options.length > 0 && tempLineup[currentLeTeam]) {
+                tempLineup[currentLeTeam].formation = selEl.value;
+            }
             currentLeTeam = team;
             document.getElementById('btn-le-toggleA').style.background = team === 'A' ? 'var(--accent)' : '#334155';
             document.getElementById('btn-le-toggleB').style.background = team === 'B' ? 'var(--accent)' : '#334155';
@@ -2620,8 +3231,8 @@
             const ppt = getRequiredStarters();
             const opts = Object.keys(formationPresets[ppt] || formationPresets[11] || {});
             const formHtml = ['<option value="">Custom Formation</option>', ...opts.map((f) => `<option value="${f}">${f}</option>`)].join('');
-            document.getElementById('le-formation-select').innerHTML = formHtml;
-            document.getElementById('le-formation-select').value = matchData[`lineup${team}`].formation || '';
+            selEl.innerHTML = formHtml;
+            selEl.value = tempLineup[team]?.formation || matchData[`lineup${team}`].formation || '';
 
             renderPitchLineup();
         };
@@ -2675,12 +3286,22 @@
                     token.classList.add('is-dragging');
                     const pitchRect = pitchEl.getBoundingClientRect();
                     let swapTargetIdx = -1;
+                    const posPill = token.querySelector('.token-pos-pill');
 
                     const onMove = (mv) => {
                         const res = findNearestTokenTarget(pitchRect, mv.clientX, mv.clientY, idx);
                         token.style.left = `${res.x}%`;
                         token.style.top = `${res.y}%`;
                         swapTargetIdx = res.targetIdx;
+                        if (posPill) {
+                            if (swapTargetIdx !== -1 && starters[swapTargetIdx]) {
+                                const tx = starters[swapTargetIdx].x ?? 50;
+                                const ty = starters[swapTargetIdx].y ?? 50;
+                                posPill.innerText = inferPositionFromCoords(tx, ty);
+                            } else {
+                                posPill.innerText = inferPositionFromCoords(res.x, res.y);
+                            }
+                        }
                         container.querySelectorAll('.player-token').forEach((el, tIdx) => {
                             el.classList.toggle('is-swap-target', tIdx === swapTargetIdx);
                         });
@@ -2708,13 +3329,18 @@
                             const other = starters[finalRes.targetIdx];
                             const oldX = coords.x;
                             const oldY = coords.y;
-                            starters[idx].x = other.x ?? 50;
-                            starters[idx].y = other.y ?? 50;
+                            const targetX = other.x ?? 50;
+                            const targetY = other.y ?? 50;
+                            starters[idx].x = targetX;
+                            starters[idx].y = targetY;
+                            starters[idx].pos = inferPositionFromCoords(targetX, targetY);
                             other.x = oldX;
                             other.y = oldY;
+                            other.pos = inferPositionFromCoords(oldX, oldY);
                         } else {
                             starters[idx].x = finalRes.x;
                             starters[idx].y = finalRes.y;
+                            starters[idx].pos = inferPositionFromCoords(finalRes.x, finalRes.y);
                         }
                         renderPitchLineup();
                     };
@@ -2757,6 +3383,14 @@
                             const pitchRect = pitchEl.getBoundingClientRect();
                             const res = findNearestTokenTarget(pitchRect, mv.clientX, mv.clientY, -1);
                             const overPitch = mv.clientX >= pitchRect.left && mv.clientX <= pitchRect.right && mv.clientY >= pitchRect.top && mv.clientY <= pitchRect.bottom;
+                            if (overPitch) {
+                                const zonePos = (res.targetIdx !== -1 && starters[res.targetIdx])
+                                    ? inferPositionFromCoords(starters[res.targetIdx].x ?? 50, starters[res.targetIdx].y ?? 50)
+                                    : inferPositionFromCoords(res.x, res.y);
+                                ghost.innerText = `${p.name} (${zonePos})`;
+                            } else {
+                                ghost.innerText = p.name;
+                            }
                             container.querySelectorAll('.player-token').forEach((tok, tIdx) => {
                                 tok.classList.toggle('is-swap-target', overPitch && tIdx === res.targetIdx);
                             });
@@ -2801,7 +3435,8 @@
             const slots = getFormationSlotList();
 
             while (starters.length < ppt && remaining.length > 0) {
-                const nextPos = slots[starters.length] || 'CM';
+                const occupied = new Set(starters.map((s) => s.pos));
+                const nextPos = slots.find((pos) => !occupied.has(pos)) || slots[starters.length] || 'CM';
                 let pickIdx = remaining.findIndex((p) => p.pos === nextPos);
                 if (pickIdx === -1) pickIdx = 0;
                 const chosen = remaining.splice(pickIdx, 1)[0];
@@ -2816,6 +3451,9 @@
             const team = currentLeTeam;
             const starters = tempLineup[team].starters.map((s) => clonePlayer(s));
             tempLineup[team].starters = [];
+            tempLineup[team].formation = '';
+            const selEl = document.getElementById('le-formation-select');
+            if (selEl) selEl.value = '';
             starters.forEach((s) => {
                 if (!tempLineup[team].subs.some((sub) => sub.name === s.name)) {
                     tempLineup[team].subs.push(s);
@@ -2824,23 +3462,28 @@
             renderPitchLineup();
         };
 
-        window.applyFormationPresetToPitch = () => {
+        function applyPresetFormatting(formation) {
             const team = currentLeTeam;
-            const formation = document.getElementById('le-formation-select').value;
-            if (!formation) return;
+            const ppt = getRequiredStarters();
+            const presets = formationPresets[ppt] || formationPresets[11] || {};
+            const config = presets[formation];
+            if (!config) return false;
 
-            let ppt = getRequiredStarters();
-            const config = formationPresets[ppt]?.[formation] || formationPresets[11]?.[formation];
-            if (!config) return;
+            const existingStarters = tempLineup[team].starters || [];
+            if (existingStarters.length > 0) {
+                const { mapped } = assignStartersToPresetSlots(existingStarters, config);
+                tempLineup[team].starters = mapped;
+                tempLineup[team].formation = formation;
+                renderPitchLineup();
+                return true;
+            }
 
             const fullSquad = getAvailableSquad(team);
             const newStarters = [];
             const remainingPlayers = [...fullSquad];
-
-            config.forEach(pos => {
-                let pIdx = remainingPlayers.findIndex(p => p.pos === pos);
+            config.forEach((pos) => {
+                let pIdx = remainingPlayers.findIndex((p) => p.pos === pos);
                 if (pIdx === -1) pIdx = 0;
-                
                 if (remainingPlayers[pIdx]) {
                     const coords = positionCoords[pos] || { x: 50, y: 50 };
                     newStarters.push({ ...clonePlayer(remainingPlayers[pIdx]), pos, x: coords.x, y: coords.y });
@@ -2850,7 +3493,51 @@
 
             tempLineup[team].starters = newStarters;
             tempLineup[team].subs = remainingPlayers;
+            tempLineup[team].formation = formation;
             renderPitchLineup();
+            return true;
+        }
+
+        window.applyFormationPresetToPitch = () => {
+            const team = currentLeTeam;
+            const formation = document.getElementById('le-formation-select').value;
+            if (!formation) {
+                tempLineup[team].formation = '';
+                return;
+            }
+            applyPresetFormatting(formation);
+        };
+
+        window.formatLineupToFormation = () => {
+            const team = currentLeTeam;
+            const selEl = document.getElementById('le-formation-select');
+            const ppt = getRequiredStarters();
+            const presets = formationPresets[ppt] || formationPresets[11] || {};
+            const presetNames = Object.keys(presets);
+            let targetFormation = selEl?.value || '';
+
+            const starters = tempLineup[team].starters || [];
+            if (!targetFormation) {
+                if (starters.length > 0 && presetNames.length > 0) {
+                    let bestName = presetNames[0];
+                    let bestCost = Infinity;
+                    for (const name of presetNames) {
+                        const res = assignStartersToPresetSlots(starters, presets[name]);
+                        if (res.cost < bestCost) {
+                            bestCost = res.cost;
+                            bestName = name;
+                        }
+                    }
+                    targetFormation = bestName;
+                } else {
+                    targetFormation = presetNames[0] || '';
+                }
+                if (selEl && targetFormation) selEl.value = targetFormation;
+            }
+
+            if (targetFormation) {
+                applyPresetFormatting(targetFormation);
+            }
         };
 
         window.saveLineups = async () => {
@@ -2862,16 +3549,18 @@
                 if (tempLineup.A.starters.length !== ppt || tempLineup.B.starters.length !== ppt) {
                     return showWarning(`Select exactly ${ppt} starters for each team.`);
                 }
+                const activeFormVal = document.getElementById('le-formation-select')?.value ?? '';
+                tempLineup[currentLeTeam].formation = activeFormVal;
                 
                 matchData.lineupA = { 
                     ...normalizeLineup(tempLineup.A), 
                     confirmed: true, 
-                    formation: document.getElementById('le-formation-select').value || matchData.lineupA.formation 
+                    formation: tempLineup.A.formation || ''
                 };
                 matchData.lineupB = { 
                     ...normalizeLineup(tempLineup.B), 
                     confirmed: true,
-                    formation: matchData.lineupB.formation 
+                    formation: tempLineup.B.formation || ''
                 };
                 
                 await updateDoc(doc(db, "matches", matchId), {
@@ -2953,12 +3642,13 @@
             }
 
             if (isClockRunning) {
-                clearInterval(timerInterval); 
-                isClockRunning = false; 
+                matchSeconds = computeLiveMatchSeconds(matchData);
+                stopAdminClockInterval();
+                isClockRunning = false;
                 btn.innerText = "Resume";
                 matchData.clockStartedAt = null;
                 matchData.rawSeconds = matchSeconds;
-                if (remoteSyncInterval) { clearInterval(remoteSyncInterval); remoteSyncInterval = null; }
+                document.getElementById('match-clock-display').innerText = formatClock();
                 try {
                     await updateDoc(doc(db, "matches", matchId), { 
                         status: matchData.status, 
@@ -2971,6 +3661,7 @@
                 }
             } else {
                 const now = new Date();
+                matchSeconds = Math.max(0, Number(matchData.rawSeconds ?? matchSeconds) || 0);
                 matchData.clockStartedAt = now;
                 matchData.rawSeconds = matchSeconds;
                 try {
@@ -2984,20 +3675,8 @@
                     showError("Failed to sync clock start: " + e.message);
                     return;
                 }
-                timerInterval = setInterval(() => {
-                    matchSeconds++; 
-                    document.getElementById('match-clock-display').innerText = formatClock();
-                    if(typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
-                }, 1000);
-                if (remoteSyncInterval) clearInterval(remoteSyncInterval);
-                remoteSyncInterval = setInterval(() => {
-                    if (isClockRunning && matchData) {
-                        updateDoc(doc(db, "matches", matchId), { rawSeconds: matchSeconds }).catch(err => {
-                            console.warn("Heartbeat clock sync warning:", err);
-                        });
-                    }
-                }, 15000);
-                isClockRunning = true; 
+                isClockRunning = true;
+                startAdminClockInterval();
                 btn.innerText = "Pause";
             }
         }
@@ -3008,8 +3687,8 @@
             }
             try {
                 if (isClockRunning) {
-                    clearInterval(timerInterval);
-                    if (remoteSyncInterval) { clearInterval(remoteSyncInterval); remoteSyncInterval = null; }
+                    matchSeconds = computeLiveMatchSeconds(matchData);
+                    stopAdminClockInterval();
                     isClockRunning = false;
                     document.getElementById('clock-toggle-btn').innerText = "Start Clock";
                 }
@@ -3082,25 +3761,14 @@
                     matchData.rawSeconds = matchSeconds;
                     isClockRunning = true;
                     document.getElementById('clock-toggle-btn').innerText = "Pause";
-                    timerInterval = setInterval(() => {
-                        matchSeconds++; 
-                        document.getElementById('match-clock-display').innerText = formatClock();
-                        if(typeof checkAddedTimePrompt === 'function') checkAddedTimePrompt();
-                    }, 1000);
-                    if (remoteSyncInterval) clearInterval(remoteSyncInterval);
-                    remoteSyncInterval = setInterval(() => {
-                        if (isClockRunning && matchData) {
-                            updateDoc(doc(db, "matches", matchId), { rawSeconds: matchSeconds }).catch(err => {
-                                console.warn("Heartbeat clock sync warning:", err);
-                            });
-                        }
-                    }, 15000);
+                    startAdminClockInterval();
                     await updateDoc(doc(db, "matches", matchId), { 
                         status: matchData.status, 
                         rawSeconds: matchSeconds, 
                         clockStartedAt: now 
                     });
                 } else {
+                    stopAdminClockInterval();
                     matchData.clockStartedAt = null;
                     matchData.rawSeconds = matchSeconds;
                     isClockRunning = false;
@@ -3131,7 +3799,7 @@
                 if(winner) { 
                     try {
                         const cleanParticipant = (participant) => ({
-                            team: { id: participant.id, name: participant.name, logo: participant.logo || "" },
+                            team: { id: participant.id, name: participant.name, shortName: participant.shortName || participant.abbr || "", logo: participant.logo || "" },
                             roster: (participant.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }))
                         });
                         const upsertParticipant = async (nodeId, slot, participant) => {
@@ -3212,12 +3880,13 @@
             if (!hasMatchWriteAccess()) {
                 return showWarning("Permission denied: You do not have write access for this match.");
             }
+            matchSeconds = computeLiveMatchSeconds(matchData);
             matchData.motm = document.getElementById('motm-select').value;
             matchData.status = 'FINISHED'; 
             matchData.clockStartedAt = null;
+            matchData.rawSeconds = matchSeconds;
             isClockRunning = false;
-            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-            if (remoteSyncInterval) { clearInterval(remoteSyncInterval); remoteSyncInterval = null; }
+            stopAdminClockInterval();
             document.getElementById('motm-modal').style.display='none';
             document.getElementById('clock-controls').style.display='none'; 
             document.getElementById('match-phase-badge').innerText = formatPhaseLabel('FINISHED');
@@ -3250,11 +3919,15 @@
         }
 
         window.updateStatDisplays = () => {['A','B'].forEach(team => {
-                document.getElementById(`score${team}`).innerText = matchData[`score${team}`];
-                let rC = matchData.stats[team].reds.length;
+                document.getElementById(`score${team}`).innerText = matchData[`score${team}`] ?? 0;
+                let rC = matchData.stats?.[team]?.reds?.length || 0;
                 let rHtml = Array(rC).fill(`<div class="red-card-icon"></div>`).join('');
                 document.getElementById(`score${team}-name`).innerHTML = team==='A' ? `${matchData.teamA.name} ${rHtml}` : `${rHtml} ${matchData.teamB.name}`;
-                statKeys.forEach(k => { let val = matchData.stats[team][k]; document.getElementById(`val${team}-${k}`).innerText = Array.isArray(val) ? val.length : val; });
+                statKeys.forEach(k => {
+                    let val = matchData.stats?.[team]?.[k];
+                    const el = document.getElementById(`val${team}-${k}`);
+                    if (el) el.innerText = Array.isArray(val) ? val.length : (val ?? 0);
+                });
             });
         }
 

@@ -394,15 +394,13 @@
 
             <div id="mc-admin-buttons"
                 style="display:none; margin-top:20px; gap:10px; justify-content:center; flex-wrap:wrap;">
-                <button class="btn-icon"
-                    style="background:var(--accent); color:#fff; border:none; padding:8px 20px; border-radius:20px; font-weight:bold; cursor:pointer;"
-                    onclick="openScheduleModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                <button class="btn-icon" id="btn-edit-match-info"
+                    style="background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:8px 18px; border-radius:20px; font-weight:bold; cursor:pointer; display:none;"
+                    onclick="openEditMatchModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" style="width:16px; height:16px;">
-                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg><span>Schedule Match</span></button>
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg><span>Edit Match Info</span></button>
                 <button class="btn-icon" id="btn-broadcast-match"
                     style="background:#e74c3c; color:#fff; border:none; padding:8px 20px; border-radius:20px; font-weight:bold; cursor:pointer;"
                     onclick="launchBroadcast()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -533,14 +531,6 @@
                                 style="position:absolute; top:0; left:0; width:100%; height:100%; border:none;"
                                 allowfullscreen allow="autoplay; encrypted-media"></iframe>
                         </div>
-                    </div>
-                    <div id="mc-live-admin" style="display:none; margin-top:15px;">
-                        <input type="text" id="mc-live-url"
-                            placeholder="YouTube URL (e.g. https://youtube.com/watch?v=...)"
-                            style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-surface-2); color:var(--text-primary); margin-bottom:8px; box-sizing:border-box;">
-                        <button onclick="saveLiveUrl()"
-                            style="background:var(--accent); color:#fff; border:none; padding:10px 20px; border-radius:8px; font-weight:bold; cursor:pointer; width:100%;">Set
-                            Live Stream</button>
                     </div>
                 </div>
             </div>
@@ -1243,6 +1233,39 @@
         </div>
     </div>
 
+    <!-- Edit Match Info Modal (includes Schedule Match controls) -->
+    <div id="modal-edit-match" class="modal">
+        <div class="modal-content" style="text-align:left; max-width:460px;">
+            <h2 style="margin-top:0;">Edit Match Info</h2>
+            <label>Team A (Home)</label>
+            <select id="em-team-a" style="margin-bottom:12px;"></select>
+            <label>Team B (Away)</label>
+            <select id="em-team-b" style="margin-bottom:12px;"></select>
+            <label>Match Label / Stage</label>
+            <input type="text" id="em-label" placeholder="e.g. Matchday 4, Semi-Final" style="margin-bottom:12px;">
+            <div style="padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-surface-2); margin-bottom:12px;">
+                <label style="margin:0 0 8px 0; display:block; color:var(--primary); font-weight:800;">Schedule Match</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div>
+                        <label style="font-size:11px; margin-bottom:4px; display:block;">Match Date</label>
+                        <input type="date" id="em-date" style="margin:0;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; margin-bottom:4px; display:block;">Kickoff Time</label>
+                        <input type="text" id="em-time" placeholder="e.g. 18:00" style="margin:0;">
+                    </div>
+                </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; cursor:pointer;">
+                <input type="checkbox" id="em-official" style="width:auto; margin:0;">
+                <span>Official Tournament Match (Counts in Standings &amp; Stats)</span>
+            </label>
+            <button type="button" onclick="saveEditMatchInfo()">Save Match Info</button>
+            <button type="button" style="background:var(--bg-surface-3); color:var(--text-primary);"
+                onclick="document.getElementById('modal-edit-match').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
     <!-- Comments Modal -->
     <div id="modal-comments" class="modal sheet-modal" style="z-index: 1000;">
         <div class="modal-content" style="display:flex; flex-direction:column; padding:0; max-height:90vh;">
@@ -1352,7 +1375,10 @@
                     <option value="H">Group H</option>
                 </select>
             </div>
-            <input type="text" id="team-name" placeholder="Team Name">
+            <div style="display:flex; gap:10px; align-items:center;">
+                <input type="text" id="team-name" placeholder="Team Name (e.g. Salvador FC)" style="flex:1; min-width:0;" oninput="syncTeamAbbrHint()">
+                <input type="text" id="team-short-name" placeholder="Abbr (DOR)" maxlength="5" title="Short abbreviation shown on scorebug and broadcast graphics" style="width:128px; flex-shrink:0; text-transform:uppercase; font-weight:700; text-align:center;">
+            </div>
             <label style="display:block; text-align:left; font-size:12px; margin-bottom:5px;">Team Logo (Leave blank to
                 keep existing)</label>
             <input type="file" id="team-logo" accept="image/*">
@@ -1681,6 +1707,16 @@
             <label>Tournament Name</label>
             <input type="text" id="ts-tourney-name-input" style="margin-bottom:15px; width:100%;">
 
+            <label>Tournament Logo (Optional)</label>
+            <div class="modal-inline-row" style="margin-bottom:15px; background:var(--bg-surface-3); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+                <div id="ts-logo-placeholder" style="width:44px; height:44px; border-radius:8px; background:var(--bg-surface-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--text-secondary); flex-shrink:0;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:20px; height:20px;"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>
+                </div>
+                <img id="ts-logo-preview" src="" alt="Tournament logo" style="width:44px; height:44px; object-fit:contain; border-radius:8px; background:var(--bg-surface-2); border:1px solid var(--border); display:none; flex-shrink:0;">
+                <input type="file" id="ts-logo-input" accept="image/*" onchange="previewTsTournamentLogo(this)" style="padding:8px 10px; font-size:12px;">
+                <button type="button" id="ts-logo-remove-btn" onclick="clearTsTournamentLogo()" style="display:none; background:var(--bg-surface-2); color:#ef4444; border:1px solid var(--border);">Remove</button>
+            </div>
+
             <label>Tournament Location (For Weather Info)</label>
             <div class="modal-inline-row" style="margin-bottom: 15px;">
                 <input type="text" id="ts-loc-query" placeholder="Search any city or stadium...">
@@ -1996,7 +2032,7 @@
         import { generateTournamentDraw, isTournamentDrawLocked, summarizeDrawMath } from "./draw_engine.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
-        const auth = getAuth(app); const db = initializeFirestore(app, { experimentalForceLongPolling: true });
+        const auth = getAuth(app); const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         window.db = db; window.auth = auth; window.addDoc = addDoc; window.collection = collection; window.doc = doc; window.updateDoc = updateDoc; window.setDoc = setDoc;
         window.createUserWithEmailAndPassword = createUserWithEmailAndPassword; window.signInWithEmailAndPassword = signInWithEmailAndPassword; window.sendPasswordResetEmail = sendPasswordResetEmail; window.sendEmailVerification = sendEmailVerification;
 
@@ -3048,6 +3084,7 @@
             // Login modal uses native <form onsubmit> per view (login / register / reset)
             wireImplicitSubmit('modal-request-host', () => submitHostRequest());
             wireImplicitSubmit('modal-schedule', () => saveSchedule());
+            wireImplicitSubmit('modal-edit-match', () => saveEditMatchInfo());
             wireImplicitSubmit('modal-tourney', () => createTournament());
             wireImplicitSubmit('modal-match', () => createMatch(false));
             wireImplicitSubmit('modal-bracket-match', () => createBracketMatch());
@@ -3155,7 +3192,79 @@
         });
         window.openScheduleModal = () => {
             if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
+            document.getElementById('sched-date').value = window.currentMatch.matchDate || '';
+            document.getElementById('sched-time').value = (window.currentMatch.timeInfo && window.currentMatch.timeInfo !== 'TBD') ? window.currentMatch.timeInfo : '';
             document.getElementById('modal-schedule').style.display = 'flex';
+        };
+        window.openEditMatchModal = () => {
+            if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
+            const m = window.currentMatch;
+            const tourneyTeams = m.tournamentId
+                ? allTeams.filter(t => t.tournamentId === m.tournamentId)
+                : [...allTeams];
+            const selA = document.getElementById('em-team-a');
+            const selB = document.getElementById('em-team-b');
+            if (selA && selB) {
+                const buildOpts = (selectedId, fallbackName) => {
+                    let opts = tourneyTeams.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === selectedId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('');
+                    if (selectedId && !tourneyTeams.some(t => t.id === selectedId)) {
+                        opts = `<option value="${escapeHtml(selectedId)}" selected>${escapeHtml(fallbackName || 'Current Team')}</option>` + opts;
+                    }
+                    return opts;
+                };
+                selA.innerHTML = buildOpts(m.teamA?.id || '', m.teamA?.name || 'Team A');
+                selB.innerHTML = buildOpts(m.teamB?.id || '', m.teamB?.name || 'Team B');
+            }
+            document.getElementById('em-label').value = m.matchLabel || '';
+            document.getElementById('em-date').value = m.matchDate || '';
+            document.getElementById('em-time').value = (m.timeInfo && m.timeInfo !== 'TBD') ? m.timeInfo : '';
+            document.getElementById('em-official').checked = m.isOfficial !== false;
+            document.getElementById('modal-edit-match').style.display = 'flex';
+        };
+        window.saveEditMatchInfo = async () => {
+            if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
+            const m = window.currentMatch;
+            const teamAId = document.getElementById('em-team-a')?.value;
+            const teamBId = document.getElementById('em-team-b')?.value;
+            if (!teamAId || !teamBId) return showWarning('Please select both teams.');
+            if (teamAId === teamBId) return showWarning('Team A and Team B cannot be the same team.');
+
+            const tObjA = allTeams.find(t => t.id === teamAId);
+            const tObjB = allTeams.find(t => t.id === teamBId);
+            const matchLabel = document.getElementById('em-label').value.trim();
+            const matchDate = document.getElementById('em-date').value;
+            const timeRaw = document.getElementById('em-time').value.trim();
+            const timeInfo = timeRaw || 'TBD';
+            const isOfficial = !!document.getElementById('em-official').checked;
+
+            let weatherData = null;
+            if (m.tournamentId && matchDate && timeRaw) {
+                const tourney = allTournaments.find(x => x.id === m.tournamentId);
+                if (tourney?.locationLat && tourney?.locationLon) {
+                    const w = await getAutoWeather(matchDate, timeRaw, tourney.locationLat, tourney.locationLon);
+                    if (w) weatherData = { bucket: w.bucket, label: w.label, temp: w.temp, summary: w.summary };
+                }
+            }
+
+            const patch = {
+                matchLabel,
+                matchDate,
+                timeInfo,
+                isOfficial,
+                ...(weatherData ? { weather: weatherData } : {})
+            };
+            if (tObjA && tObjA.id !== m.teamA?.id) {
+                patch.teamA = { id: tObjA.id, name: tObjA.name, shortName: tObjA.shortName || tObjA.abbr || '', logo: tObjA.logo || '' };
+                patch.squadA = (tObjA.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
+            }
+            if (tObjB && tObjB.id !== m.teamB?.id) {
+                patch.teamB = { id: tObjB.id, name: tObjB.name, shortName: tObjB.shortName || tObjB.abbr || '', logo: tObjB.logo || '' };
+                patch.squadB = (tObjB.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
+            }
+
+            await updateDoc(doc(db, "matches", m.id), patch);
+            document.getElementById('modal-edit-match').style.display = 'none';
+            showSuccess('Match info & schedule updated.');
         };
         async function getAutoWeather(dateStr, timeStr, lat, lon) {
             if (lat == null || lon == null) return null;
@@ -3549,7 +3658,6 @@
                 if (id && data && isTournamentActive(data)) foundIds.add(id);
             };
 
-            // Check loaded live tournaments snapshot first (handles mixed-case emails reliably)
             if (Array.isArray(allTournaments) && allTournaments.length > 0) {
                 allTournaments.forEach(t => {
                     if (!isTournamentActive(t)) return;
@@ -3557,37 +3665,37 @@
                     if (norm && typeof t.organizerEmail === 'string' && t.organizerEmail.trim().toLowerCase() === norm) foundIds.add(t.id);
                     if (norm && Array.isArray(t.organizerEmails) && t.organizerEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === norm)) foundIds.add(t.id);
                 });
+                return [...foundIds];
             }
 
             try {
-                if (uid) {
-                    const s1 = await getDocs(query(collection(db, "tournaments"), where("ownerId", "==", uid)));
-                    s1.forEach(d => addIfActive(d.id, d.data()));
-                }
+                const queries = [];
+                if (uid) queries.push(getDocs(query(collection(db, "tournaments"), where("ownerId", "==", uid))));
                 if (norm) {
-                    const s2 = await getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", norm)));
-                    s2.forEach(d => addIfActive(d.id, d.data()));
-                    const s3 = await getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", norm)));
-                    s3.forEach(d => addIfActive(d.id, d.data()));
+                    queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", norm))));
+                    queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", norm))));
                     if (email && email.trim() !== norm) {
-                        const s4 = await getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", email.trim())));
-                        s4.forEach(d => addIfActive(d.id, d.data()));
-                        const s5 = await getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", email.trim())));
-                        s5.forEach(d => addIfActive(d.id, d.data()));
+                        queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", email.trim()))));
+                        queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", email.trim()))));
                     }
                 }
+                const snaps = await Promise.all(queries);
+                snaps.forEach(s => s.forEach(d => addIfActive(d.id, d.data())));
             } catch (e) {
                 console.warn("Co-organizer check error:", e);
             }
             return [...foundIds];
         }
 
-        onAuthStateChanged(auth, async (user) => {
+        async function syncAuthStateForUser(user) {
             let profileName = 'Guest Fan';
             if (user) {
-                await getAdminSettings();
+                const [, userDoc, managedIds] = await Promise.all([
+                    getAdminSettings(),
+                    getDoc(doc(db, "users", user.uid)),
+                    detectCoOrganizerTournaments(user.uid, user.email)
+                ]);
                 const isAdminEmail = isAuthorizedAdminEmail(user.email);
-                let userDoc = await getDoc(doc(db, "users", user.uid));
                 if (userDoc.exists()) {
                     let ud = userDoc.data();
                     userRole = isAdminEmail ? 'super_admin' : (ud.role || 'fan');
@@ -3617,24 +3725,19 @@
                     setDoc(doc(db, "settings", "admin"), {
                         updatedAt: new Date()
                     }, { merge: true }).catch(console.warn);
+                } else if (managedIds.length > 0) {
+                    userRole = 'organizer';
+                    userTourneyId = managedIds[0];
+                    currentUserEmail = user.email;
+                    profileName = user.displayName || user.email?.split('@')[0] || 'Organizer';
                 } else {
-                    const managedIds = await detectCoOrganizerTournaments(user.uid, user.email);
-                    if (managedIds.length > 0) {
-                        userRole = 'organizer';
-                        userTourneyId = managedIds[0];
-                        currentUserEmail = user.email;
-                        profileName = user.displayName || user.email?.split('@')[0] || 'Organizer';
-                    } else {
-                        userRole = 'fan';
-                        userTourneyId = null;
-                        currentUserEmail = user.email;
-                        profileName = user.email?.split('@')[0] || 'ScorePo Fan';
-                    }
+                    userRole = 'fan';
+                    userTourneyId = null;
+                    currentUserEmail = user.email;
+                    profileName = user.email?.split('@')[0] || 'ScorePo Fan';
                 }
 
-                // Sync organizer access strictly against active tournaments
                 if (userRole !== 'super_admin' && userRole !== 'pending') {
-                    const managedIds = await detectCoOrganizerTournaments(user.uid, user.email);
                     if (managedIds.length > 0) {
                         userRole = 'organizer';
                         if (!userTourneyId || !managedIds.includes(userTourneyId)) userTourneyId = managedIds[0];
@@ -3658,7 +3761,6 @@
 
             if (isAuthFlowInProgress) return;
 
-            // Plain fan accounts must verify their email; super_admin and assigned organizers are never blocked here.
             if (user && !user.emailVerified && userRole === 'fan') {
                 isAdmin = false;
                 await signOut(auth);
@@ -3695,6 +3797,10 @@
                 openTournamentHub(toOpen);
             }
             if (pendingHashRoute) applyHashRoute();
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            await syncAuthStateForUser(user);
         });
 
         let isAuthFlowInProgress = false;
@@ -3777,13 +3883,11 @@
                 const user = cred.user;
                 const isAdminEmail = isAuthorizedAdminEmail(user.email);
                 let docRole = null;
-                try {
-                    const userDoc = await getDoc(doc(db, "users", user.uid));
-                    if (userDoc.exists()) docRole = userDoc.data()?.role || null;
-                } catch (e) { /* fallback to co-organizer detection */ }
-                const managedIds = (!isAdminEmail && docRole !== 'super_admin')
-                    ? await detectCoOrganizerTournaments(user.uid, user.email)
-                    : [];
+                const [userDoc, managedIds] = await Promise.all([
+                    getDoc(doc(db, "users", user.uid)).catch(() => null),
+                    isAdminEmail ? Promise.resolve([]) : detectCoOrganizerTournaments(user.uid, user.email)
+                ]);
+                if (userDoc && userDoc.exists()) docRole = userDoc.data()?.role || null;
                 const isPrivileged = isAdminEmail
                     || docRole === 'super_admin'
                     || docRole === 'organizer'
@@ -3804,6 +3908,7 @@
                 isAuthFlowInProgress = false;
                 window.closeAuthModal();
                 showSuccess('Logged in.');
+                syncAuthStateForUser(user).catch(console.error);
             } catch (e) {
                 isAuthFlowInProgress = false;
                 showError(e.message || 'Login failed.');
@@ -4951,10 +5056,10 @@
             if (btn) { btn.innerText = 'Saving Draw...'; btn.disabled = true; }
 
             try {
-                for (const m of existingOfficial) {
-                    await deleteMatchArtifacts(m.id);
-                    await deleteDoc(doc(db, "matches", m.id));
-                }
+                await Promise.all(existingOfficial.map((m) => Promise.all([
+                    deleteMatchArtifacts(m.id).catch(() => {}),
+                    deleteDoc(doc(db, "matches", m.id))
+                ])));
 
                 if (lastDrawPreview.groupAssignments.length > 0) {
                     await Promise.all(lastDrawPreview.groupAssignments.map(a =>
@@ -4964,18 +5069,18 @@
 
                 const meta = getTournamentMeta(tourney);
                 const effectiveBracketSize = lastDrawPreview.bracketSize || tourney.bracketSize || 0;
-                if (lastDrawPreview.bracketSize && lastDrawPreview.bracketSize !== tourney.bracketSize) {
-                    await updateDoc(doc(db, "tournaments", tId), { bracketSize: lastDrawPreview.bracketSize });
-                }
+                const bracketUpdatePromise = (lastDrawPreview.bracketSize && lastDrawPreview.bracketSize !== tourney.bracketSize)
+                    ? updateDoc(doc(db, "tournaments", tId), { bracketSize: lastDrawPreview.bracketSize })
+                    : Promise.resolve();
 
                 const ppt = tourney.playersPerTeam || 9;
                 const settingsSnapshot = buildTournamentSettings(tourney.typeKey, tourney.settings);
                 const cleanRoster = (teamObj) => (teamObj?.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
 
                 const baseTs = Date.now();
-                for (let i = 0; i < lastDrawPreview.matches.length; i++) {
-                    const fx = lastDrawPreview.matches[i];
-                    await addDoc(collection(db, "matches"), {
+                await Promise.all([
+                    bracketUpdatePromise,
+                    ...lastDrawPreview.matches.map((fx, i) => addDoc(collection(db, "matches"), {
                         tournamentId: tourney.id,
                         tournamentName: tourney.name,
                         tournamentPhase: tourney.typeLabel || meta.label,
@@ -4985,8 +5090,8 @@
                         isOfficial: true,
                         bracketNode: fx.bracketNode || null,
                         matchLabel: fx.matchLabel || '',
-                        teamA: { id: fx.teamA.id, name: fx.teamA.name, logo: fx.teamA.logo || "" },
-                        teamB: { id: fx.teamB.id, name: fx.teamB.name, logo: fx.teamB.logo || "" },
+                        teamA: { id: fx.teamA.id, name: fx.teamA.name, shortName: fx.teamA.shortName || fx.teamA.abbr || "", logo: fx.teamA.logo || "" },
+                        teamB: { id: fx.teamB.id, name: fx.teamB.name, shortName: fx.teamB.shortName || fx.teamB.abbr || "", logo: fx.teamB.logo || "" },
                         timeInfo: fx.timeInfo || 'TBD',
                         matchDate: fx.matchDate || '',
                         status: "Pending",
@@ -5011,8 +5116,8 @@
                         settingsSnapshot,
                         penaltyOrder: { A: [], B: [] },
                         timestamp: new Date(baseTs + i * 10)
-                    });
-                }
+                    }))
+                ]);
 
                 closeDrawModal();
                 switchTcTab('matches', document.querySelector('#tournament-center .mc-tab[onclick*="\'matches\'"]'));
@@ -5027,12 +5132,14 @@
         const deleteTournamentCascade = async (tId) => {
             const tournamentMatches = allMatches.filter((match) => match.tournamentId === tId);
             const tournamentTeams = allTeams.filter((team) => team.tournamentId === tId);
-            for (const match of tournamentMatches) {
-                await deleteMatchArtifacts(match.id);
-                await deleteDoc(doc(db, "matches", match.id));
-            }
-            await Promise.all(tournamentTeams.map((team) => deleteDoc(doc(db, "teams", team.id))));
-            await deleteDoc(doc(db, "tournaments", tId));
+            await Promise.all([
+                ...tournamentMatches.map((match) => Promise.all([
+                    deleteMatchArtifacts(match.id).catch(() => {}),
+                    deleteDoc(doc(db, "matches", match.id))
+                ])),
+                ...tournamentTeams.map((team) => deleteDoc(doc(db, "teams", team.id))),
+                deleteDoc(doc(db, "tournaments", tId))
+            ]);
         };
 
         window.deleteTournamentById = async (tId) => {
@@ -5113,6 +5220,22 @@
             if (builder) builder.appendChild(div);
         }
 
+        const suggestTeamShortCode = (name = '') => {
+            const clean = String(name || '').trim();
+            if (!clean) return 'DOR';
+            const words = clean.split(/\s+/).filter(Boolean);
+            if (words.length >= 3) return (words[0][0] + words[1][0] + words[2][0]).toUpperCase();
+            if (words.length === 2) return (words[0].slice(0, 2) + words[1][0]).toUpperCase();
+            return clean.slice(0, 3).toUpperCase();
+        };
+        window.syncTeamAbbrHint = () => {
+            const nameInput = document.getElementById('team-name');
+            const abbrInput = document.getElementById('team-short-name');
+            if (!nameInput || !abbrInput) return;
+            const hint = suggestTeamShortCode(nameInput.value);
+            abbrInput.placeholder = `Abbr (${hint})`;
+        };
+
         window.openTeamModal = (teamId = null) => {
             initKitSwatchGrids();
             const sel = document.getElementById('team-t-id'); sel.innerHTML = '';
@@ -5121,10 +5244,12 @@
                 sel.add(new Option(t.name, t.id));
             });
             document.getElementById('roster-builder').innerHTML = '';
+            const abbrEl = document.getElementById('team-short-name');
             if (teamId) {
                 editingTeamId = teamId; let t = allTeams.find(x => x.id === teamId);
                 if (!t || !ensureTournamentAccess(t.tournamentId)) return;
                 document.getElementById('team-modal-title').innerText = "Edit Squad"; document.getElementById('team-name').value = t.name; document.getElementById('team-t-id').value = t.tournamentId;
+                if (abbrEl) abbrEl.value = t.shortName || t.abbr || '';
                 setJerseyColor('primary', t.jerseyColor || '#ffffff');
                 setJerseyColor('secondary', t.jerseyColorSecondary || '#111827');
                 let tourney = allTournaments.find(x => x.id === t.tournamentId); document.getElementById('team-group-container').style.display = getTournamentMeta(tourney)?.usesGroups ? 'block' : 'none'; if (t.group) document.getElementById('team-group').value = t.group;
@@ -5132,12 +5257,14 @@
             } else {
                 if (sel.options.length === 0) return showWarning("You do not have an active tournament to register teams in.");
                 editingTeamId = null; document.getElementById('team-modal-title').innerText = "Register Squad"; document.getElementById('team-name').value = '';
+                if (abbrEl) abbrEl.value = '';
                 setJerseyColor('primary', '#ffffff');
                 setJerseyColor('secondary', '#111827');
                 document.getElementById('team-save-btn').innerText = "Register Team"; document.getElementById('team-del-btn').style.display = 'none';
                 let ev = new Event('change'); sel.dispatchEvent(ev); // Trigger group check
                 for (let i = 0; i < 5; i++) window.addRosterRow();
             }
+            window.syncTeamAbbrHint();
             document.getElementById('modal-team').style.display = 'flex';
         }
         document.getElementById('team-t-id').addEventListener('change', (e) => { let t = allTournaments.find(x => x.id === e.target.value); document.getElementById('team-group-container').style.display = getTournamentMeta(t)?.usesGroups ? 'block' : 'none'; });
@@ -5176,6 +5303,7 @@
                 });
                 const teamName = document.getElementById('team-name').value.trim();
                 if (!teamName) return showWarning("Team name is required.");
+                const teamShortName = (document.getElementById('team-short-name')?.value || '').trim().toUpperCase().slice(0, 5);
                 let roster = (await Promise.all(promises)).filter(p => p !== null);
                 const selectedTournament = allTournaments.find((item) => item.id === tournamentId);
                 const maxSquad = buildTournamentSettings(selectedTournament?.typeKey, selectedTournament?.settings).maxSquad || 20;
@@ -5195,13 +5323,35 @@
                     tournamentId: tournamentId,
                     group: document.getElementById('team-group').value,
                     name: teamName,
+                    shortName: teamShortName,
                     roster: roster,
                     jerseyColor: document.getElementById('team-jersey-color').value,
                     jerseyColorSecondary: document.getElementById('team-jersey-color2').value
                 };
                 if (logoBase64) data.logo = logoBase64;
 
-                if (editingTeamId) { await updateDoc(doc(db, "teams", editingTeamId), data); showSuccess("Squad updated."); }
+                if (editingTeamId) {
+                    const targetTeamId = editingTeamId;
+                    await updateDoc(doc(db, "teams", targetTeamId), data);
+                    closeTeamModal();
+                    showSuccess("Squad updated.");
+                    const relatedMatches = allMatches.filter(m => m.teamA?.id === targetTeamId || m.teamB?.id === targetTeamId);
+                    Promise.all(relatedMatches.map((m) => {
+                        const patch = {};
+                        if (m.teamA?.id === targetTeamId) {
+                            patch['teamA.name'] = teamName;
+                            patch['teamA.shortName'] = teamShortName;
+                            if (logoBase64) patch['teamA.logo'] = logoBase64;
+                        }
+                        if (m.teamB?.id === targetTeamId) {
+                            patch['teamB.name'] = teamName;
+                            patch['teamB.shortName'] = teamShortName;
+                            if (logoBase64) patch['teamB.logo'] = logoBase64;
+                        }
+                        return Object.keys(patch).length > 0 ? updateDoc(doc(db, "matches", m.id), patch).catch(() => {}) : null;
+                    })).catch(() => {});
+                    return;
+                }
                 else { if (!logoBase64) return showWarning("Please attach a logo for new teams."); await addDoc(collection(db, "teams"), data); showSuccess("Squad registered."); }
                 closeTeamModal();
             } finally {
@@ -5212,7 +5362,15 @@
             if (!editingTeamId) return;
             const team = allTeams.find((item) => item.id === editingTeamId);
             if (!team || !ensureTournamentAccess(team.tournamentId)) return;
-            if (await uiConfirm("Permanently delete this team?", { title: 'Delete Team', confirmText: 'Delete', danger: true })) { await deleteDoc(doc(db, "teams", editingTeamId)); closeTeamModal(); }
+            if (await uiConfirm("Permanently delete this team?", { title: 'Delete Team', confirmText: 'Delete', danger: true })) {
+                const targetId = editingTeamId;
+                closeTeamModal();
+                allTeams = allTeams.filter(t => t.id !== targetId);
+                renderTeamsTab();
+                if (activeTournamentId) renderTournamentTeams(activeTournamentId);
+                await deleteDoc(doc(db, "teams", targetId));
+                showSuccess("Team deleted.");
+            }
         }
 
         // Matches
@@ -5262,14 +5420,11 @@
 
                 if (!tA || !tB || !tourney) return showWarning("Select a valid tournament and teams.");
 
+                let timeVal = '';
                 if (!isOfficial) {
                     matchDate = document.getElementById('m-date').value || '';
-                    let timeVal = document.getElementById('m-time').value.trim();
+                    timeVal = document.getElementById('m-time').value.trim();
                     timeStr = timeVal || 'TBD';
-                    if (matchDate && timeVal && tourney.locationLat && tourney.locationLon) {
-                        const w = await getAutoWeather(matchDate, timeVal, tourney.locationLat, tourney.locationLon);
-                        if (w) weatherData = { bucket: w.bucket, label: w.label, temp: w.temp, summary: w.summary };
-                    }
                 }
 
                 document.getElementById('modal-match').style.display = 'none'; document.getElementById('modal-bracket-match').style.display = 'none';
@@ -5281,17 +5436,25 @@
                 const tournamentMeta = getTournamentMeta(tourney);
                 const settingsSnapshot = buildTournamentSettings(tourney.typeKey, tourney.settings);
 
-                await addDoc(collection(db, "matches"), {
+                const newMatchPayload = {
                     tournamentId: tourney.id, tournamentName: tourney.name, tournamentPhase: tourney.typeLabel, tournamentTypeKey: tournamentMeta.key, bracketSize: tourney.bracketSize || 4, playersPerTeam: ppt, isOfficial: isOfficial, bracketNode: isOfficial ? activeBracketNode : null,
                     matchLabel: isOfficial ? (document.getElementById('bm-label')?.value || '') : (document.getElementById('m-label')?.value || ''),
-                    teamA: { id: tA.id, name: tA.name, logo: tA.logo || "" }, teamB: { id: tB.id, name: tB.name, logo: tB.logo || "" },
-                    timeInfo: timeStr, ...(weatherData ? { weather: weatherData } : {}), matchDate: matchDate, status: "Pending", rawSeconds: 0, scoreA: 0, scoreB: 0, penalties: { A: 0, B: 0 }, commentary: [], subsEvents: { A: [], B: [] },
+                    teamA: { id: tA.id, name: tA.name, shortName: tA.shortName || tA.abbr || "", logo: tA.logo || "" }, teamB: { id: tB.id, name: tB.name, shortName: tB.shortName || tB.abbr || "", logo: tB.logo || "" },
+                    timeInfo: timeStr, matchDate: matchDate, status: "Pending", rawSeconds: 0, scoreA: 0, scoreB: 0, penalties: { A: 0, B: 0 }, commentary: [], subsEvents: { A: [], B: [] },
                     stats: { A: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] }, B: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] } },
                     squadA: cleanRosterA, squadB: cleanRosterB,
                     lineupA: { starters: [], subs: [], formation: '', confirmed: false }, lineupB: { starters: [], subs: [], formation: '', confirmed: false },
                     ratings: {}, motm: null, liveUrl: null, settingsSnapshot, penaltyOrder: { A: [], B: [] }, timestamp: new Date()
-                });
+                };
+                const matchRef = await addDoc(collection(db, "matches"), newMatchPayload);
                 showSuccess("Match scheduled.");
+                if (!isOfficial && matchDate && timeVal && tourney.locationLat != null && tourney.locationLon != null) {
+                    getAutoWeather(matchDate, timeVal, tourney.locationLat, tourney.locationLon).then((w) => {
+                        if (w) {
+                            updateDoc(matchRef, { weather: { bucket: w.bucket, label: w.label, temp: w.temp, summary: w.summary } }).catch(() => {});
+                        }
+                    }).catch(() => {});
+                }
             } catch (e) {
                 console.error("Match Creation Error:", e); showError("Failed to schedule match: " + e.message);
             }
@@ -5301,9 +5464,18 @@
         window.deleteCurrentMatch = async () => {
             if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
             if (await uiConfirm("Permanently delete this match?", { title: 'Delete Match', confirmText: 'Delete', danger: true })) {
-                await deleteMatchArtifacts(window.currentMatch.id);
-                await deleteDoc(doc(db, "matches", window.currentMatch.id));
+                const targetId = window.currentMatch.id;
                 window.closeMatchCenter();
+                allMatches = allMatches.filter(m => m.id !== targetId);
+                renderFilteredMatches();
+                if (activeTournamentId) {
+                    const tourney = allTournaments.find(t => t.id === activeTournamentId);
+                    if (tourney) renderTournamentMatches(activeTournamentId, tourney);
+                }
+                await Promise.all([
+                    deleteMatchArtifacts(targetId).catch(() => {}),
+                    deleteDoc(doc(db, "matches", targetId))
+                ]);
                 showSuccess("Match deleted.");
             }
         }
@@ -5474,7 +5646,7 @@
                             ${canManageTournament(t.tournamentId) ? `<button style="position:absolute; top:8px; right:8px; background:var(--bg-surface-2); color:var(--text-secondary); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:11px; font-weight:600;" onclick="openTeamModal('${t.id}')">Edit</button>` : ''}
                             <div onclick="viewTeamProfile('${t.id}')" style="cursor:pointer;">
                                 <img src="${t.logo || 'logo.png'}" style="width:52px; height:52px; object-fit:contain; margin-bottom:8px;">
-                                <div style="font-weight:600; font-size:14px;">${t.name}</div>
+                                <div style="font-weight:600; font-size:14px;">${escapeHtml(t.name)}${t.shortName ? ` <span style="font-size:11px; color:var(--text-secondary); font-weight:800;">(${escapeHtml(t.shortName)})</span>` : ''}</div>
                             </div>
                          </div>`;
             });
@@ -5835,11 +6007,11 @@
             if (status === 'Pending') return 'UPCOMING';
             if (['HT', 'FT', 'PEN', 'FINISHED'].includes(status)) return status;
 
-            let totalSeconds = rawSeconds || 0;
+            let totalSeconds = Math.max(0, Number(rawSeconds) || 0);
             if (match && match.clockStartedAt) {
                 const now = new Date();
                 const started = match.clockStartedAt.toDate ? match.clockStartedAt.toDate() : new Date(match.clockStartedAt);
-                totalSeconds += Math.floor((now - started) / 1000);
+                totalSeconds += Math.max(0, Math.floor((now - started) / 1000));
             }
             let min = Math.ceil(totalSeconds / 60) || 1;
 
@@ -5921,9 +6093,9 @@
                             ${statusPill}
                         </div>
                         <div class="match-row">
-                            <div class="team-info team-info-a" onclick="event.stopPropagation(); openTeamByIdOrName('${tA.id || ''}', '${safeJsString(tA.name || '')}', '${m.tournamentId || ''}')" style="cursor:pointer;">
+                            <div class="team-info team-info-a">
                                 <div class="team-crest-wrap">
-                                    <img src="${tA.logo || 'logo.png'}" class="team-logo" alt="${escapeHtml(tA.name || 'Team A')}" onerror="this.src='logo.png'">
+                                    <img src="${tA.logo || 'logo.png'}" class="team-logo" alt="${escapeHtml(tA.name || 'Team A')}" onclick="event.stopPropagation(); openTeamByIdOrName('${tA.id || ''}', '${safeJsString(tA.name || '')}', '${m.tournamentId || ''}')" style="cursor:pointer;" onerror="this.src='logo.png'">
                                     ${rAHtml ? `<div class="red-cards-wrap">${rAHtml}</div>` : ''}
                                 </div>
                                 <span class="team-name-text">${escapeHtml(tA.name || 'Team A')}</span>
@@ -5933,9 +6105,9 @@
                                 ${minuteHtml}
                                 ${penTxt}
                             </div>
-                            <div class="team-info team-info-b" onclick="event.stopPropagation(); openTeamByIdOrName('${tB.id || ''}', '${safeJsString(tB.name || '')}', '${m.tournamentId || ''}')" style="cursor:pointer;">
+                            <div class="team-info team-info-b">
                                 <div class="team-crest-wrap">
-                                    <img src="${tB.logo || 'logo.png'}" class="team-logo" alt="${escapeHtml(tB.name || 'Team B')}" onerror="this.src='logo.png'">
+                                    <img src="${tB.logo || 'logo.png'}" class="team-logo" alt="${escapeHtml(tB.name || 'Team B')}" onclick="event.stopPropagation(); openTeamByIdOrName('${tB.id || ''}', '${safeJsString(tB.name || '')}', '${m.tournamentId || ''}')" style="cursor:pointer;" onerror="this.src='logo.png'">
                                     ${rBHtml ? `<div class="red-cards-wrap">${rBHtml}</div>` : ''}
                                 </div>
                                 <span class="team-name-text">${escapeHtml(tB.name || 'Team B')}</span>
@@ -6730,12 +6902,44 @@
             const root = document.getElementById('mc-vote-poll');
             if (!root || !match) return;
             const votes = getPollVotes(match.id);
-            const total = Math.max(1, (votes.A || 0) + (votes.D || 0) + (votes.B || 0));
-            const option = (key, label) => {
-                const pct = Math.round(((votes[key] || 0) / total) * 100);
-                return `<div><button class="${votes.choice === key ? 'active' : ''}" onclick="voteMatchWinner('${key}')">${escapeHtml(label)} <span>${pct}%</span></button><div class="poll-bar"><div class="poll-fill" style="width:${pct}%"></div></div></div>`;
+            const rawTotal = (votes.A || 0) + (votes.D || 0) + (votes.B || 0);
+            const total = Math.max(1, rawTotal);
+            const pctA = rawTotal === 0 ? 0 : Math.round(((votes.A || 0) / total) * 100);
+            const pctD = rawTotal === 0 ? 0 : Math.round(((votes.D || 0) / total) * 100);
+            const pctB = rawTotal === 0 ? 0 : Math.max(0, 100 - pctA - pctD);
+            const logoA = match.teamA?.logo || allTeams.find(t => t.id === match.teamA?.id)?.logo || 'logo.png';
+            const logoB = match.teamB?.logo || allTeams.find(t => t.id === match.teamB?.id)?.logo || 'logo.png';
+            const option = (key, label, logoUrl, pct) => {
+                // Grow proportionally inside the flex row as votes increase while staying tappable at 0%
+                const flexWeight = rawTotal === 0 ? 1 : (0.55 + (pct / 100) * 2.4).toFixed(2);
+                const visual = key === 'D'
+                    ? `<span class="poll-opt-draw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:22px; height:22px;"><circle cx="12" cy="12" r="9"></circle><line x1="8" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="16" y2="14"></line></svg></span>`
+                    : `<img class="poll-opt-logo" src="${escapeHtml(logoUrl)}" alt="">`;
+                return `<button type="button" class="poll-option-btn ${votes.choice === key ? 'active' : ''}" style="flex:${flexWeight} 1 0%;" onclick="voteMatchWinner('${key}')">
+                    <div class="poll-opt-top">
+                        ${visual}
+                        <span class="poll-opt-name" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+                    </div>
+                    <span class="poll-opt-pct">${pct}%</span>
+                    <div class="poll-bar"><div class="poll-fill" style="width:${pct}%"></div></div>
+                </button>`;
             };
-            root.innerHTML = `<div class="poll-card"><h4>Who will win?</h4><div class="poll-options">${option('A', match.teamA?.name || 'Team A')}${option('D', 'Draw')}${option('B', match.teamB?.name || 'Team B')}</div></div>`;
+            const metaText = rawTotal === 0 ? 'Tap to predict' : `${rawTotal} vote${rawTotal === 1 ? '' : 's'}`;
+            const splitBarHtml = rawTotal > 0
+                ? `<div class="poll-split-track" aria-hidden="true"><div class="poll-split-seg seg-a" style="width:${pctA}%"></div><div class="poll-split-seg seg-d" style="width:${pctD}%"></div><div class="poll-split-seg seg-b" style="width:${pctB}%"></div></div>`
+                : `<div class="poll-split-track" aria-hidden="true"><div class="poll-split-seg seg-a" style="width:33.33%; opacity:0.25;"></div><div class="poll-split-seg seg-d" style="width:33.34%; opacity:0.25;"></div><div class="poll-split-seg seg-b" style="width:33.33%; opacity:0.25;"></div></div>`;
+            root.innerHTML = `<div class="poll-card">
+                <div class="poll-header">
+                    <h4>Who will win?</h4>
+                    <span class="poll-meta">${metaText}</span>
+                </div>
+                <div class="poll-options">
+                    ${option('A', match.teamA?.name || 'Team A', logoA, pctA)}
+                    ${option('D', 'Draw', '', pctD)}
+                    ${option('B', match.teamB?.name || 'Team B', logoB, pctB)}
+                </div>
+                ${splitBarHtml}
+            </div>`;
         };
         const renderH2H = (match) => {
             const root = document.getElementById('mc-h2h-container');
@@ -6920,8 +7124,8 @@
                         let ratingBg = avg === '-' ? '#94a3b8' : (avgNum >= 7.0 ? '#10b981' : (avgNum >= 6.0 ? '#f59e0b' : '#ef4444'));
                         let pImg = teamData?.roster?.find(x => x.name === p.name)?.image || logo;
                         
-                        let px = p.x !== undefined ? p.x : 50;
-                        let py = p.y !== undefined ? p.y : 50;
+                        let px = (p.x !== null && p.x !== undefined && Number.isFinite(Number(p.x))) ? Number(p.x) : 50;
+                        let py = (p.y !== null && p.y !== undefined && Number.isFinite(Number(p.y))) ? Number(p.y) : 50;
                         // For away team (B), we might want to flip the Y axis so they face the right way relative to their own half
                         // if we assume team B is always playing upwards if this is a half-pitch? Wait, the Pitch in admin is a full pitch.
                         // Actually, the pitch in index.html is originally rendered as a full pitch per team (top to bottom).
@@ -6999,19 +7203,17 @@
                     document.getElementById('mc-live-empty').style.display = 'block';
                     document.getElementById('mc-live-player').style.display = 'none';
                 }
-                // Show live admin controls if admin
-                document.getElementById('mc-live-admin').style.display = canManageMatch(m) ? 'block' : 'none';
-                if (m.liveUrl) document.getElementById('mc-live-url').value = m.liveUrl;
-
                 // Role & permission controls for Match Center
                 const isOrg = canManageTournament(m.tournamentId);
                 const isScorer = isMatchScoreBroadcaster(m);
 
                 const btnAssign = document.getElementById('btn-assign-broadcaster');
+                const btnEditMatch = document.getElementById('btn-edit-match-info');
                 const btnDel = document.getElementById('btn-del-match');
                 const btnTrack = document.getElementById('btn-broadcast-match');
 
                 if (btnAssign) btnAssign.style.display = 'none';
+                if (btnEditMatch) btnEditMatch.style.display = isOrg ? 'inline-flex' : 'none';
                 if (btnDel) btnDel.style.display = isOrg ? 'block' : 'none';
                 if (btnTrack) {
                     btnTrack.style.display = (isOrg || isScorer) ? 'inline-flex' : 'none';
@@ -7134,13 +7336,6 @@
             for (const p of patterns) { const m = url.match(p); if (m) return m[1]; }
             return null;
         }
-        window.saveLiveUrl = async () => {
-            if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
-            const url = document.getElementById('mc-live-url').value.trim();
-            await updateDoc(doc(db, "matches", window.currentMatch.id), { liveUrl: url || null });
-            showSuccess(url ? 'Live stream URL saved.' : 'Live stream removed.');
-        };
-
         // --- TOURNAMENT SETTINGS ---
         window.searchTsLocation = async () => {
             const query = document.getElementById('ts-loc-query').value.trim();
@@ -7239,6 +7434,54 @@
             openDrawModal(t.id, draftSettings);
         };
 
+        let tsLogoRemoved = false;
+
+        function renderTsLogoPreview(src) {
+            const preview = document.getElementById('ts-logo-preview');
+            const placeholder = document.getElementById('ts-logo-placeholder');
+            const removeBtn = document.getElementById('ts-logo-remove-btn');
+            if (!preview || !placeholder || !removeBtn) return;
+            if (src) {
+                preview.src = src;
+                preview.style.display = 'block';
+                placeholder.style.display = 'none';
+                removeBtn.style.display = 'inline-block';
+            } else {
+                preview.removeAttribute('src');
+                preview.style.display = 'none';
+                placeholder.style.display = 'flex';
+                removeBtn.style.display = 'none';
+            }
+        }
+
+        window.previewTsTournamentLogo = (input) => {
+            const file = input && input.files && input.files[0];
+            if (!file) {
+                const t = allTournaments.find(x => x.id === activeTournamentId);
+                renderTsLogoPreview(!tsLogoRemoved && t && t.logo ? t.logo : '');
+                return;
+            }
+            if (!file.type || !file.type.startsWith('image/')) {
+                input.value = '';
+                return showWarning('Please select an image file for the tournament logo.');
+            }
+            tsLogoRemoved = false;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                if (e.target && typeof e.target.result === 'string') {
+                    renderTsLogoPreview(e.target.result);
+                }
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearTsTournamentLogo = () => {
+            const input = document.getElementById('ts-logo-input');
+            if (input) input.value = '';
+            tsLogoRemoved = true;
+            renderTsLogoPreview('');
+        };
+
         window.openTournamentSettings = () => {
             if (!activeTournamentId) return;
             const t = allTournaments.find(x => x.id === activeTournamentId);
@@ -7246,6 +7489,10 @@
             const meta = getTournamentMeta(t);
             const s = buildTournamentSettings(t.typeKey, t.settings);
             document.getElementById('ts-tourney-name-input').value = t.name;
+            tsLogoRemoved = false;
+            const tsLogoInput = document.getElementById('ts-logo-input');
+            if (tsLogoInput) tsLogoInput.value = '';
+            renderTsLogoPreview(t.logo || '');
             document.getElementById('ts-loc-lat').value = t.locationLat || '';
             document.getElementById('ts-loc-lon').value = t.locationLon || '';
             document.getElementById('ts-loc-name').value = t.locationName || '';
@@ -7466,6 +7713,13 @@
             const locationName = document.getElementById('ts-loc-name').value;
 
             const updateData = { name: newName, settings };
+            const logoInput = document.getElementById('ts-logo-input');
+            const logoFile = logoInput && logoInput.files ? logoInput.files[0] : null;
+            if (logoFile) {
+                updateData.logo = await compressImg(logoFile, 200, 0.85, true);
+            } else if (tsLogoRemoved) {
+                updateData.logo = null;
+            }
             if (locationLat && locationLon) {
                 updateData.locationLat = parseFloat(locationLat);
                 updateData.locationLon = parseFloat(locationLon);
@@ -7477,6 +7731,23 @@
             }
 
             await updateDoc(doc(db, "tournaments", activeTournamentId), updateData);
+            tournament.name = newName;
+            tournament.settings = settings;
+            if (Object.prototype.hasOwnProperty.call(updateData, 'logo')) {
+                tournament.logo = updateData.logo;
+                const tcLogo = document.getElementById('tc-logo');
+                if (tcLogo) {
+                    if (tournament.logo) {
+                        tcLogo.src = tournament.logo;
+                        tcLogo.style.display = 'inline-block';
+                    } else {
+                        tcLogo.removeAttribute('src');
+                        tcLogo.style.display = 'none';
+                    }
+                }
+            }
+            const tcName = document.getElementById('tc-name');
+            if (tcName) tcName.innerText = newName;
             const pendingMatches = allMatches.filter((match) => match.tournamentId === activeTournamentId && match.status === 'Pending');
             await Promise.all(pendingMatches.map((match) => updateDoc(doc(db, "matches", match.id), {
                 tournamentName: newName,
