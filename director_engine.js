@@ -581,7 +581,6 @@ export function createDirectorEngine({
                                 <span class="cam-tally-pill">${isActive ? 'ON AIR' : `${readySecs}s READY`}</span>
                             </div>
                         </div>
-                        <span style="position:relative; z-index:2; font-size:11px; font-weight:800; color:#e2e8f0; background:rgba(15,23,42,0.85); padding:4px 10px; border-radius:999px;">${isActive ? 'Auto-returns after 8s • Tap to Return' : 'Auto 8s Slow-Mo + Return'}</span>
                     </div>
                     <div class="cam-tile-controls">
                         <button type="button" class="cam-tile-btn btn-take" onclick="${isActive ? 'stopVarOnAirReplay()' : `setActiveCamera('${VAR_CAM_ID}', true)`}">
@@ -864,7 +863,7 @@ export function createDirectorEngine({
                 updatedAt: Date.now()
             }, { merge: true }).catch(() => {});
         }
-        showToast(`Instant Replay ON AIR (${speed}x) — auto-returns when done.`, 'success');
+        showToast(`Instant Replay ON AIR (${speed}x) — tap RETURN LIVE to go back.`, 'success');
         return true;
     }
 
@@ -1389,11 +1388,7 @@ export function createDirectorEngine({
             return false;
         }
         const elapsedMs = performance.now() - varOnAirState.startedAtMs;
-        const idx = Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS);
-        if (idx >= frames.length) {
-            stopVarOnAirReplay();
-            return false;
-        }
+        const idx = Math.min(Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS), frames.length - 1);
         const frame = frames[Math.max(0, idx)];
         return drawCachedReplayOrVarFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7');
     }
