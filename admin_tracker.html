@@ -1152,10 +1152,10 @@
                                 <span class="tally-pill-live" id="program-tally-label">STANDBY</span>
                                 <span id="program-active-name" style="color:var(--text-sub);">Active: Standby</span>
                             </div>
-                            <canvas id="director-preview-canvas" width="1920" height="1080"></canvas>
+                            <canvas id="director-preview-canvas" width="1280" height="720"></canvas>
                         </div>
 
-                        <canvas id="director-stream-canvas" width="1920" height="1080" style="display:none;"></canvas>
+                        <canvas id="director-stream-canvas" width="1280" height="720" style="display:none;"></canvas>
                         <div id="webrtc-video-pool" style="display:none;"></div>
 
                         <div class="director-controls-grid">
@@ -1169,8 +1169,8 @@
                                 </div>
                                 <div class="director-action-row">
                                     <select onchange="setDirectorResolution(this.value)" aria-label="Broadcast resolution" style="flex:1; min-width:110px;">
-                                        <option value="1080p" selected>1080p Full HD (Default)</option>
-                                        <option value="720p">720p HD</option>
+                                        <option value="720p" selected>720p HD (Crisp &amp; Stable Default)</option>
+                                        <option value="1080p">1080p Full HD</option>
                                     </select>
                                     <button type="button" class="ctrl-btn" onclick="cycleScorebugPosition()">Move Scorebug</button>
                                 </div>

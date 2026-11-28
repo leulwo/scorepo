@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ScorePo Multi-Camera Broadcast & TV Overlay Suite</title>
     <link rel="icon" type="image/png" href="icon.png">
     <script src="ui_dialogs.js"></script>
@@ -53,6 +53,16 @@
             background: #06090e;
         }
 
+        body.mode-camera {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
         /* ----------------------------------------------------
            CANVAS COMPOSITOR & VIDEO ELEMENTS
            ---------------------------------------------------- */
@@ -79,11 +89,11 @@
         #camera-video {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            object-fit: cover;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            object-fit: contain;
             z-index: 1;
             background: #000;
         }
@@ -110,8 +120,9 @@
         }
 
         body.mode-program #broadcast-stage,
-        body.mode-director #broadcast-stage {
-            display: none; /* In program & director, scorebug is composited directly onto the canvas */
+        body.mode-director #broadcast-stage,
+        body.mode-camera #broadcast-stage {
+            display: none !important; /* In program, director, and camera modes, overlay stage must not render */
         }
 
         /* TV SCOREBUG (DOM VERSION FOR OVERLAY MODE) */
@@ -578,15 +589,15 @@
         #camera-operator-ui {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
             z-index: 80;
             pointer-events: none;
             flex-direction: column;
             justify-content: space-between;
-            padding: 20px;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
             transition: all 0.3s;
         }
 
@@ -783,9 +794,9 @@
             text-align: center;
         }
 
-        /* Mobile-First Director Layout */
+        /* Mobile-First Director & Camera Operator Layouts */
         @media (max-width: 900px) {
-            body.mode-director, html {
+            body.mode-director {
                 overflow-y: auto;
             }
             #director-studio {
@@ -832,12 +843,66 @@
             .cam-tile-btn, .btn-switch-action {
                 min-height: 40px;
             }
-            .camera-controls-dock {
-                border-radius: 18px;
-                padding: 10px;
+        }
+
+        @media (max-width: 900px), (max-height: 540px) {
+            body.mode-camera .camera-tally-bar {
+                padding: 6px 12px;
+                gap: 7px;
+                max-width: 100%;
             }
-            .camera-controls-dock .hud-btn {
-                min-height: 42px;
+            body.mode-camera .tally-dot {
+                width: 9px;
+                height: 9px;
+                flex-shrink: 0;
+            }
+            body.mode-camera .tally-title {
+                font-size: 11.5px;
+                letter-spacing: 0.4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            body.mode-camera .camera-top-stack {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 6px;
+                max-width: 100%;
+            }
+            body.mode-camera #cam-rtc-status {
+                padding: 4px 10px;
+                font-size: 10px;
+            }
+            body.mode-camera .camera-controls-dock {
+                max-width: 100%;
+                border-radius: 16px;
+                padding: 7px 10px;
+                gap: 6px;
+            }
+            body.mode-camera .camera-controls-dock .hud-btn,
+            body.mode-camera .camera-controls-dock .cam-badge-tag {
+                min-height: 36px;
+                padding: 6px 10px;
+                font-size: 11px;
+                white-space: nowrap;
+            }
+            .modal-box {
+                padding: 16px;
+                gap: 10px;
+                border-radius: 16px;
+            }
+            .modal-box h2 {
+                font-size: 17px;
+            }
+            #camera-join-modal .chip-btn {
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+            #btn-start-fan-camera {
+                padding: 12px 14px !important;
+                font-size: 14px !important;
+                flex-shrink: 0;
             }
         }
 
@@ -1245,14 +1310,19 @@
            ---------------------------------------------------- */
         .app-modal {
             position: fixed;
-            top: 0; left: 0;
-            width: 100vw; height: 100vh;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
             background: rgba(5, 8, 14, 0.94);
             backdrop-filter: blur(14px);
             z-index: 300;
             display: none;
             align-items: center;
             justify-content: center;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             pointer-events: auto;
         }
 
@@ -1260,12 +1330,15 @@
             background: #0f172a;
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 20px;
-            padding: 24px;
-            width: min(560px, 92vw);
-            max-height: 85vh;
+            padding: 22px;
+            width: min(480px, 100%);
+            max-height: calc(100dvh - 24px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: auto;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 14px;
             box-shadow: 0 25px 60px rgba(0,0,0,0.7);
         }
 
@@ -1324,8 +1397,8 @@
 </head>
 <body class="mode-overlay">
 
-    <!-- Canvas Compositor (renders composite video + scoreboard + alerts at crisp 1080p) -->
-    <canvas id="stream-canvas" width="1920" height="1080"></canvas>
+    <!-- Canvas Compositor (native 720p default matches mobile feeds 1:1 for steady crisp 30fps; scales up to 1080p on demand) -->
+    <canvas id="stream-canvas" width="1280" height="720"></canvas>
 
     <!-- Local phone camera viewfinder for mode=camera -->
     <video id="camera-video" autoplay playsinline muted></video>
@@ -1383,10 +1456,21 @@
 
     <!-- Camera Phone Operator HUD & Controls (Active in mode=camera — Filming Tools Only) -->
     <div id="camera-operator-ui">
-        <!-- Prominent Live Tally Light Bar at the Top -->
-        <div class="camera-tally-bar is-pending" id="operator-tally-bar">
-            <div class="tally-dot"></div>
-            <div class="tally-title" id="operator-tally-text">⏳ WAITING FOR ORGANIZER APPROVAL...</div>
+        <!-- Prominent Live Tally Light Bar + Compact Connection Status at Top -->
+        <div class="camera-top-stack" style="display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none;">
+            <div class="camera-tally-bar is-pending" id="operator-tally-bar">
+                <div class="tally-dot"></div>
+                <div class="tally-title" id="operator-tally-text">⏳ WAITING FOR ORGANIZER APPROVAL...</div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:center; pointer-events:auto;">
+                <div id="cam-rtc-status" class="hud-status-pill">
+                    <span class="hud-status-dot"></span>
+                    <span id="cam-status-text">Initializing...</span>
+                </div>
+                <div id="cam-rotate-hint" class="hud-status-pill warning" style="display:none; text-transform:none;">
+                    ↻ Rotate phone horizontally for TV
+                </div>
+            </div>
         </div>
 
         <!-- Bottom Controls Dock (Filming Tools Only) -->
@@ -1399,7 +1483,7 @@
                 </button>
 
                 <button class="hud-btn" onclick="flipCamera()" title="Flip Front / Rear Camera">
-                    🔄 Flip Cam
+                    🔄 Flip
                 </button>
 
                 <button class="hud-btn" id="btn-cam-mute" onclick="toggleCameraMicMute()" title="Mute / Unmute Camera Microphone">
@@ -1411,11 +1495,6 @@
                     <option value="480p">480p SD</option>
                     <option value="1080p">1080p FHD</option>
                 </select>
-
-                <div id="cam-rtc-status" class="hud-status-pill">
-                    <span class="hud-status-dot"></span>
-                    <span id="cam-status-text">Initializing...</span>
-                </div>
 
                 <button class="hud-btn btn-red" onclick="leaveCameraBroadcast()" title="Stop filming and disconnect">
                     ⏹ Leave
@@ -1472,7 +1551,7 @@
             </p>
             <div>
                 <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">Camera Angle Name</label>
-                <input type="text" id="fan-cam-label-input" placeholder="e.g. Midfield Wide" value="Midfield" style="width:100%; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:#070a11; color:#fff; font-size:15px; font-weight:700;">
+                <input type="text" id="fan-cam-label-input" placeholder="e.g. Midfield Wide" value="Midfield" style="width:100%; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:#070a11; color:#fff; font-size:16px; font-weight:700;">
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="chip-btn selected" onclick="pickCameraPresetLabel('Midfield', this)">Midfield</button>
@@ -1481,7 +1560,7 @@
                 <button type="button" class="chip-btn" onclick="pickCameraPresetLabel('Sideline', this)">Sideline</button>
                 <button type="button" class="chip-btn" onclick="pickCameraPresetLabel('Bench', this)">Bench</button>
             </div>
-            <div id="fan-join-error" style="display:none; color:#f87171; font-size:12px; font-weight:700;"></div>
+            <div id="fan-join-error" style="display:none; color:#f87171; font-size:12px; font-weight:700; word-break:break-word;"></div>
             <button id="btn-start-fan-camera" class="hud-btn" style="justify-content:center; padding:14px; background:var(--primary); color:#06111f; border:none; font-size:15px; font-weight:900;" onclick="joinMatchAsFanCamera()">
                 📹 Start Filming &amp; Request Approval
             </button>
@@ -1525,8 +1604,9 @@
         const auth = getAuth(app);
         const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 
-        // WebRTC Configuration with public Google STUN servers
+        // WebRTC Configuration with public Google STUN servers & pre-gathered ICE pool
         const rtcConfig = {
+            iceCandidatePoolSize: 4,
             iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun1.l.google.com:19302' },
@@ -1563,9 +1643,9 @@
         let currentPosIndex = Math.max(0, positions.indexOf(initialPos));
         let wakeLockObj = null;
 
-        // Canvas Dimensions (crisp 1080p default for sharp broadcast typography & crests)
-        let canvasW = 1920;
-        let canvasH = 1080;
+        // Canvas Dimensions (native 720p HD matches mobile camera feeds 1:1 for steady crisp broadcast)
+        let canvasW = 1280;
+        let canvasH = 720;
         let targetFpsInterval = 1000 / 30;
         let lastDrawTime = 0;
 
@@ -1700,7 +1780,9 @@
             document.body.classList.add('hud-hidden');
         }
         applyPosition(positions[currentPosIndex]);
-        requestAnimationFrame(renderCompositorLoop);
+        if (currentMode !== 'camera') {
+            requestAnimationFrame(renderCompositorLoop);
+        }
 
         // Auth & Initialization Flow
         let matchInitialized = false;
@@ -2183,8 +2265,8 @@
             if (errEl) errEl.style.display = 'none';
             if (btn) { btn.disabled = true; btn.innerText = 'Starting camera...'; }
 
-            await requestScreenWakeLock();
             const camOk = await startLocalCamera();
+            requestScreenWakeLock();
             if (!camOk) {
                 if (btn) { btn.disabled = false; btn.innerText = '📹 Start Filming & Request Approval'; }
                 if (errEl && !errEl.innerHTML.trim()) {
@@ -2342,9 +2424,127 @@
             }
         };
 
+        function getVideoEncodingTargets(res, viewerRole = 'program') {
+            const isDirector = viewerRole === 'director';
+            if (res === '1080p') {
+                return { maxBitrate: isDirector ? 2600000 : 4000000, startBitrateKbps: isDirector ? 1600 : 2500, minBitrateKbps: 900, maxFramerate: 30 };
+            }
+            if (res === '480p') {
+                return { maxBitrate: isDirector ? 900000 : 1200000, startBitrateKbps: 750, minBitrateKbps: 400, maxFramerate: 30 };
+            }
+            // Default 720p HD sweet spot: sharp sports frames without Wi-Fi saturation or thermal throttling
+            return { maxBitrate: isDirector ? 1800000 : 2600000, startBitrateKbps: isDirector ? 1200 : 1800, minBitrateKbps: 800, maxFramerate: 30 };
+        }
+
+        function preferHardwareVideoCodecs(pc) {
+            try {
+                if (typeof RTCRtpSender === 'undefined' || !RTCRtpSender.getCapabilities || !pc.getTransceivers) return;
+                const caps = RTCRtpSender.getCapabilities('video');
+                if (!caps || !Array.isArray(caps.codecs)) return;
+                // Prioritize H.264 (hardware-accelerated on phones) ahead of VP9/VP8
+                const h264 = caps.codecs.filter(c => /video\/h264/i.test(c.mimeType));
+                const vp9 = caps.codecs.filter(c => /video\/vp9/i.test(c.mimeType));
+                const rest = caps.codecs.filter(c => !/video\/(h264|vp9)/i.test(c.mimeType));
+                const ordered = [...h264, ...vp9, ...rest];
+                pc.getTransceivers().forEach((t) => {
+                    if (t.sender?.track?.kind === 'video' && typeof t.setCodecPreferences === 'function' && ordered.length) {
+                        t.setCodecPreferences(ordered);
+                    }
+                });
+            } catch (_) {}
+        }
+
+        async function applySenderQualityTuning(pc, viewerRole = 'program') {
+            if (!pc || typeof pc.getSenders !== 'function') return;
+            const targets = getVideoEncodingTargets(selectedResolution, viewerRole);
+            for (const sender of pc.getSenders()) {
+                if (!sender.track) continue;
+                if (sender.track.kind === 'video') {
+                    try { sender.track.contentHint = 'motion'; } catch (_) {}
+                    try {
+                        const params = sender.getParameters ? sender.getParameters() : {};
+                        if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+                        params.degradationPreference = 'maintain-resolution';
+                        params.encodings[0].maxBitrate = targets.maxBitrate;
+                        params.encodings[0].maxFramerate = targets.maxFramerate;
+                        params.encodings[0].scaleResolutionDownBy = 1;
+                        params.encodings[0].priority = 'high';
+                        params.encodings[0].networkPriority = 'high';
+                        await sender.setParameters(params);
+                    } catch (_) {
+                        try {
+                            const fallbackParams = sender.getParameters ? sender.getParameters() : {};
+                            if (!fallbackParams.encodings || fallbackParams.encodings.length === 0) fallbackParams.encodings = [{}];
+                            fallbackParams.encodings[0].maxBitrate = targets.maxBitrate;
+                            fallbackParams.encodings[0].maxFramerate = targets.maxFramerate;
+                            await sender.setParameters(fallbackParams);
+                        } catch (_) {}
+                    }
+                } else if (sender.track.kind === 'audio') {
+                    try {
+                        const params = sender.getParameters ? sender.getParameters() : {};
+                        if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+                        params.encodings[0].maxBitrate = 64000;
+                        await sender.setParameters(params);
+                    } catch (_) {}
+                }
+            }
+        }
+
+        function applySdpBitrateHints(sdp, res, viewerRole = 'program') {
+            if (!sdp) return sdp;
+            try {
+                const { startBitrateKbps, minBitrateKbps, maxBitrate } = getVideoEncodingTargets(res, viewerRole);
+                const maxBitrateKbps = Math.round(maxBitrate / 1000);
+                const lines = sdp.split('\r\n');
+                let inVideo = false;
+                const videoPts = [];
+                const out = [];
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    if (line.startsWith('m=video ')) {
+                        inVideo = true;
+                        videoPts.push(...line.split(' ').slice(3));
+                    } else if (line.startsWith('m=')) {
+                        inVideo = false;
+                    }
+                    if (inVideo && line.startsWith('a=fmtp:')) {
+                        const pt = line.slice(7).split(' ')[0];
+                        if (videoPts.includes(pt) && !line.includes('x-google-start-bitrate')) {
+                            out.push(`${line};x-google-min-bitrate=${minBitrateKbps};x-google-start-bitrate=${startBitrateKbps};x-google-max-bitrate=${maxBitrateKbps}`);
+                            continue;
+                        }
+                    }
+                    out.push(line);
+                }
+                return out.join('\r\n');
+            } catch (_) {
+                return sdp;
+            }
+        }
+
+        function syncCameraViewfinderFit() {
+            if (currentMode !== 'camera') return;
+            const video = document.getElementById('camera-video');
+            const hintEl = document.getElementById('cam-rotate-hint');
+            if (!video) return;
+            const vw = video.videoWidth || 0;
+            const vh = video.videoHeight || 0;
+            const isVideoLandscape = vw >= vh && vw > 0;
+            const isViewportLandscape = window.innerWidth >= window.innerHeight;
+            // Fill edge-to-edge only when phone orientation matches stream orientation; avoid 3.5x cropped zoom on mismatch
+            video.style.objectFit = (vw > 0 && isVideoLandscape === isViewportLandscape) ? 'cover' : 'contain';
+            if (hintEl) {
+                hintEl.style.display = (vw > 0 && vh > vw) ? 'inline-flex' : 'none';
+            }
+        }
+        window.addEventListener('resize', syncCameraViewfinderFit);
+        window.addEventListener('orientationchange', () => setTimeout(syncCameraViewfinderFit, 180));
+
         async function startLocalCamera() {
             const video = document.getElementById('camera-video');
             const statusLabel = document.getElementById('cam-status-text');
+            const errEl = document.getElementById('fan-join-error');
 
             let width = 1280, height = 720;
             if (selectedResolution === '1080p') { width = 1920; height = 1080; }
@@ -2354,7 +2554,6 @@
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                     const httpsPort = Number(window.location.port || 5175) + 1;
                     const secureUrl = `https://${window.location.hostname}:${httpsPort}${window.location.pathname}${window.location.search}`;
-                    const errEl = document.getElementById('fan-join-error');
                     if (errEl) {
                         errEl.innerHTML = `Phone browsers require HTTPS to access the camera. <a href="${secureUrl}" style="color:#60a5fa; text-decoration:underline; font-weight:800;">Open HTTPS Camera Link</a> (tap Advanced → Proceed once).`;
                         errEl.style.display = 'block';
@@ -2367,32 +2566,79 @@
                     localCameraStream.getTracks().forEach(t => t.stop());
                 }
 
-                localCameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: { ideal: activeFacingMode },
-                        width: { ideal: width },
-                        height: { ideal: height },
-                        frameRate: { ideal: 30 }
+                const attempts = [
+                    {
+                        video: {
+                            facingMode: { ideal: activeFacingMode },
+                            width: { ideal: width },
+                            height: { ideal: height },
+                            frameRate: { ideal: 30, max: 30 }
+                        },
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        }
                     },
-                    audio: true
-                });
+                    {
+                        video: { facingMode: { ideal: activeFacingMode } },
+                        audio: true
+                    },
+                    {
+                        video: { facingMode: { ideal: activeFacingMode } },
+                        audio: false
+                    },
+                    {
+                        video: true,
+                        audio: false
+                    }
+                ];
 
+                let lastErr = null;
+                localCameraStream = null;
+                for (let i = 0; i < attempts.length; i++) {
+                    try {
+                        localCameraStream = await navigator.mediaDevices.getUserMedia(attempts[i]);
+                        if (attempts[i].audio === false && !isCameraMicMuted) {
+                            showToast("Camera started without microphone audio.");
+                        }
+                        break;
+                    } catch (err) {
+                        lastErr = err;
+                        if (err && err.name === 'NotAllowedError') throw err;
+                    }
+                }
+                if (!localCameraStream) throw lastErr || new Error('Unable to access device camera');
+
+                localCameraStream.getVideoTracks().forEach(t => { try { t.contentHint = 'motion'; } catch (_) {} });
                 localCameraStream.getAudioTracks().forEach(t => { t.enabled = !isCameraMicMuted; });
+                video.onloadedmetadata = syncCameraViewfinderFit;
                 video.srcObject = localCameraStream;
+                try { await video.play(); } catch (_) {}
+                syncCameraViewfinderFit();
                 if (statusLabel) statusLabel.innerText = `Camera Ready (${selectedResolution})`;
 
-                Object.values(hostPeerConnections).forEach(pc => {
+                for (const [viewerId, pc] of Object.entries(hostPeerConnections)) {
                     const senders = pc.getSenders();
-                    localCameraStream.getTracks().forEach(track => {
+                    for (const track of localCameraStream.getTracks()) {
                         const sender = senders.find(s => s.track && s.track.kind === track.kind);
-                        if (sender) sender.replaceTrack(track).catch(() => {});
-                    });
-                });
+                        if (sender) await sender.replaceTrack(track).catch(() => {});
+                    }
+                    const viewerRole = viewerId.startsWith('dir_') ? 'director' : 'program';
+                    await applySenderQualityTuning(pc, viewerRole);
+                }
                 return true;
             } catch (err) {
                 console.error("Camera acquisition failed:", err);
                 if (statusLabel) statusLabel.innerText = 'Camera Error';
-                showToast("Camera error: " + err.message);
+                const errMsg = err?.name === 'NotAllowedError'
+                    ? 'Camera/microphone permission was denied. Allow access in your browser site settings and tap retry.'
+                    : `Camera error: ${err?.message || 'Could not start camera.'}`;
+                if (errEl) {
+                    errEl.innerText = errMsg;
+                    errEl.style.display = 'block';
+                }
+                showToast(errMsg);
                 return false;
             }
         }
@@ -2415,6 +2661,7 @@
 
                     const vData = change.doc.data();
                     if (vData.request && !hostPeerConnections[viewerId]) {
+                        const viewerRole = vData.role || (viewerId.startsWith('dir_') ? 'director' : 'program');
                         const pc = new RTCPeerConnection(rtcConfig);
                         hostPeerConnections[viewerId] = pc;
                         hostHandledViewerCandidates[viewerId] = new Set();
@@ -2422,6 +2669,7 @@
                         if (localCameraStream) {
                             localCameraStream.getTracks().forEach(track => pc.addTrack(track, localCameraStream));
                         }
+                        preferHardwareVideoCodecs(pc);
 
                         pc.onicecandidate = (event) => {
                             if (event.candidate) {
@@ -2433,9 +2681,11 @@
 
                         try {
                             const offer = await pc.createOffer();
-                            await pc.setLocalDescription(offer);
+                            const tunedSdp = applySdpBitrateHints(offer.sdp, selectedResolution, viewerRole);
+                            await pc.setLocalDescription({ type: offer.type, sdp: tunedSdp });
+                            await applySenderQualityTuning(pc, viewerRole);
                             await updateDoc(viewerDocRef, {
-                                offer: { type: offer.type, sdp: offer.sdp },
+                                offer: { type: offer.type, sdp: pc.localDescription?.sdp || tunedSdp },
                                 hostCandidates: [],
                                 status: 'offered'
                             });
@@ -2490,6 +2740,8 @@
 
         window.flipCamera = async () => {
             activeFacingMode = activeFacingMode === 'environment' ? 'user' : 'environment';
+            isTorchOn = false;
+            document.getElementById('btn-torch')?.classList.remove('btn-active');
             await startLocalCamera();
             showToast(`Flipped to ${activeFacingMode === 'environment' ? 'Rear' : 'Front'} Camera`);
         };
@@ -2648,6 +2900,7 @@
             pc.ontrack = (event) => {
                 if (event.streams && event.streams[0]) {
                     videoEl.srcObject = event.streams[0];
+                    videoEl.play().catch(() => {});
                     remoteCameraStreams[camId] = event.streams[0];
                     attachStreamToAudioMixer(camId, event.streams[0]);
                 }
@@ -3158,11 +3411,14 @@
         }
 
         function renderCompositorLoop(now) {
+            if (currentMode === 'camera') return;
             requestAnimationFrame(renderCompositorLoop);
             if (now - lastDrawTime < targetFpsInterval) return;
             lastDrawTime = now;
 
             streamCtx.save();
+            streamCtx.imageSmoothingEnabled = true;
+            streamCtx.imageSmoothingQuality = 'high';
             streamCtx.scale(canvasW / 1920, canvasH / 1080);
 
             streamCtx.fillStyle = '#06090e';
@@ -3179,10 +3435,25 @@
         }
 
         function drawVideoCover(ctx, videoEl) {
-            const vw = videoEl.videoWidth || 1920;
-            const vh = videoEl.videoHeight || 1080;
+            const vw = videoEl.videoWidth || 1280;
+            const vh = videoEl.videoHeight || 720;
             const targetRatio = 1920 / 1080;
             const videoRatio = vw / vh;
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            if (videoRatio < 1.0) {
+                const bgW = 1920;
+                const bgH = 1920 / videoRatio;
+                ctx.globalAlpha = 0.25;
+                ctx.drawImage(videoEl, 0, (1080 - bgH) / 2, bgW, bgH);
+                ctx.globalAlpha = 1;
+                const fgH = 1080;
+                const fgW = 1080 * videoRatio;
+                ctx.drawImage(videoEl, (1920 - fgW) / 2, 0, fgW, fgH);
+                ctx.restore();
+                return;
+            }
             let drawW = 1920;
             let drawH = 1080;
             let dx = 0;
@@ -3199,6 +3470,7 @@
                 }
             }
             ctx.drawImage(videoEl, dx, dy, drawW, drawH);
+            ctx.restore();
         }
 
         function drawActiveVideo(ctx) {

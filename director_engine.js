@@ -10,6 +10,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
 
 const RTC_CONFIG = {
+    iceCandidatePoolSize: 4,
     iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
@@ -105,9 +106,9 @@ export function createDirectorEngine({
     let transitionMode = 'cut';
     let transitionProgress = 1.0;
 
-    // Canvas Compositor State (1080p Full HD default for crisp overlays & crests)
-    let canvasW = 1920;
-    let canvasH = 1080;
+    // Canvas Compositor State (Native 720p HD default matches camera streams for 1:1 sharpness & steady 30fps)
+    let canvasW = 1280;
+    let canvasH = 720;
     const targetFpsInterval = 1000 / 30;
     let lastDrawTime = 0;
     let currentPosIndex = 0;
@@ -413,6 +414,7 @@ export function createDirectorEngine({
         pc.ontrack = (event) => {
             if (event.streams && event.streams[0]) {
                 videoEl.srcObject = event.streams[0];
+                videoEl.play().catch(() => {});
                 remoteCameraStreams[camId] = event.streams[0];
                 attachStreamToAudioMixer(camId, event.streams[0]);
                 renderDirectorCameraGrid();
@@ -1307,10 +1309,26 @@ export function createDirectorEngine({
     }
 
     function drawVideoCover(ctx, videoEl) {
-        const vw = videoEl.videoWidth || 1920;
-        const vh = videoEl.videoHeight || 1080;
+        const vw = videoEl.videoWidth || 1280;
+        const vh = videoEl.videoHeight || 720;
         const targetRatio = 1920 / 1080;
         const videoRatio = vw / vh;
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        if (videoRatio < 1.0) {
+            // Vertical phone feed: avoid extreme 2.67x cover zoom blur; render dimmed cover backdrop + sharp centered frame
+            const bgW = 1920;
+            const bgH = 1920 / videoRatio;
+            ctx.globalAlpha = 0.25;
+            ctx.drawImage(videoEl, 0, (1080 - bgH) / 2, bgW, bgH);
+            ctx.globalAlpha = 1;
+            const fgH = 1080;
+            const fgW = 1080 * videoRatio;
+            ctx.drawImage(videoEl, (1920 - fgW) / 2, 0, fgW, fgH);
+            ctx.restore();
+            return;
+        }
         let drawW = 1920;
         let drawH = 1080;
         let dx = 0;
@@ -1327,6 +1345,7 @@ export function createDirectorEngine({
             }
         }
         ctx.drawImage(videoEl, dx, dy, drawW, drawH);
+        ctx.restore();
     }
 
     function drawCachedReplayOrVarFrame(ctx, dataUrl, badgeText, badgeColor) {
@@ -1800,6 +1819,8 @@ export function createDirectorEngine({
         if (!streamCtx) return;
 
         streamCtx.save();
+        streamCtx.imageSmoothingEnabled = true;
+        streamCtx.imageSmoothingQuality = 'high';
         streamCtx.scale(canvasW / 1920, canvasH / 1080);
         streamCtx.fillStyle = '#0b0f14';
         streamCtx.fillRect(0, 0, 1920, 1080);
@@ -1815,6 +1836,8 @@ export function createDirectorEngine({
         if (previewCanvas) {
             const pCtx = previewCanvas.getContext('2d');
             if (pCtx) {
+                pCtx.imageSmoothingEnabled = true;
+                pCtx.imageSmoothingQuality = 'high';
                 pCtx.drawImage(streamCanvas, 0, 0, canvasW, canvasH);
             }
         }
