@@ -1,5 +1,81 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users/{uid}
+//   - uid: string (required, immutable, matches doc id)
+//   - email: string (required, matches auth token email on self-create)
+//   - name: string (required, 1..120 chars)
+//   - role: string ('pending' on self-create; 'organizer' | 'super_admin' | 'fan' via super_admin)
+//   - tournamentId: string | null (set by super_admin)
+//   - requestedTournament: string (optional, 1..160 chars)
+//   - requestedConfig: map (optional)
+//   - paymentProof: map (optional)
+//   - timestamp: timestamp (optional)
+//
+// Collection: tournaments/{tournamentId}
+//   - name: string (1..160 chars)
+//   - ownerId: string | null
+//   - organizerEmail: string | null
+//   - organizerEmails: list (up to 50 email strings)
+//   - organizerEmailsRemovedAt: timestamp (optional)
+//   - expiresAt: timestamp | null (super_admin only)
+//   - revoked: bool (super_admin only)
+//   - revokedAt: timestamp (super_admin only)
+//   - revokedReason: string (super_admin only)
+//   - plan: map (super_admin only)
+//   - paymentProof: map (super_admin only)
+//   - settings: map
+//
+// Collection: teams/{teamId}
+//   - tournamentId: string (required, immutable by organizers)
+//   - name: string (required, 1..120 chars)
+//   - group: string | null (<= 40 chars)
+//   - roster: list (<= 60 entries)
+//   - jerseyColor / jerseyColorSecondary: string | null (<= 30 chars)
+//   - logo: string | null (<= 900000 chars)
+//
+// Collection: matches/{matchId}
+//   - tournamentId: string (required, immutable by organizers/scorekeepers)
+//   - broadcasterEmail: string | null (immutable by scorekeepers)
+//   - organizerEmail / tournamentOrganizerEmail / ownerId (immutable by scorekeepers)
+//   - scoreA / scoreB: number (0..999)
+//   - status: string (<= 40 chars)
+//   - liveUrl: string | null (<= 500 chars)
+//   - likes / dislikes / views / chatCount: counters (public update restricted)
+//   - ratings: map (<= 100 entries, public update restricted)
+//   Subcollections:
+//     - chat/{messageId}: public read/create (validated), update denied, delete by super_admin/match organizer
+//     - private/{docId}: super_admin/match organizer only
+//     - broadcast_sessions/{sessionKey}/meta/{metaId}: read with valid sessionKey, write by super_admin/match organizer
+//     - broadcast_sessions/{sessionKey}/cams/{camId}: fan camera join/update with valid sessionKey (cannot self-approve/un-kick)
+//     - broadcast_sessions/{sessionKey}/cams/{camId}/viewers/{viewerId}: WebRTC signaling with valid sessionKey
+//
+// Collection: announcements/{announcementId}
+//   - title: string (required, 1..200 chars)
+//   - body: string | null (<= 10000 chars)
+//   - image / video: string | null (<= 950000 chars)
+//   - tournamentId: string | null (immutable by organizers)
+//   - pinned: bool (optional)
+//   - likes / dislikes / commentCount / views: counters (public update restricted)
+//   Subcollection:
+//     - comments/{commentId}: public read/create (validated), update denied, delete by super_admin/tournament organizer
+//
+// Collection: feature_requests/{requestId}
+//   - description: string (required, 1..5000 chars)
+//   - requestedBy: string (optional, <= 128 chars)
+//   - organizerName: string (optional, <= 120 chars)
+//   - tournamentId: string | null (optional, <= 128 chars)
+//   - timestamp: timestamp (required)
+//
+// Collection: settings/{docId}
+//   - pricing: public read, super_admin write
+//   - admin: signed-in read, super_admin write
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -19,49 +95,217 @@ service cloud.firestore {
     }
 
     function role() {
-      return hasUserDoc() ? userData().role : null;
+      return hasUserDoc() && ('role' in userData()) ? userData().role : null;
+    }
+
+    function adminDocPath() {
+      return /databases/$(database)/documents/settings/admin;
+    }
+
+    function hasAdminDoc() {
+      return exists(adminDocPath());
+    }
+
+    function adminDocData() {
+      return get(adminDocPath()).data;
+    }
+
+    function isConfiguredAdmin() {
+      return signedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && hasAdminDoc()
+        && (
+          (('ADMIN_EMAIL' in adminDocData())
+            && adminDocData().ADMIN_EMAIL is string
+            && request.auth.token.email.lower() == adminDocData().ADMIN_EMAIL.lower())
+          || (('adminEmail' in adminDocData())
+            && adminDocData().adminEmail is string
+            && request.auth.token.email.lower() == adminDocData().adminEmail.lower())
+          || (('adminEmails' in adminDocData())
+            && adminDocData().adminEmails is list
+            && adminDocData().adminEmails.hasAny([request.auth.token.email, request.auth.token.email.lower()]))
+        );
     }
 
     function isSuperAdmin() {
-      return role() == 'super_admin';
+      return role() == 'super_admin' || isConfiguredAdmin();
     }
 
-    function isOrganizer() {
-      return role() == 'organizer';
+    function authEmailLower() {
+      return signedIn() && ('email' in request.auth.token) && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : null;
     }
 
-    function isBroadcaster() {
-      return role() == 'broadcaster';
+    function isTournamentActive(tData) {
+      return (!('revoked' in tData) || tData.revoked != true)
+        && (!('expiresAt' in tData) || tData.expiresAt == null || !(tData.expiresAt is timestamp) || tData.expiresAt > request.time);
     }
 
-    function organizerTournamentId() {
-      return hasUserDoc() ? userData().tournamentId : null;
+    function isTournamentOwner(tData) {
+      return signedIn() && (
+        (('ownerId' in tData) && tData.ownerId == request.auth.uid)
+        || (authEmailLower() != null && ('organizerEmail' in tData) && tData.organizerEmail is string && authEmailLower() == tData.organizerEmail.lower())
+      );
     }
 
-    function managesTournament(tournamentId) {
-      return isSuperAdmin() || (isOrganizer() && organizerTournamentId() == tournamentId);
+    function isTournamentCoOrganizer(tData) {
+      return signedIn()
+        && !isTournamentOwner(tData)
+        && authEmailLower() != null
+        && ('organizerEmails' in tData)
+        && tData.organizerEmails is list
+        && tData.organizerEmails.hasAny([request.auth.token.email, authEmailLower()]);
     }
 
-    match /users/{uid} {
-      allow create: if signedIn() && (
-        (request.auth.uid == uid
-        && request.resource.data.keys().hasOnly([
+    function isTournamentDataManager(tData) {
+      return isTournamentActive(tData)
+        && (isTournamentOwner(tData) || isTournamentCoOrganizer(tData));
+    }
+
+    function isTournamentManager(tournamentId) {
+      return tournamentId is string && tournamentId.size() > 0
+        && exists(/databases/$(database)/documents/tournaments/$(tournamentId))
+        && isTournamentDataManager(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data);
+    }
+
+    function isMatchOrganizer(matchId) {
+      return matchId is string && matchId.size() > 0
+        && exists(/databases/$(database)/documents/matches/$(matchId))
+        && ('tournamentId' in get(/databases/$(database)/documents/matches/$(matchId)).data)
+        && isTournamentManager(get(/databases/$(database)/documents/matches/$(matchId)).data.tournamentId);
+    }
+
+    function isMatchTournamentActive(matchData) {
+      return ('tournamentId' in matchData)
+        && matchData.tournamentId is string
+        && matchData.tournamentId.size() > 0
+        && exists(/databases/$(database)/documents/tournaments/$(matchData.tournamentId))
+        && isTournamentActive(get(/databases/$(database)/documents/tournaments/$(matchData.tournamentId)).data);
+    }
+
+    function isMatchScorekeeper(data) {
+      return signedIn() && authEmailLower() != null
+        && ('broadcasterEmail' in data) && data.broadcasterEmail is string
+        && authEmailLower() == data.broadcasterEmail.lower();
+    }
+
+    function validBroadcastSession(matchId, sessionKey) {
+      return matchId is string && matchId.size() > 0
+        && sessionKey is string && sessionKey.size() > 0
+        && exists(/databases/$(database)/documents/matches/$(matchId)/private/broadcast)
+        && get(/databases/$(database)/documents/matches/$(matchId)/private/broadcast).data.cameraKey == sessionKey;
+    }
+
+    // Domain Validators
+    function isValidPendingUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role'])
+        && data.keys().hasOnly([
           'uid',
           'email',
           'name',
           'requestedTournament',
           'requestedConfig',
+          'paymentProof',
           'role',
           'timestamp'
         ])
-        && request.resource.data.uid == uid
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.role in ['pending', 'broadcaster'])
-        || isSuperAdmin()
-        || (isOrganizer() && request.resource.data.role == 'broadcaster')
-      );
+        && data.uid == uid
+        && data.email is string
+        && authEmailLower() != null
+        && data.email.lower() == authEmailLower()
+        && data.email.size() <= 254
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 120
+        && data.role == 'pending'
+        && (!('requestedTournament' in data) || (data.requestedTournament is string && data.requestedTournament.size() > 0 && data.requestedTournament.size() <= 160))
+        && (!('requestedConfig' in data) || data.requestedConfig is map)
+        && (!('paymentProof' in data) || data.paymentProof is map)
+        && (!('timestamp' in data) || data.timestamp is timestamp);
+    }
 
-      allow read: if signedIn() && (request.auth.uid == uid || isSuperAdmin() || isOrganizer());
+    function isValidTournamentMutation(data) {
+      return (!('name' in data) || (data.name is string && data.name.size() > 0 && data.name.size() <= 160))
+        && (!('season' in data) || data.season == null || (data.season is string && data.season.size() <= 60))
+        && (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 2000))
+        && (!('settings' in data) || data.settings is map)
+        && (!('organizerEmails' in data) || (data.organizerEmails is list && data.organizerEmails.size() <= 50))
+        && (!('organizerEmail' in data) || data.organizerEmail == null || (data.organizerEmail is string && data.organizerEmail.size() <= 254))
+        && (!('ownerId' in data) || data.ownerId == null || (data.ownerId is string && data.ownerId.size() <= 128))
+        && (!('locationLat' in data) || data.locationLat == null || data.locationLat is number)
+        && (!('locationLon' in data) || data.locationLon == null || data.locationLon is number)
+        && (!('locationName' in data) || data.locationName == null || (data.locationName is string && data.locationName.size() <= 200));
+    }
+
+    function isValidTeam(data) {
+      return ('tournamentId' in data) && data.tournamentId is string && data.tournamentId.size() > 0 && data.tournamentId.size() <= 128
+        && ('name' in data) && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && (!('group' in data) || data.group == null || (data.group is string && data.group.size() <= 40))
+        && (!('roster' in data) || (data.roster is list && data.roster.size() <= 60))
+        && (!('jerseyColor' in data) || data.jerseyColor == null || (data.jerseyColor is string && data.jerseyColor.size() <= 30))
+        && (!('jerseyColorSecondary' in data) || data.jerseyColorSecondary == null || (data.jerseyColorSecondary is string && data.jerseyColorSecondary.size() <= 30))
+        && (!('logo' in data) || data.logo == null || (data.logo is string && data.logo.size() <= 900000));
+    }
+
+    function isValidMatchWrite(data) {
+      return ('tournamentId' in data) && data.tournamentId is string && data.tournamentId.size() > 0 && data.tournamentId.size() <= 128
+        && (!('scoreA' in data) || (data.scoreA is number && data.scoreA >= 0 && data.scoreA <= 999))
+        && (!('scoreB' in data) || (data.scoreB is number && data.scoreB >= 0 && data.scoreB <= 999))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 40))
+        && (!('liveUrl' in data) || data.liveUrl == null || (data.liveUrl is string && data.liveUrl.size() <= 500))
+        && (!('broadcasterEmail' in data) || data.broadcasterEmail == null || (data.broadcasterEmail is string && data.broadcasterEmail.size() <= 254))
+        && (!('commentary' in data) || (data.commentary is list && data.commentary.size() <= 500))
+        && (!('squadA' in data) || (data.squadA is list && data.squadA.size() <= 60))
+        && (!('squadB' in data) || (data.squadB is list && data.squadB.size() <= 60));
+    }
+
+    function isValidCounterIncrement(key) {
+      return request.resource.data[key] is number
+        && request.resource.data[key] >= 0
+        && (
+          (! (key in resource.data) || resource.data[key] == null)
+            ? request.resource.data[key] == 1
+            : (resource.data[key] is number && request.resource.data[key] == resource.data[key] + 1)
+        );
+    }
+
+    function isValidMatchPublicUpdate() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return affected.hasOnly(['likes', 'dislikes', 'chatCount', 'ratings', 'views'])
+        && (!('likes' in affected) || isValidCounterIncrement('likes'))
+        && (!('dislikes' in affected) || isValidCounterIncrement('dislikes'))
+        && (!('views' in affected) || isValidCounterIncrement('views'))
+        && (!('chatCount' in affected) || (request.resource.data.chatCount is int && request.resource.data.chatCount >= 0))
+        && (!('ratings' in affected) || (request.resource.data.ratings is map && request.resource.data.ratings.size() <= 100));
+    }
+
+    function isValidAnnouncementWrite(data) {
+      return ('title' in data) && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && (!('body' in data) || data.body == null || (data.body is string && data.body.size() <= 10000))
+        && (!('image' in data) || data.image == null || (data.image is string && data.image.size() <= 950000))
+        && (!('video' in data) || data.video == null || (data.video is string && data.video.size() <= 950000))
+        && (!('tournamentId' in data) || data.tournamentId == null || (data.tournamentId is string && data.tournamentId.size() <= 128))
+        && (!('pinned' in data) || data.pinned is bool);
+    }
+
+    function isValidAnnouncementPublicUpdate() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return affected.hasOnly(['likes', 'dislikes', 'commentCount', 'views'])
+        && (!('likes' in affected) || isValidCounterIncrement('likes'))
+        && (!('dislikes' in affected) || isValidCounterIncrement('dislikes'))
+        && (!('commentCount' in affected) || isValidCounterIncrement('commentCount'))
+        && (!('views' in affected) || isValidCounterIncrement('views'));
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isSuperAdmin());
+
+      allow create: if isSuperAdmin()
+        || (signedIn()
+          && request.auth.uid == uid
+          && isValidPendingUser(request.resource.data, uid));
 
       allow update: if isSuperAdmin();
 
@@ -73,61 +317,186 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isSuperAdmin();
       allow update: if isSuperAdmin()
-                    || (isOrganizer() && organizerTournamentId() == tournamentId);
-      allow delete: if managesTournament(tournamentId) || isSuperAdmin();
+        || (isTournamentOwner(resource.data)
+          && isTournamentActive(resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'expiresAt',
+            'paymentProof',
+            'revoked',
+            'revokedAt',
+            'revokedReason',
+            'plan'
+          ])
+          && isValidTournamentMutation(request.resource.data))
+        || (isTournamentCoOrganizer(resource.data)
+          && isTournamentActive(resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'ownerId',
+            'organizerEmail',
+            'organizerEmails',
+            'organizerEmailsRemovedAt',
+            'expiresAt',
+            'paymentProof',
+            'revoked',
+            'revokedAt',
+            'revokedReason',
+            'plan'
+          ])
+          && isValidTournamentMutation(request.resource.data))
+        || (isTournamentCoOrganizer(resource.data)
+          && isTournamentActive(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['organizerEmails', 'organizerEmailsRemovedAt'])
+          && request.resource.data.organizerEmails is list
+          && resource.data.organizerEmails is list
+          && request.resource.data.organizerEmails.size() == resource.data.organizerEmails.size() - 1
+          && !request.resource.data.organizerEmails.hasAny([request.auth.token.email, authEmailLower()])
+          && resource.data.organizerEmails.hasAll(request.resource.data.organizerEmails)
+          && (!('organizerEmailsRemovedAt' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.organizerEmailsRemovedAt is timestamp));
+      allow delete: if isSuperAdmin()
+        || (isTournamentOwner(resource.data) && isTournamentActive(resource.data));
     }
 
     match /teams/{teamId} {
       allow read: if true;
-      allow create: if managesTournament(request.resource.data.tournamentId) || isSuperAdmin();
-      allow update: if (isOrganizer() && organizerTournamentId() == resource.data.tournamentId && organizerTournamentId() == request.resource.data.tournamentId)
-                    || isSuperAdmin();
-      allow delete: if managesTournament(resource.data.tournamentId) || isSuperAdmin();
+      allow create: if isSuperAdmin()
+        || (('tournamentId' in request.resource.data)
+          && isTournamentManager(request.resource.data.tournamentId)
+          && isValidTeam(request.resource.data));
+      allow update: if isSuperAdmin()
+        || (('tournamentId' in resource.data)
+          && ('tournamentId' in request.resource.data)
+          && isTournamentManager(resource.data.tournamentId)
+          && request.resource.data.tournamentId == resource.data.tournamentId
+          && isValidTeam(request.resource.data));
+      allow delete: if isSuperAdmin()
+        || (('tournamentId' in resource.data) && isTournamentManager(resource.data.tournamentId));
     }
 
     match /matches/{matchId} {
       allow read: if true;
-      allow create: if managesTournament(request.resource.data.tournamentId) || isSuperAdmin();
-      allow update: if (request.resource.data.tournamentId == resource.data.tournamentId && (
-                      (isOrganizer() && organizerTournamentId() == resource.data.tournamentId)
-                      || (signedIn() && 'broadcasterEmail' in resource.data && request.auth.token.email == resource.data.broadcasterEmail)
-                      || isSuperAdmin()
-                    ))
-                    || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'dislikes', 'chatCount', 'ratings', 'views']);
-      allow delete: if managesTournament(resource.data.tournamentId) || isSuperAdmin();
+      allow create: if isSuperAdmin()
+        || (('tournamentId' in request.resource.data)
+          && isTournamentManager(request.resource.data.tournamentId)
+          && isValidMatchWrite(request.resource.data));
+      allow delete: if isSuperAdmin()
+        || (('tournamentId' in resource.data) && isTournamentManager(resource.data.tournamentId));
+      allow update: if isSuperAdmin()
+        || (('tournamentId' in resource.data)
+          && ('tournamentId' in request.resource.data)
+          && isTournamentManager(resource.data.tournamentId)
+          && request.resource.data.tournamentId == resource.data.tournamentId
+          && isValidMatchWrite(request.resource.data))
+        || (isMatchScorekeeper(resource.data)
+          && isMatchTournamentActive(resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'tournamentId',
+            'broadcasterEmail',
+            'organizerEmail',
+            'tournamentOrganizerEmail',
+            'ownerId'
+          ])
+          && isValidMatchWrite(request.resource.data))
+        || isValidMatchPublicUpdate();
 
       match /chat/{messageId} {
         allow read: if true;
         allow create: if request.resource.data.keys().hasAll(['name', 'text', 'timestamp'])
           && request.resource.data.keys().hasOnly(['name', 'text', 'timestamp', 'isOrganizer'])
           && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
           && request.resource.data.text is string
-          && (!('isOrganizer' in request.resource.data) || request.resource.data.isOrganizer == false || isSuperAdmin() || isOrganizer());
-        allow update, delete: if false;
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.timestamp is timestamp
+          && (!('isOrganizer' in request.resource.data)
+            || (request.resource.data.isOrganizer is bool
+              && (request.resource.data.isOrganizer == false
+                || isSuperAdmin()
+                || isMatchOrganizer(matchId))));
+        allow update: if false;
+        allow delete: if isSuperAdmin() || isMatchOrganizer(matchId);
+      }
+
+      match /private/{docId} {
+        allow read, write: if isSuperAdmin() || isMatchOrganizer(matchId);
+      }
+
+      match /broadcast_sessions/{sessionKey} {
+        match /meta/{metaId} {
+          allow read: if isSuperAdmin() || isMatchOrganizer(matchId) || validBroadcastSession(matchId, sessionKey);
+          allow write: if isSuperAdmin() || isMatchOrganizer(matchId);
+        }
+
+        match /cams/{camId} {
+          allow read: if isSuperAdmin() || isMatchOrganizer(matchId) || validBroadcastSession(matchId, sessionKey);
+          allow create: if isSuperAdmin()
+            || isMatchOrganizer(matchId)
+            || (validBroadcastSession(matchId, sessionKey)
+              && request.resource.data.approvalStatus == 'pending'
+              && request.resource.data.onAir == false
+              && (!('kicked' in request.resource.data) || request.resource.data.kicked == false)
+              && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 64))
+              && (!('camId' in request.resource.data) || (request.resource.data.camId is string && request.resource.data.camId.size() <= 64)));
+          allow update: if isSuperAdmin()
+            || isMatchOrganizer(matchId)
+            || (validBroadcastSession(matchId, sessionKey)
+              && resource.data.kicked != true
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approvalStatus', 'onAir', 'kicked'])
+              && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 64))
+              && (!('camId' in request.resource.data) || (request.resource.data.camId is string && request.resource.data.camId.size() <= 64)));
+          allow delete: if isSuperAdmin() || isMatchOrganizer(matchId);
+
+          match /viewers/{viewerId} {
+            allow read, write: if isSuperAdmin() || isMatchOrganizer(matchId) || validBroadcastSession(matchId, sessionKey);
+          }
+        }
       }
     }
 
     match /announcements/{announcementId} {
       allow read: if true;
 
-      allow create, delete: if isSuperAdmin() || isOrganizer();
+      allow create: if isSuperAdmin()
+        || (('tournamentId' in request.resource.data)
+          && isTournamentManager(request.resource.data.tournamentId)
+          && isValidAnnouncementWrite(request.resource.data));
+
+      allow delete: if isSuperAdmin()
+        || (('tournamentId' in resource.data) && isTournamentManager(resource.data.tournamentId));
 
       allow update: if isSuperAdmin()
-        || isOrganizer()
-        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'dislikes', 'commentCount', 'views']);
+        || (('tournamentId' in resource.data)
+          && ('tournamentId' in request.resource.data)
+          && isTournamentManager(resource.data.tournamentId)
+          && request.resource.data.tournamentId == resource.data.tournamentId
+          && isValidAnnouncementWrite(request.resource.data))
+        || isValidAnnouncementPublicUpdate();
 
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if request.resource.data.keys().hasOnly(['name', 'text', 'timestamp'])
+        allow create: if request.resource.data.keys().hasAll(['name', 'text', 'timestamp'])
+          && request.resource.data.keys().hasOnly(['name', 'text', 'timestamp'])
           && request.resource.data.name is string
-          && request.resource.data.text is string;
-        allow update, delete: if false;
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.timestamp is timestamp;
+        allow update: if false;
+        allow delete: if isSuperAdmin()
+          || (exists(/databases/$(database)/documents/announcements/$(announcementId))
+            && ('tournamentId' in get(/databases/$(database)/documents/announcements/$(announcementId)).data)
+            && isTournamentManager(get(/databases/$(database)/documents/announcements/$(announcementId)).data.tournamentId));
       }
     }
 
     match /feature_requests/{requestId} {
       allow read: if isSuperAdmin();
-      allow create: if request.resource.data.keys().hasOnly([
+      allow create: if request.resource.data.keys().hasAll(['description', 'timestamp'])
+        && request.resource.data.keys().hasOnly([
           'description',
           'requestedBy',
           'organizerName',
@@ -137,11 +506,17 @@ service cloud.firestore {
         && request.resource.data.description is string
         && request.resource.data.description.size() > 0
         && request.resource.data.description.size() <= 5000
-        && (!('requestedBy' in request.resource.data) || request.resource.data.requestedBy is string)
-        && (!('organizerName' in request.resource.data) || request.resource.data.organizerName is string)
-        && (!('tournamentId' in request.resource.data) || request.resource.data.tournamentId == null || request.resource.data.tournamentId is string);
+        && request.resource.data.timestamp is timestamp
+        && (!('requestedBy' in request.resource.data) || (request.resource.data.requestedBy is string && request.resource.data.requestedBy.size() <= 128))
+        && (!('organizerName' in request.resource.data) || (request.resource.data.organizerName is string && request.resource.data.organizerName.size() <= 120))
+        && (!('tournamentId' in request.resource.data) || request.resource.data.tournamentId == null || (request.resource.data.tournamentId is string && request.resource.data.tournamentId.size() <= 128));
       allow update: if false;
       allow delete: if isSuperAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if docId == 'pricing' || (docId == 'admin' && signedIn()) || isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
     }
   }
 }

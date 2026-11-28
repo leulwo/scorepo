@@ -1,0 +1,8 @@
+node_modules/
+.agents/
+.codex/
+redesign pngs/
+auth_backup.json
+seed_firestore.js
+.DS_Store
+*.log

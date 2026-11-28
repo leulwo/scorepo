@@ -8,7 +8,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const targetPath = event.notification?.data?.path || '/';
+    const targetPath = event.notification?.data?.path || './';
     event.waitUntil((async () => {
         const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         for (const client of clientList) {

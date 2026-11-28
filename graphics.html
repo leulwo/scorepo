@@ -79,29 +79,85 @@
         })();
     </script>
     <link rel="icon" type="image/png" href="icon.png">
+    <script src="ui_dialogs.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ScorePo Graphic Export</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        :root {
-            --primary: #4169e1;
-            --background: #121212;
-            --surface: #1e1e1e;
-            --text-primary: #fff;
-            --text-secondary: #aaa;
-            --border: #333;
+        :root, [data-theme="dark"] {
+            --primary: #5ee238;
+            --background: #0b0f14;
+            --surface: #131922;
+            --surface-2: #1b2430;
+            --text-primary: #f5f7f4;
+            --text-secondary: #9aa7a1;
+            --border: #263242;
         }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--background); color: var(--text-primary); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        [data-theme="light"] {
+            --primary: #16a34a;
+            --background: #f1f5f9;
+            --surface: #ffffff;
+            --surface-2: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border: #cbd5e1;
+        }
+        [data-theme="amoled"] {
+            --primary: #5ee238;
+            --background: #000000;
+            --surface: #0d0d0d;
+            --surface-2: #171717;
+            --text-primary: #ffffff;
+            --text-secondary: #9ca3af;
+            --border: #262626;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', 'Segoe UI', sans-serif; background: var(--background); color: var(--text-primary); margin: 0; display: flex; min-height: 100vh; overflow-x: clip; }
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
-        #sidebar { width: 320px; background: var(--surface); padding: 20px; border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
-        #preview-area { flex: 1; display: flex; justify-content: center; align-items: center; background: #000; overflow: auto; padding: 40px; }
-        select, button, input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); color: var(--text-primary); }
-        button { background: var(--primary); color: white; cursor: pointer; border: none; font-weight: bold; }
-        button:hover { opacity: 0.9; }
-        .theme-btn { padding: 8px; background: transparent; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; text-align: left; }
-        .theme-btn.active { border-color: var(--primary); background: rgba(65,105,225,0.2); }
-        .match-checkbox { border: 1px solid var(--border); padding: 5px; border-radius: 4px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        #sidebar { width: 320px; flex-shrink: 0; background: var(--surface); padding: 20px; border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+        #preview-area { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; background: var(--background); overflow: auto; padding: 24px; }
+        .theme-wrapper { transform-origin: center center; }
+        select, button, input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
+        button { background: var(--primary); color: #061007; cursor: pointer; border: none; font-weight: 800; }
+        [data-theme="light"] button { color: #ffffff; }
+        button:hover { opacity: 0.92; }
+        label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); margin-bottom: -6px; }
+        .theme-btn { padding: 9px 12px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; text-align: left; font-weight: 600; }
+        .theme-btn.active { border-color: var(--primary); background: var(--primary); color: #061007; }
+        [data-theme="light"] .theme-btn.active { color: #ffffff; }
+        .type-btn, .sel-btn { color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); }
+        .type-btn.active, .sel-btn.active { background: var(--primary); color: #061007; border-color: var(--primary); }
+        [data-theme="light"] .type-btn.active, [data-theme="light"] .sel-btn.active { color: #ffffff; }
+        .match-checkbox { border: 1px solid var(--border); background: var(--surface); padding: 7px 9px; border-radius: 6px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+        .match-checkbox input { width: auto; flex-shrink: 0; }
+        #auth-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--background);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .auth-gate-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px 24px;
+            text-align: center;
+        }
+        .auth-gate-card h2 { margin: 0 0 10px; font-size: 20px; }
+        .auth-gate-card p { margin: 0 0 20px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
+        @media (max-width: 820px) {
+            body { flex-direction: column; height: auto; overflow-y: auto; }
+            #sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+            #preview-area { min-height: 360px; padding: 16px; }
+            .theme-wrapper { zoom: 0.34; }
+        }
         
         /* Theme: Blue Full Time (Single Result) */
         .t-blue-ft { width: 1080px; height: 1080px; background: #0ea5e9; display: flex; position: relative; overflow: hidden; font-family: 'Impact', sans-serif; }
@@ -189,22 +245,33 @@
 </head>
 <body>
 
+    <div id="auth-gate">
+        <div class="auth-gate-card">
+            <h2 id="auth-gate-title">Checking Organizer Access...</h2>
+            <p id="auth-gate-msg">Verifying your signed-in ScorePo organizer account before loading tournament graphics.</p>
+            <button type="button" id="auth-gate-back-btn" onclick="window.location.href='index.html'">Back to ScorePo</button>
+        </div>
+    </div>
+
     <div id="sidebar">
-        <h2 style="margin:0;">Settings</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <h2 style="margin:0; font-size:18px;">Graphic Studio</h2>
+            <button onclick="window.location.href='index.html'" style="width:auto; background:var(--surface-2); color:var(--text-primary); border:1px solid var(--border); padding:7px 12px; font-size:12px;">Back to App</button>
+        </div>
         
         <label>Tournament</label>
         <select id="tourney-select" onchange="loadMatches()"><option value="">Loading...</option></select>
 
         <label>Graphic Type</label>
         <div style="display:flex; gap:8px;">
-            <button class="type-btn active" id="btn-type-result" onclick="setType('result')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:rgba(65,105,225,0.2); border-color:var(--primary);">Result</button>
-            <button class="type-btn" id="btn-type-fixture" onclick="setType('fixture')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:transparent;">Fixture</button>
+            <button class="type-btn active" id="btn-type-result" onclick="setType('result')" style="padding:8px; flex:1; font-size:12px;">Result</button>
+            <button class="type-btn" id="btn-type-fixture" onclick="setType('fixture')" style="padding:8px; flex:1; font-size:12px;">Fixture</button>
         </div>
 
         <label>Match Selection</label>
         <div style="display:flex; gap:8px;">
-            <button class="sel-btn active" id="btn-sel-single" onclick="setSelectionMode('single')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:rgba(65,105,225,0.2); border-color:var(--primary);">Single</button>
-            <button class="sel-btn" id="btn-sel-multiple" onclick="setSelectionMode('multiple')" style="padding:8px; flex:1; font-size:12px; border:1px solid var(--border); background:transparent;">Multiple</button>
+            <button class="sel-btn active" id="btn-sel-single" onclick="setSelectionMode('single')" style="padding:8px; flex:1; font-size:12px;">Single</button>
+            <button class="sel-btn" id="btn-sel-multiple" onclick="setSelectionMode('multiple')" style="padding:8px; flex:1; font-size:12px;">Multiple</button>
         </div>
 
         <label>Template</label>
@@ -212,10 +279,10 @@
             <!-- Populated dynamically -->
         </div>
 
-        <label>Sub/Info Text</label>
-        <input type="text" id="sub-info" placeholder="e.g. LAP. WARINGINSARI BARAT" oninput="renderGraphic()">
+        <label>Venue / Subtitle</label>
+        <input type="text" id="sub-info" placeholder="e.g. Main Campus Pitch" oninput="renderGraphic()">
 
-        <label>Header Text (Title)</label>
+        <label>Header Title</label>
         <input type="text" id="header-text" placeholder="e.g. MATCH DAY / FULLTIME" oninput="renderGraphic()">
 
         <label>Select Match(es)</label>
@@ -223,8 +290,7 @@
             <div style="color:var(--text-secondary); font-size:12px;">Select a tournament first</div>
         </div>
 
-        <button onclick="downloadGraphic()" style="background:#10b981; padding:15px; font-size:16px;">Download Graphic</button>
-        <button onclick="window.location.href='index.html'" style="background:#555;">Back to App</button>
+        <button onclick="downloadGraphic()" style="padding:13px; font-size:15px;">Download PNG</button>
     </div>
 
     <div id="preview-area">
@@ -235,12 +301,33 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
-        import { initializeFirestore, getFirestore, collection, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+        import { initializeFirestore, getFirestore, collection, getDocs, query, orderBy, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
 
-        const app = initializeApp({ apiKey: "AIzaSyAwQduFWIpvvC8kvfcG4b3MX_LkZegAUvk", authDomain: "assist-24272.firebaseapp.com", projectId: "assist-24272" });
+        const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
+        const auth = getAuth(app);
         const db = initializeFirestore(app, { experimentalForceLongPolling: true });
 
+        const applySavedUiTheme = () => {
+            let t = localStorage.getItem('scoreapp-theme') || 'dark';
+            if (t === 'system') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            if (!['dark', 'light', 'amoled'].includes(t)) t = 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+        };
+        applySavedUiTheme();
+
+        const cleanMatchTime = (raw = '') => {
+            const str = String(raw || '').trim();
+            if (!str || str === '---' || str === 'TBD') return str === 'TBD' ? 'TBD' : '';
+            const m = str.match(/\b(\d{1,2}:\d{2}(?:\s?[AP]M)?)\b/i);
+            return m ? m[1] : str;
+        };
+
         let allMatches = [];
+        let tournamentMetaMap = {};
+        let allowedTourneyIds = new Set();
+        let studioIsSuperAdmin = false;
+        let studioAuthorized = false;
         let currentType = 'result'; // 'result' or 'fixture'
         let currentSelectionMode = 'single'; // 'single' or 'multiple'
         let currentTheme = 't-blue-ft'; // default
@@ -269,15 +356,101 @@
             }
         };
 
-        async function init() {
+        const showAuthGate = (title, message) => {
+            studioAuthorized = false;
+            allMatches = [];
+            allowedTourneyIds = new Set();
+            tournamentMetaMap = {};
+            const tourneySel = document.getElementById('tourney-select');
+            const matchesList = document.getElementById('matches-list');
+            const themeMount = document.getElementById('theme-mount');
+            if (tourneySel) tourneySel.innerHTML = '';
+            if (matchesList) matchesList.innerHTML = '';
+            if (themeMount) themeMount.innerHTML = '';
+            const gate = document.getElementById('auth-gate');
+            const titleEl = document.getElementById('auth-gate-title');
+            const msgEl = document.getElementById('auth-gate-msg');
+            if (titleEl) titleEl.innerText = title;
+            if (msgEl) msgEl.innerText = message;
+            if (gate) gate.style.display = 'flex';
+        };
+
+        const isTournamentActiveForStudio = (td) => {
+            if (!td || td.revoked === true) return false;
+            if (td.expiresAt) {
+                const exp = td.expiresAt.toDate ? td.expiresAt.toDate() : new Date(td.expiresAt);
+                if (exp < new Date()) return false;
+            }
+            return true;
+        };
+
+        const isUserOrganizerOf = (td, user) => {
+            if (!td || !user || !isTournamentActiveForStudio(td)) return false;
+            const uid = user.uid;
+            const normEmail = (user.email || '').trim().toLowerCase();
+            if (td.ownerId && td.ownerId === uid) return true;
+            if (normEmail && typeof td.organizerEmail === 'string' && td.organizerEmail.trim().toLowerCase() === normEmail) return true;
+            if (normEmail && Array.isArray(td.organizerEmails) && td.organizerEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === normEmail)) return true;
+            return false;
+        };
+
+        const checkUserIsSuperAdmin = async (user) => {
+            if (!user) return false;
+            const normEmail = (user.email || '').trim().toLowerCase();
+            try {
+                const adminSnap = await getDoc(doc(db, "settings", "admin"));
+                if (adminSnap.exists()) {
+                    const ad = adminSnap.data();
+                    const cfg = (ad.ADMIN_EMAIL || ad.adminEmail || '').trim().toLowerCase();
+                    if (cfg && cfg === normEmail) return true;
+                    if (Array.isArray(ad.adminEmails) && ad.adminEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === normEmail)) return true;
+                }
+            } catch (_) {}
+            try {
+                const uSnap = await getDoc(doc(db, "users", user.uid));
+                if (uSnap.exists() && uSnap.data()?.role === 'super_admin') return true;
+            } catch (_) {}
+            return false;
+        };
+
+        async function initStudioForUser(user) {
+            if (!user) {
+                showAuthGate('Organizer Access Required', 'Sign in to ScorePo as a tournament organizer or super admin to create graphics for your tournament.');
+                return;
+            }
+
+            studioIsSuperAdmin = await checkUserIsSuperAdmin(user);
+            const tSnap = await getDocs(query(collection(db, "tournaments"), orderBy("createdAt", "desc")));
+
+            tournamentMetaMap = {};
+            allowedTourneyIds = new Set();
+            const allowedList = [];
+            tSnap.forEach(d => {
+                const td = d.data();
+                if (studioIsSuperAdmin || isUserOrganizerOf(td, user)) {
+                    tournamentMetaMap[d.id] = td;
+                    allowedTourneyIds.add(d.id);
+                    allowedList.push({ id: d.id, data: td });
+                }
+            });
+
+            if (!studioIsSuperAdmin && allowedList.length === 0) {
+                showAuthGate('Organizer Access Required', 'Your account does not manage any active tournament. Only tournament organizers (for their own active tournament) and the super admin can access Graphic Studio.');
+                return;
+            }
+
+            studioAuthorized = true;
+            const gate = document.getElementById('auth-gate');
+            if (gate) gate.style.display = 'none';
+
             const urlParams = new URLSearchParams(window.location.search);
-            const initialTourney = urlParams.get('tournamentId');
+            const rawTourney = urlParams.get('tournamentId');
+            const initialTourney = (rawTourney && allowedTourneyIds.has(rawTourney)) ? rawTourney : (allowedList[0]?.id || '');
             const initialMatch = urlParams.get('matchId');
 
-            const tSnap = await getDocs(query(collection(db, "tournaments"), orderBy("createdAt", "desc")));
-            let tHtml = '<option value="">All Tournaments</option>';
-            tSnap.forEach(doc => {
-                tHtml += `<option value="${doc.id}" ${initialTourney===doc.id?'selected':''}>${doc.data().name}</option>`;
+            let tHtml = studioIsSuperAdmin ? '<option value="">All Tournaments</option>' : '';
+            allowedList.forEach(({ id, data }) => {
+                tHtml += `<option value="${id}" ${initialTourney === id ? 'selected' : ''}>${data.name}</option>`;
             });
             document.getElementById('tourney-select').innerHTML = tHtml;
 
@@ -285,77 +458,97 @@
             await loadMatches(initialMatch);
         }
 
+        onAuthStateChanged(auth, (user) => {
+            initStudioForUser(user).catch(err => {
+                console.error('Graphic Studio auth error:', err);
+                showAuthGate('Unable to Verify Access', 'Could not verify your organizer session. Please return to ScorePo and sign in again.');
+            });
+        });
+
         window.setType = (type) => {
             currentType = type;
-            document.querySelectorAll('.type-btn').forEach(b => {
-                b.classList.remove('active');
-                b.style.background = 'transparent';
-                b.style.borderColor = 'var(--border)';
-            });
+            document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
             const btn = document.getElementById(`btn-type-${type}`);
-            btn.classList.add('active');
-            btn.style.background = 'rgba(65,105,225,0.2)';
-            btn.style.borderColor = 'var(--primary)';
+            if (btn) btn.classList.add('active');
             updateThemeButtons();
             renderGraphic();
         };
 
         window.setSelectionMode = (mode) => {
             currentSelectionMode = mode;
-            document.querySelectorAll('.sel-btn').forEach(b => {
-                b.classList.remove('active');
-                b.style.background = 'transparent';
-                b.style.borderColor = 'var(--border)';
-            });
+            document.querySelectorAll('.sel-btn').forEach(b => b.classList.remove('active'));
             const btn = document.getElementById(`btn-sel-${mode}`);
-            btn.classList.add('active');
-            btn.style.background = 'rgba(65,105,225,0.2)';
-            btn.style.borderColor = 'var(--primary)';
+            if (btn) btn.classList.add('active');
             updateThemeButtons();
-            loadMatches(); // reload to enforce checkbox rules maybe
+            loadMatches();
         };
 
         function updateThemeButtons() {
             const themes = THEMES[currentType][currentSelectionMode] || [];
-            if (themes.length > 0) currentTheme = themes[0].id;
+            if (themes.length > 0 && !themes.some(t => t.id === currentTheme)) currentTheme = themes[0].id;
             
             let html = '';
             themes.forEach(t => {
                 const isActive = t.id === currentTheme ? 'active' : '';
-                html += `<button class="theme-btn ${isActive}" onclick="setTheme('${t.id}')">${t.name}</button>`;
+                html += `<button class="theme-btn ${isActive}" onclick="setGraphicTheme('${t.id}', this)">${t.name}</button>`;
             });
             document.getElementById('theme-buttons').innerHTML = html;
         }
 
-        window.setTheme = (tId) => {
+        window.setGraphicTheme = (tId, el) => {
             currentTheme = tId;
             document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
-            event.target.classList.add('active');
+            if (el) el.classList.add('active');
             renderGraphic();
         };
 
         window.loadMatches = async (autoSelectId = null) => {
-            const tId = document.getElementById('tourney-select').value;
-            let qStr = collection(db, "matches");
-            if(tId) qStr = query(collection(db, "matches"), where("tournamentId", "==", tId));
-            
+            if (!studioAuthorized) return;
+            const sel = document.getElementById('tourney-select');
+            let tId = sel ? sel.value : '';
+
+            if (!studioIsSuperAdmin) {
+                if (!tId || !allowedTourneyIds.has(tId)) {
+                    const fallbackId = [...allowedTourneyIds][0] || '';
+                    if (sel && fallbackId) sel.value = fallbackId;
+                    tId = fallbackId;
+                }
+                if (!tId || !allowedTourneyIds.has(tId)) {
+                    allMatches = [];
+                    document.getElementById('matches-list').innerHTML = '<div style="color:var(--text-secondary); font-size:12px;">No accessible tournament found.</div>';
+                    renderGraphic();
+                    return;
+                }
+            }
+
+            const qStr = tId
+                ? query(collection(db, "matches"), where("tournamentId", "==", tId))
+                : collection(db, "matches");
+
             const snap = await getDocs(qStr);
             allMatches = [];
-            snap.forEach(d => { let m = d.data(); m.id = d.id; allMatches.push(m); });
+            snap.forEach(d => {
+                const m = d.data();
+                m.id = d.id;
+                if (studioIsSuperAdmin || allowedTourneyIds.has(m.tournamentId)) {
+                    allMatches.push(m);
+                }
+            });
             allMatches.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
 
             let mHtml = '';
+            const safeAutoSelectId = (autoSelectId && allMatches.some(m => m.id === autoSelectId)) ? autoSelectId : null;
             allMatches.forEach(m => {
-                const checked = (autoSelectId === m.id) ? 'checked' : '';
+                const checked = (safeAutoSelectId === m.id) ? 'checked' : '';
                 const displayType = currentSelectionMode === 'single' ? 'radio' : 'checkbox';
                 mHtml += `<label class="match-checkbox">
                     <input type="${displayType}" name="match_sel" value="${m.id}" onchange="renderGraphic()" ${checked}>
                     ${m.teamA.name} ${m.scoreA !== undefined ? m.scoreA : '-'} v ${m.scoreB !== undefined ? m.scoreB : '-'} ${m.teamB.name}
                 </label>`;
             });
-            document.getElementById('matches-list').innerHTML = mHtml;
+            document.getElementById('matches-list').innerHTML = mHtml || '<div style="color:var(--text-secondary); font-size:12px;">No matches found in this tournament.</div>';
 
-            if (!autoSelectId && allMatches.length > 0) {
+            if (!safeAutoSelectId && allMatches.length > 0) {
                 const cb = document.querySelector('.match-checkbox input');
                 if (cb) cb.checked = true;
             }
@@ -363,21 +556,28 @@
         };
 
         const getGoalScorersStr = (m, side) => {
-            if (!m.timeline) return '';
-            const goals = m.timeline.filter(e => e.type === 'goal' && e.team === side);
-            return goals.map(g => `${g.playerName} ${g.minute}'`).join('<br>');
+            if (Array.isArray(m.timeline) && m.timeline.length > 0) {
+                const goals = m.timeline.filter(e => e.type === 'goal' && e.team === side);
+                if (goals.length > 0) return goals.map(g => `${g.playerName} ${g.minute}'`).join('<br>');
+            }
+            const scorers = m.stats?.[side]?.scorers || [];
+            return scorers.map(g => `${g.name || g.playerName} ${g.minute}'`).join('<br>');
         };
 
         window.renderGraphic = () => {
+            if (!studioAuthorized) return;
             const selectedIds = Array.from(document.querySelectorAll('.match-checkbox input:checked')).map(cb => cb.value);
-            const mData = allMatches.filter(m => selectedIds.includes(m.id));
+            const mData = allMatches.filter(m => selectedIds.includes(m.id) && (studioIsSuperAdmin || allowedTourneyIds.has(m.tournamentId)));
             if(mData.length === 0) {
-                document.getElementById('theme-mount').innerHTML = '<div style="color:#fff;">Please select at least one match</div>';
+                document.getElementById('theme-mount').innerHTML = '<div style="color:var(--text-secondary);">Please select at least one match</div>';
                 return;
             }
 
+            const firstMatch = mData[0];
+            const tMeta = firstMatch?.tournamentId ? tournamentMetaMap[firstMatch.tournamentId] : null;
+            const defaultSub = firstMatch?.matchLabel || tMeta?.locationName || tMeta?.settings?.location || firstMatch?.tournamentName || 'SCOREPO TOURNAMENT';
             const headerText = document.getElementById('header-text').value.trim() || (currentType === 'result' ? 'FULLTIME' : 'MATCH DAY');
-            const subInfoText = document.getElementById('sub-info').value.trim() || 'LAPANG WARINGINSARI BARAT';
+            const subInfoText = document.getElementById('sub-info').value.trim() || defaultSub;
             const mount = document.getElementById('theme-mount');
             let html = '';
 
@@ -395,8 +595,8 @@
                             <div class="t-blue-ft-header">${headerText}</div>
                             <div class="t-blue-ft-score">${scA} - ${scB}</div>
                             <div class="t-blue-ft-logos">
-                                <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-blue-ft-logo">
-                                <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-blue-ft-logo">
+                                <img src="${m.teamA.logo || 'logo.png'}" class="t-blue-ft-logo">
+                                <img src="${m.teamB.logo || 'logo.png'}" class="t-blue-ft-logo">
                             </div>
                             <div class="t-blue-ft-goals">
                                 <div>${m.teamA.name}<br><span style="font-size:16px; font-weight:normal;">${getGoalScorersStr(m, 'A')}</span></div>
@@ -414,8 +614,8 @@
                     </div>
                     <div class="t-red-md-center">
                         <div class="t-red-md-logos">
-                            <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-red-md-logo">
-                            <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-red-md-logo">
+                            <img src="${m.teamA.logo || 'logo.png'}" class="t-red-md-logo">
+                            <img src="${m.teamB.logo || 'logo.png'}" class="t-red-md-logo">
                         </div>
                         <div class="t-red-md-info">
                             <div class="t-red-md-teams">${m.teamA.name}<br>VERSUS<br>${m.teamB.name}</div>
@@ -442,8 +642,8 @@
                             <div>${getGoalScorersStr(m, 'B')}</div>
                         </div>
                         <div class="t-white-ft-bottom-logos">
-                            <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-white-ft-logo">
-                            <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-white-ft-logo">
+                            <img src="${m.teamA.logo || 'logo.png'}" class="t-white-ft-logo">
+                            <img src="${m.teamB.logo || 'logo.png'}" class="t-white-ft-logo">
                         </div>
                     </div>
                 </div>`;
@@ -453,14 +653,14 @@
                     <div class="t-dark-md-text">${headerText}</div>
                     <div class="t-dark-md-center">
                         <div class="t-dark-md-logos">
-                            <div class="t-dark-md-logo-box"><img src="${m.teamA.logo || 'https://via.placeholder.com/150'}"></div>
+                            <div class="t-dark-md-logo-box"><img src="${m.teamA.logo || 'logo.png'}"></div>
                             <div class="t-dark-md-vs">VS</div>
-                            <div class="t-dark-md-logo-box"><img src="${m.teamB.logo || 'https://via.placeholder.com/150'}"></div>
+                            <div class="t-dark-md-logo-box"><img src="${m.teamB.logo || 'logo.png'}"></div>
                         </div>
                         <div style="color:#fff; font-size:40px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; z-index:10;">
                             ${m.teamA.name} vs ${m.teamB.name}
                         </div>
-                        <div style="color:var(--text-secondary); font-size:24px; z-index:10; text-transform:uppercase;">${subInfoText} &bull; ${m.timeInfo || ''}</div>
+                        <div style="color:var(--text-secondary); font-size:24px; z-index:10; text-transform:uppercase;">${subInfoText} &bull; ${cleanMatchTime(m.timeInfo) || 'TBD'}</div>
                     </div>
                     <div class="t-dark-md-banner"></div>
                 </div>`;
@@ -478,11 +678,11 @@
                     <div class="t-red-res-results">RESULTS</div>
                     
                     <div class="t-red-res-box">
-                        <img src="${m.teamA.logo || 'https://via.placeholder.com/150'}" class="t-red-res-logo">
+                        <img src="${m.teamA.logo || 'logo.png'}" class="t-red-res-logo">
                         <div class="t-red-res-score-box">
                             <div class="t-red-res-score">${scA} - ${scB}</div>
                         </div>
-                        <img src="${m.teamB.logo || 'https://via.placeholder.com/150'}" class="t-red-res-logo">
+                        <img src="${m.teamB.logo || 'logo.png'}" class="t-red-res-logo">
                     </div>
                     
                     <div class="t-red-res-goals">
@@ -506,9 +706,9 @@
                 mData.forEach(m => {
                     const statusStr = m.status === 'Pending' ? 'VS' : `${m.scoreA !== undefined ? m.scoreA : '-'} - ${m.scoreB !== undefined ? m.scoreB : '-'}`;
                     html += `<div class="t-w-multi-row">
-                        <div class="t-w-multi-team"><img src="${m.teamA.logo || 'https://via.placeholder.com/150'}">${m.teamA.name}</div>
+                        <div class="t-w-multi-team"><img src="${m.teamA.logo || 'logo.png'}">${m.teamA.name}</div>
                         <div class="t-w-multi-score" style="${m.status==='Pending'?'background:transparent; color:#111;':''}">${statusStr}</div>
-                        <div class="t-w-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${m.teamB.logo || 'https://via.placeholder.com/150'}">${m.teamB.name}</div>
+                        <div class="t-w-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${m.teamB.logo || 'logo.png'}">${m.teamB.name}</div>
                     </div>`;
                 });
                 html += `</div></div>`;
@@ -522,9 +722,9 @@
                 mData.forEach(m => {
                     const statusStr = m.status === 'Pending' ? 'VS' : `${m.scoreA !== undefined ? m.scoreA : '-'} - ${m.scoreB !== undefined ? m.scoreB : '-'}`;
                     html += `<div class="t-d-multi-row">
-                        <div class="t-d-multi-team"><img src="${m.teamA.logo || 'https://via.placeholder.com/150'}">${m.teamA.name}</div>
+                        <div class="t-d-multi-team"><img src="${m.teamA.logo || 'logo.png'}">${m.teamA.name}</div>
                         <div class="t-d-multi-vs">${statusStr}</div>
-                        <div class="t-d-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${m.teamB.logo || 'https://via.placeholder.com/150'}">${m.teamB.name}</div>
+                        <div class="t-d-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${m.teamB.logo || 'logo.png'}">${m.teamB.name}</div>
                     </div>`;
                 });
                 html += `</div></div>`;
@@ -534,6 +734,7 @@
         };
 
         window.downloadGraphic = () => {
+            if (!studioAuthorized) return;
             const node = document.querySelector('.theme-wrapper > div');
             if(!node) return;
             html2canvas(node, { scale: 2, useCORS: true, backgroundColor: currentTheme==='slants' ? '#f8f9fa' : null }).then(c => {
@@ -543,8 +744,6 @@
                 l.click();
             });
         };
-
-        init();
     </script>
 </body>
 </html>
