@@ -435,50 +435,20 @@ a { color: inherit; }
 
 .scorepo-loader {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding: 32px 16px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    color: var(--text-secondary);
-    font-size: 13px;
-    font-weight: 600;
+    padding: 28px 16px;
 }
 .scorepo-loader-ring {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: 3px solid var(--border);
     border-top-color: var(--primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    animation: scorepo-spin 0.85s linear infinite;
+    animation: scorepo-spin 0.8s linear infinite;
 }
-.scorepo-loader-dots {
-    display: inline-flex;
-    gap: 5px;
-    align-items: center;
-}
-.scorepo-loader-dots span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--primary);
-    opacity: 0.3;
-    animation: scorepo-dot-pulse 1.1s infinite ease-in-out;
-}
-.scorepo-loader-dots span:nth-child(2) { animation-delay: 0.18s; }
-.scorepo-loader-dots span:nth-child(3) { animation-delay: 0.36s; }
 @keyframes scorepo-spin {
     to { transform: rotate(360deg); }
-}
-@keyframes scorepo-dot-pulse {
-    0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
-    40% { opacity: 1; transform: scale(1.15); }
 }
 
 .state-card {
