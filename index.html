@@ -796,6 +796,7 @@
             <div id="tp-tab-overview" class="tp-tab-content" style="display:block;">
                 <div id="tp-top-stats"
                     style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px;"></div>
+                <div id="tp-kit-showcase" class="tp-kit-showcase" style="display:none;"></div>
             </div>
             <div id="tp-tab-matches" class="tp-tab-content" style="display:none;">
                 <div id="tp-matches" style="margin-bottom:16px;"></div>
@@ -1385,30 +1386,57 @@
             <div class="kit-designer">
                 <div class="kit-designer-top">
                     <div>
-                        <div style="font-size:13px; font-weight:800; color:var(--text-primary);">Kit Colors</div>
-                        <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">Choose a jersey swatch or pick any custom color</div>
-                        <div id="kit-hex-readout" style="font-size:11px; color:var(--text-secondary); margin-top:6px; font-family:monospace;">Primary #FFFFFF • Trim #111827</div>
+                        <div style="font-size:13px; font-weight:800; color:var(--text-primary);">Team Kit</div>
+                        <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">Upload the real jersey photo, or pick colors as backup</div>
+                        <div id="kit-hex-readout" style="font-size:11px; color:var(--text-secondary); margin-top:6px; font-family:monospace;">No real kit uploaded • Backup #FFFFFF / #111827</div>
                     </div>
                     <div id="jersey-preview" class="kit-preview-box" aria-label="Jersey Preview">
-                        <svg viewBox="0 0 32 34" fill="none">
+                        <img id="kit-preview-img" src="" alt="Team Real Kit" style="display:none;">
+                        <svg id="kit-preview-svg" viewBox="0 0 32 34" fill="none">
                             <path class="kit-body" d="M9 3L2 8l3 6 4-1.5V31h14V12.5L27 14l3-6-7-5h-3.5a3.5 3.5 0 0 1-7 0H9z" fill="#ffffff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/>
                             <path class="kit-trim" d="M12.5 3a3.5 3.5 0 0 0 7 0M4.2 12.2l1.8-4.4M27.8 12.2l-1.8-4.4M9 28.5h14" stroke="#111827" stroke-width="2" stroke-linecap="round"/>
                         </svg>
                     </div>
                 </div>
-                <div class="kit-color-group">
-                    <div class="kit-color-header">
-                        <label for="team-jersey-color">Primary Jersey Color</label>
-                        <label class="kit-custom-wrap">Custom <input type="color" id="team-jersey-color" value="#ffffff"></label>
+                <div class="kit-upload-primary">
+                    <div class="kit-upload-info">
+                        <div class="kit-upload-title" id="kit-upload-title">Upload Real Kit Image</div>
+                        <div class="kit-upload-sub" id="kit-upload-sub">PNG cutout or jersey photo (compressed automatically)</div>
                     </div>
-                    <div id="kit-swatches-primary" class="kit-swatch-grid"></div>
+                    <div class="kit-upload-actions">
+                        <input type="file" id="team-jersey-img" accept="image/*" style="display:none;">
+                        <button type="button" class="kit-upload-btn" onclick="document.getElementById('team-jersey-img').click()">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <span id="kit-upload-btn-label">Upload Kit</span>
+                        </button>
+                        <button type="button" id="kit-remove-btn" class="kit-remove-btn" onclick="clearTeamKitImage()" style="display:none;">Remove</button>
+                    </div>
                 </div>
-                <div class="kit-color-group">
-                    <div class="kit-color-header">
-                        <label for="team-jersey-color2">Secondary / Trim Color</label>
-                        <label class="kit-custom-wrap">Custom <input type="color" id="team-jersey-color2" value="#111827"></label>
+                <button type="button" id="kit-color-toggle-btn" class="kit-secondary-toggle" onclick="toggleKitColorsPanel()" aria-expanded="false">
+                    <span>Or pick kit colors manually (Secondary)</span>
+                    <span class="kit-secondary-dots">
+                        <span id="kit-dot-primary" class="kit-dot" style="background:#ffffff;"></span>
+                        <span id="kit-dot-secondary" class="kit-dot" style="background:#111827;"></span>
+                        <span class="kit-chevron" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </span>
+                </button>
+                <div id="kit-colors-panel" class="kit-secondary-panel" style="display:none;">
+                    <div class="kit-color-group">
+                        <div class="kit-color-header">
+                            <label for="team-jersey-color">Primary Jersey Color</label>
+                            <label class="kit-custom-wrap">Custom <input type="color" id="team-jersey-color" value="#ffffff"></label>
+                        </div>
+                        <div id="kit-swatches-primary" class="kit-swatch-grid"></div>
                     </div>
-                    <div id="kit-swatches-secondary" class="kit-swatch-grid"></div>
+                    <div class="kit-color-group">
+                        <div class="kit-color-header">
+                            <label for="team-jersey-color2">Secondary / Trim Color</label>
+                            <label class="kit-custom-wrap">Custom <input type="color" id="team-jersey-color2" value="#111827"></label>
+                        </div>
+                        <div id="kit-swatches-secondary" class="kit-swatch-grid"></div>
+                    </div>
                 </div>
             </div>
             <!-- Photo Cropper Section -->
@@ -1442,13 +1470,41 @@
             </div>
             <button type="button" class="btn-icon" onclick="togglePhotoCropSection()"
                 style="background:#8e44ad; margin-bottom:10px; font-size:13px; width:100%;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg><span>Upload Team Photo &amp; Auto-Crop Faces</span></button>
-            <label style="display:block; text-align:left; font-size:12px; margin-bottom:5px; margin-top:10px;">Roster
-                (Add photo by clicking the circle)</label>
+            <label style="display:block; text-align:left; font-size:12px; margin-bottom:5px; margin-top:10px;">Squad Roster
+                (Tap avatar circle for photo; drag players on pitch below for positions)</label>
             <div id="roster-builder"
-                style="max-height:350px; overflow-y:auto; margin-bottom:10px; padding-right:5px; text-align:left;">
+                style="max-height:240px; overflow-y:auto; margin-bottom:10px; padding-right:5px; text-align:left;">
             </div>
-            <button onclick="addRosterRow()" style="background:#34495e; margin-bottom:15px; font-size:14px;">+ Add
+            <button type="button" onclick="addRosterRow()" style="background:#34495e; margin-bottom:12px; font-size:14px;">+ Add
                 Player</button>
+
+            <div id="team-pitch-wrap" class="team-pitch-wrap">
+                <div class="team-pitch-toolbar">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <strong style="font-size:13px; color:var(--accent);">Positions (Drag &amp; Drop)</strong>
+                        <span id="team-starter-count" class="ctrl-role-pill">0 / 9 Starters</span>
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        <select id="team-formation-select" onchange="applyTeamFormationPreset()" style="width:auto; font-size:12px; padding:6px 8px; margin:0;"></select>
+                        <button type="button" onclick="formatTeamPitchGrid()" title="Snap players cleanly to chosen formation" style="background:var(--accent); color:#061007; font-weight:800; width:auto; padding:6px 10px; font-size:12px; margin:0;">Format Grid</button>
+                        <button type="button" onclick="autoFillTeamPitch()" style="background:#0284c7; color:#fff; width:auto; padding:6px 10px; font-size:12px; margin:0;">Auto-Fill</button>
+                        <button type="button" onclick="resetTeamPitch()" style="background:#dc2626; color:#fff; width:auto; padding:6px 10px; font-size:12px; margin:0;">Reset</button>
+                    </div>
+                </div>
+                <div id="team-pitch-canvas-container">
+                    <div class="pitch-line pitch-half"></div>
+                    <div class="pitch-line pitch-box top"></div>
+                    <div class="pitch-line pitch-box bottom"></div>
+                    <div class="pitch-circle"></div>
+                    <div class="pitch-spot"></div>
+                    <div id="team-pitch-players-layer"></div>
+                </div>
+                <div>
+                    <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:6px; font-weight:600;">Squad Bench (Tap a player to place, or drag onto any position / swap)</div>
+                    <div id="team-squad-tray" class="squad-tray"></div>
+                </div>
+            </div>
+
             <button id="team-save-btn" onclick="saveTeam()">Register Team</button>
             <button id="team-del-btn" onclick="deleteTeam()" class="del-btn" style="display:none;">Delete Team</button>
             <button style="background:#333; color:#fff;" onclick="closeTeamModal()">Cancel</button>
@@ -2030,6 +2086,18 @@
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
         import { initializeFirestore, getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc, getDoc, setDoc, deleteDoc, increment, getDocs, where, FieldPath, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
         import { generateTournamentDraw, isTournamentDrawLocked, summarizeDrawMath } from "./draw_engine.js";
+        import {
+            POSITION_COORDS,
+            FORMATION_PRESETS,
+            clampPitchCoord,
+            inferPositionFromCoords,
+            populateFormationSelect,
+            findBestFormationName,
+            seedDefaultStartersFromSquad,
+            autoFillLineup,
+            applyFormationToLineup,
+            renderInteractivePitch
+        } from "./lineup_pitch.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
         const auth = getAuth(app); const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
@@ -2593,6 +2661,18 @@
                 confirmed: !!lineup?.confirmed
             };
         };
+        const mapTeamRosterForMatch = (roster) => (Array.isArray(roster) ? roster : []).map((p) => {
+            const hasX = p?.x !== null && p?.x !== undefined && Number.isFinite(Number(p.x));
+            const hasY = p?.y !== null && p?.y !== undefined && Number.isFinite(Number(p.y));
+            return {
+                name: p?.name || '',
+                pos: p?.pos || 'SUB',
+                isCap: Boolean(p?.isCap),
+                x: hasX ? Number(p.x) : null,
+                y: hasY ? Number(p.y) : null,
+                starter: Boolean(p?.starter)
+            };
+        });
         const cleanMatchTime = (raw = '') => {
             if (!raw) return '';
             const str = String(raw).trim();
@@ -3310,11 +3390,11 @@
             };
             if (tObjA && tObjA.id !== m.teamA?.id) {
                 patch.teamA = { id: tObjA.id, name: tObjA.name, shortName: tObjA.shortName || tObjA.abbr || '', logo: tObjA.logo || '' };
-                patch.squadA = (tObjA.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
+                patch.squadA = mapTeamRosterForMatch(tObjA.roster);
             }
             if (tObjB && tObjB.id !== m.teamB?.id) {
                 patch.teamB = { id: tObjB.id, name: tObjB.name, shortName: tObjB.shortName || tObjB.abbr || '', logo: tObjB.logo || '' };
-                patch.squadB = (tObjB.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
+                patch.squadB = mapTeamRosterForMatch(tObjB.roster);
             }
 
             await updateDoc(doc(db, "matches", m.id), patch);
@@ -4891,6 +4971,66 @@
 
         const getBase64 = (file) => new Promise((resolve) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => resolve(r.result); });
         const compressImg = (file, maxW, quality = 0.8, preserveAlpha = false) => new Promise((res) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = (e) => { const img = new Image(); img.src = e.target.result; img.onload = () => { const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d'); let w = img.width; let h = img.height; if (w > maxW) { h *= maxW / w; w = maxW; } canvas.width = w; canvas.height = h; ctx.drawImage(img, 0, 0, w, h); res(preserveAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality)); } } });
+        const extractKitAccentColors = (canvas) => {
+            try {
+                const sampleCanvas = document.createElement('canvas');
+                sampleCanvas.width = 36;
+                sampleCanvas.height = 36;
+                const sctx = sampleCanvas.getContext('2d');
+                sctx.drawImage(canvas, 0, 0, 36, 36);
+                const data = sctx.getImageData(0, 0, 36, 36).data;
+                const buckets = new Map();
+                for (let i = 0; i < data.length; i += 4) {
+                    if (data[i + 3] < 140) continue;
+                    const r = Math.round(data[i] / 24) * 24;
+                    const g = Math.round(data[i + 1] / 24) * 24;
+                    const b = Math.round(data[i + 2] / 24) * 24;
+                    const key = `${Math.min(255, r)},${Math.min(255, g)},${Math.min(255, b)}`;
+                    const maxC = Math.max(r, g, b);
+                    const minC = Math.min(r, g, b);
+                    const satWeight = 1 + ((maxC - minC) / 255) * 1.6;
+                    buckets.set(key, (buckets.get(key) || 0) + satWeight);
+                }
+                const ranked = [...buckets.entries()]
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([k]) => k.split(',').map(Number));
+                if (!ranked.length) return null;
+                const toHex = ([r, g, b]) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+                const primaryRgb = ranked[0];
+                const secondaryRgb = ranked.find((rgb) => Math.hypot(rgb[0] - primaryRgb[0], rgb[1] - primaryRgb[1], rgb[2] - primaryRgb[2]) >= 65) || ranked[1] || [17, 24, 39];
+                return { primary: toHex(primaryRgb), secondary: toHex(secondaryRgb) };
+            } catch (_) {
+                return null;
+            }
+        };
+        const compressKitImg = (file, maxSize = 260, quality = 0.86) => new Promise((res) => {
+            const reader = new FileReader();
+            reader.onerror = () => res(null);
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onerror = () => res(null);
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    let w = img.width || maxSize;
+                    let h = img.height || maxSize;
+                    const scale = Math.min(1, maxSize / Math.max(w, h));
+                    w = Math.max(1, Math.round(w * scale));
+                    h = Math.max(1, Math.round(h * scale));
+                    canvas.width = w;
+                    canvas.height = h;
+                    ctx.drawImage(img, 0, 0, w, h);
+                    let dataUrl = canvas.toDataURL('image/webp', quality);
+                    if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+                        dataUrl = canvas.toDataURL('image/png');
+                    }
+                    const colors = extractKitAccentColors(canvas);
+                    res({ dataUrl, colors });
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
 
         // Tourney
         window.createTournament = async () => {
@@ -5178,7 +5318,7 @@
 
                 const ppt = tourney.playersPerTeam || 9;
                 const settingsSnapshot = buildTournamentSettings(tourney.typeKey, tourney.settings);
-                const cleanRoster = (teamObj) => (teamObj?.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
+                const cleanRoster = (teamObj) => mapTeamRosterForMatch(teamObj?.roster);
 
                 const baseTs = Date.now();
                 await Promise.all([
@@ -5256,13 +5396,25 @@
             }
         }
 
-        // Roster
+        // Roster, Team Kit Upload + Fallback Colors & Interactive Drag-and-Drop Pitch
         const KIT_PALETTE = [
             '#ffffff', '#111827', '#dc2626', '#991b1b',
             '#2563eb', '#1e3a8a', '#38bdf8', '#16a34a',
             '#14532d', '#eab308', '#f59e0b', '#ea580c',
             '#7c3aed', '#ec4899', '#0d9488', '#64748b'
         ];
+
+        let currentTeamKitImage = null;
+        let rosterRowSeq = 0;
+        let teamPitchState = { starters: [], subs: [], formation: '' };
+
+        const getTeamModalRequiredStarters = () => {
+            const tId = document.getElementById('team-t-id')?.value;
+            const tourney = allTournaments.find((t) => t.id === tId);
+            return tourney?.playersPerTeam || 9;
+        };
+
+        const roundPitchCoord = (v) => Math.round(clampPitchCoord(v) * 10) / 10;
 
         const initKitSwatchGrids = () => {
             const grids = [
@@ -5276,6 +5428,22 @@
                     `<button type="button" class="kit-swatch" data-color="${hex}" style="background:${hex};" title="${hex}" aria-label="Select ${which} color ${hex}" onclick="setJerseyColor('${which}', '${hex}')"></button>`
                 ).join('');
             });
+        };
+
+        window.toggleKitColorsPanel = (forceOpen = null) => {
+            const panel = document.getElementById('kit-colors-panel');
+            const btn = document.getElementById('kit-color-toggle-btn');
+            if (!panel || !btn) return;
+            const shouldOpen = forceOpen !== null ? Boolean(forceOpen) : panel.style.display === 'none';
+            panel.style.display = shouldOpen ? 'block' : 'none';
+            btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+        };
+
+        window.clearTeamKitImage = () => {
+            currentTeamKitImage = null;
+            const fileInput = document.getElementById('team-jersey-img');
+            if (fileInput) fileInput.value = '';
+            updateJerseyPreview();
         };
 
         window.setJerseyColor = (which, hex) => {
@@ -5292,6 +5460,213 @@
                 });
             }
             updateJerseyPreview();
+            renderTeamPitch();
+        };
+
+        const syncRosterRowBadges = () => {
+            const starterMap = new Map(teamPitchState.starters.map((s) => [s.rid, s]));
+            document.querySelectorAll('#roster-builder .roster-row').forEach((row) => {
+                const rid = row.dataset.rid;
+                const starter = starterMap.get(rid);
+                const pill = row.querySelector('.r-pos-pill');
+                if (starter) {
+                    row.dataset.starter = 'true';
+                    row.dataset.pos = starter.pos || 'CM';
+                    row.dataset.x = String(roundPitchCoord(starter.x));
+                    row.dataset.y = String(roundPitchCoord(starter.y));
+                    if (pill) {
+                        pill.textContent = starter.pos || 'CM';
+                        pill.classList.add('is-starter');
+                        pill.title = 'On pitch — tap to highlight position';
+                    }
+                } else {
+                    row.dataset.starter = 'false';
+                    row.dataset.x = '';
+                    row.dataset.y = '';
+                    const savedPos = row.dataset.pos && row.dataset.pos !== 'SUB' ? row.dataset.pos : 'SUB';
+                    if (!row.dataset.pos) row.dataset.pos = savedPos;
+                    if (pill) {
+                        pill.textContent = savedPos;
+                        pill.classList.remove('is-starter');
+                        pill.title = 'Bench — tap to place onto pitch';
+                    }
+                }
+            });
+        };
+
+        const readNamedRowsForPitch = () => {
+            return Array.from(document.querySelectorAll('#roster-builder .roster-row')).map((row) => {
+                const name = (row.querySelector('.r-name')?.value || '').trim();
+                if (!name) return null;
+                return {
+                    rid: row.dataset.rid,
+                    name,
+                    pos: row.dataset.pos || 'SUB',
+                    isCap: row.querySelector('.r-cap-btn')?.dataset.captain === 'true',
+                    image: row.dataset.previewImg || row.dataset.img || null,
+                    x: row.dataset.x ? Number(row.dataset.x) : null,
+                    y: row.dataset.y ? Number(row.dataset.y) : null,
+                    starter: row.dataset.starter === 'true'
+                };
+            }).filter(Boolean);
+        };
+
+        const renderTeamPitch = () => {
+            const pitchEl = document.getElementById('team-pitch-canvas-container');
+            const layerEl = document.getElementById('team-pitch-players-layer');
+            const trayEl = document.getElementById('team-squad-tray');
+            if (!pitchEl || !layerEl || !trayEl) return;
+
+            const ppt = getTeamModalRequiredStarters();
+            const fullSquad = readNamedRowsForPitch();
+            const kitPrimary = document.getElementById('team-jersey-color')?.value || '#22c55e';
+            const tokenBorder = kitPrimary.toLowerCase() === '#ffffff' ? '#22c55e' : kitPrimary;
+
+            renderInteractivePitch({
+                pitchEl,
+                layerEl,
+                trayEl,
+                starters: teamPitchState.starters,
+                fullSquad,
+                ppt,
+                formation: teamPitchState.formation || '',
+                getKey: (p) => p.rid,
+                cloneFn: (p) => ({ ...p }),
+                showAvatar: true,
+                getTokenStyle: () => ({ borderColor: tokenBorder }),
+                starterCountEl: document.getElementById('team-starter-count'),
+                onWarn: showWarning,
+                onChange: ({ starters, subs }) => {
+                    teamPitchState.starters = starters;
+                    teamPitchState.subs = subs;
+                    syncRosterRowBadges();
+                    renderTeamPitch();
+                }
+            });
+        };
+
+        const syncTeamPitchFromRows = () => {
+            const fullSquad = readNamedRowsForPitch();
+            const byRid = new Map(fullSquad.map((p) => [p.rid, p]));
+            teamPitchState.starters = teamPitchState.starters
+                .filter((s) => byRid.has(s.rid))
+                .map((s) => {
+                    const fresh = byRid.get(s.rid);
+                    return { ...s, name: fresh.name, isCap: fresh.isCap, image: fresh.image };
+                });
+            const starterRids = new Set(teamPitchState.starters.map((s) => s.rid));
+            teamPitchState.subs = fullSquad.filter((p) => !starterRids.has(p.rid));
+            syncRosterRowBadges();
+            renderTeamPitch();
+        };
+
+        window.focusPlayerOnPitch = (btn) => {
+            const row = btn?.closest('.roster-row');
+            if (!row) return;
+            const nameInput = row.querySelector('.r-name');
+            if (!nameInput || !nameInput.value.trim()) {
+                showWarning("Enter the player's name first.");
+                nameInput?.focus();
+                return;
+            }
+            const rid = row.dataset.rid;
+            const existingIdx = teamPitchState.starters.findIndex((s) => s.rid === rid);
+            const pitchWrap = document.getElementById('team-pitch-wrap');
+            if (existingIdx !== -1) {
+                pitchWrap?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const tokens = document.querySelectorAll('#team-pitch-players-layer .player-token');
+                const tok = tokens[existingIdx];
+                if (tok) {
+                    tok.classList.add('is-highlighted');
+                    setTimeout(() => tok.classList.remove('is-highlighted'), 1200);
+                }
+                return;
+            }
+
+            const ppt = getTeamModalRequiredStarters();
+            const fullSquad = readNamedRowsForPitch();
+            const player = fullSquad.find((p) => p.rid === rid);
+            if (!player) return;
+            if (teamPitchState.starters.length >= ppt) {
+                showWarning(`Pitch already has ${ppt} starters. Drag onto a starter below to swap or tap × to move one to bench.`);
+                pitchWrap?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            const res = autoFillLineup({
+                starters: teamPitchState.starters,
+                fullSquad: [...teamPitchState.starters, player],
+                ppt,
+                formation: teamPitchState.formation || '',
+                getKey: (p) => p.rid,
+                cloneFn: (p) => ({ ...p })
+            });
+            teamPitchState.starters = res.starters;
+            syncTeamPitchFromRows();
+        };
+
+        window.removeRosterRow = (btn) => {
+            const row = btn?.closest('.roster-row');
+            if (row) row.remove();
+            syncTeamPitchFromRows();
+        };
+
+        window.applyTeamFormationPreset = () => {
+            const sel = document.getElementById('team-formation-select');
+            const formation = sel ? sel.value : '';
+            teamPitchState.formation = formation;
+            if (!formation) return;
+            const res = applyFormationToLineup({
+                starters: teamPitchState.starters,
+                fullSquad: readNamedRowsForPitch(),
+                ppt: getTeamModalRequiredStarters(),
+                formation,
+                getKey: (p) => p.rid,
+                cloneFn: (p) => ({ ...p })
+            });
+            if (res) {
+                teamPitchState.starters = res.starters;
+                teamPitchState.subs = res.subs;
+                syncRosterRowBadges();
+                renderTeamPitch();
+            }
+        };
+
+        window.formatTeamPitchGrid = () => {
+            const sel = document.getElementById('team-formation-select');
+            const ppt = getTeamModalRequiredStarters();
+            let formation = sel?.value || '';
+            if (!formation) {
+                formation = findBestFormationName(teamPitchState.starters, ppt);
+                if (sel && formation) sel.value = formation;
+            }
+            teamPitchState.formation = formation;
+            if (formation) window.applyTeamFormationPreset();
+        };
+
+        window.autoFillTeamPitch = () => {
+            const ppt = getTeamModalRequiredStarters();
+            const fullSquad = readNamedRowsForPitch();
+            if (!fullSquad.length) return showWarning("Add named players in the roster above first.");
+            const res = autoFillLineup({
+                starters: teamPitchState.starters,
+                fullSquad,
+                ppt,
+                formation: teamPitchState.formation || '',
+                getKey: (p) => p.rid,
+                cloneFn: (p) => ({ ...p })
+            });
+            teamPitchState.starters = res.starters;
+            teamPitchState.subs = res.subs;
+            syncRosterRowBadges();
+            renderTeamPitch();
+        };
+
+        window.resetTeamPitch = () => {
+            teamPitchState.starters = [];
+            teamPitchState.formation = '';
+            const sel = document.getElementById('team-formation-select');
+            if (sel) sel.value = '';
+            syncTeamPitchFromRows();
         };
 
         window.selectRosterCaptain = (btn) => {
@@ -5309,19 +5684,45 @@
                 btn.classList.add('active');
                 btn.setAttribute('aria-pressed', 'true');
             }
+            syncTeamPitchFromRows();
         };
 
-        const posOptions = `<option value="GK">GK</option><option value="CB">CB</option><option value="LB">LB</option><option value="RB">RB</option><option value="LWB">LWB</option><option value="RWB">RWB</option><option value="CDM">CDM</option><option value="CM">CM</option><option value="CAM">CAM</option><option value="LM">LM</option><option value="RM">RM</option><option value="LW">LW</option><option value="RW">RW</option><option value="CF">CF</option><option value="ST" selected>ST</option>`;
-        window.addRosterRow = (name = '', pos = 'ST', isCap = false, imgData = null) => {
+        window.addRosterRow = (name = '', pos = 'SUB', isCap = false, imgData = null, extra = {}) => {
             const builder = document.getElementById('roster-builder');
             const hasExistingCaptain = builder && Array.from(builder.querySelectorAll('.r-cap-btn')).some(el => el.dataset.captain === 'true');
             const activeCap = Boolean(isCap) && !hasExistingCaptain;
-            const div = document.createElement('div'); div.className = 'roster-row'; div.dataset.img = imgData || '';
-            let imgSrc = imgData || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
-            div.innerHTML = `<label style="width:40px; height:40px; cursor:pointer; flex-shrink:0;"><img class="r-img-prev" src="${imgSrc}" style="width:100%; height:100%; border-radius:50%; background:#333; object-fit:cover;"><input type="file" accept="image/*" class="r-img-input" style="display:none;" onchange="this.previousElementSibling.src=window.URL.createObjectURL(this.files[0])"></label><input type="text" placeholder="Name" class="r-name" value="${escapeHtml(name)}"><select class="r-pos">${posOptions}</select><button type="button" class="r-cap-btn ${activeCap ? 'active' : ''}" data-captain="${activeCap ? 'true' : 'false'}" onclick="selectRosterCaptain(this)" title="Set as Team Captain" aria-pressed="${activeCap ? 'true' : 'false'}">C</button><button type="button" class="r-del-btn" onclick="this.parentElement.remove()" aria-label="Remove player"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
-            if (pos) div.querySelector('.r-pos').value = pos;
+            const rid = extra.rid || ('r_' + (++rosterRowSeq));
+            const cleanPos = pos || 'SUB';
+            const isStarter = Boolean(extra.starter);
+            const div = document.createElement('div');
+            div.className = 'roster-row';
+            div.dataset.rid = rid;
+            div.dataset.img = imgData || '';
+            div.dataset.pos = cleanPos;
+            div.dataset.x = extra.x !== null && extra.x !== undefined ? String(extra.x) : '';
+            div.dataset.y = extra.y !== null && extra.y !== undefined ? String(extra.y) : '';
+            div.dataset.starter = isStarter ? 'true' : 'false';
+
+            const imgSrc = imgData || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+            div.innerHTML = `<label style="width:40px; height:40px; cursor:pointer; flex-shrink:0;"><img class="r-img-prev" src="${imgSrc}" style="width:100%; height:100%; border-radius:50%; background:#333; object-fit:cover;"><input type="file" accept="image/*" class="r-img-input" style="display:none;"></label><input type="text" placeholder="Player Name" class="r-name" value="${escapeHtml(name)}"><button type="button" class="r-pos-pill ${isStarter ? 'is-starter' : ''}" onclick="focusPlayerOnPitch(this)" title="${isStarter ? 'On pitch — tap to highlight position' : 'Bench — tap to place onto pitch'}">${escapeHtml(cleanPos)}</button><button type="button" class="r-cap-btn ${activeCap ? 'active' : ''}" data-captain="${activeCap ? 'true' : 'false'}" onclick="selectRosterCaptain(this)" title="Set as Team Captain" aria-pressed="${activeCap ? 'true' : 'false'}">C</button><button type="button" class="r-del-btn" onclick="removeRosterRow(this)" aria-label="Remove player"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
+
+            const nameInput = div.querySelector('.r-name');
+            if (nameInput) nameInput.addEventListener('input', () => syncTeamPitchFromRows());
+            const imgInput = div.querySelector('.r-img-input');
+            if (imgInput) {
+                imgInput.addEventListener('change', () => {
+                    const f = imgInput.files?.[0];
+                    if (!f) return;
+                    const blobUrl = window.URL.createObjectURL(f);
+                    const prev = div.querySelector('.r-img-prev');
+                    if (prev) prev.src = blobUrl;
+                    div.dataset.previewImg = blobUrl;
+                    syncTeamPitchFromRows();
+                });
+            }
             if (builder) builder.appendChild(div);
-        }
+            if (!extra.deferPitchSync) syncTeamPitchFromRows();
+        };
 
         const suggestTeamShortCode = (name = '') => {
             const clean = String(name || '').trim();
@@ -5347,48 +5748,133 @@
                 sel.add(new Option(t.name, t.id));
             });
             document.getElementById('roster-builder').innerHTML = '';
+            const fileKitEl = document.getElementById('team-jersey-img');
+            if (fileKitEl) fileKitEl.value = '';
+            const fileLogoEl = document.getElementById('team-logo');
+            if (fileLogoEl) fileLogoEl.value = '';
+            window.toggleKitColorsPanel(false);
+            teamPitchState = { starters: [], subs: [], formation: '' };
+
             const abbrEl = document.getElementById('team-short-name');
             if (teamId) {
                 editingTeamId = teamId; let t = allTeams.find(x => x.id === teamId);
                 if (!t || !ensureTournamentAccess(t.tournamentId)) return;
                 document.getElementById('team-modal-title').innerText = "Edit Squad"; document.getElementById('team-name').value = t.name; document.getElementById('team-t-id').value = t.tournamentId;
                 if (abbrEl) abbrEl.value = t.shortName || t.abbr || '';
+                currentTeamKitImage = t.jerseyImage || null;
                 setJerseyColor('primary', t.jerseyColor || '#ffffff');
                 setJerseyColor('secondary', t.jerseyColorSecondary || '#111827');
                 let tourney = allTournaments.find(x => x.id === t.tournamentId); document.getElementById('team-group-container').style.display = getTournamentMeta(tourney)?.usesGroups ? 'block' : 'none'; if (t.group) document.getElementById('team-group').value = t.group;
-                (Array.isArray(t.roster) ? t.roster : []).forEach(p => window.addRosterRow(p.name, p.pos, p.isCap, p.image)); document.getElementById('team-save-btn').innerText = "Update Team"; document.getElementById('team-del-btn').style.display = 'block';
+
+                const rosterArr = Array.isArray(t.roster) ? t.roster : [];
+                rosterArr.forEach(p => window.addRosterRow(p.name, p.pos || 'SUB', p.isCap, p.image, {
+                    x: p.x, y: p.y, starter: p.starter, deferPitchSync: true
+                }));
+                const ppt = getTeamModalRequiredStarters();
+                const rowSquad = readNamedRowsForPitch();
+                const seeded = seedDefaultStartersFromSquad(rowSquad, ppt, t.formation || '', (p) => ({ ...p }));
+                const starterRids = new Set(seeded.map((s) => s.rid));
+                teamPitchState = {
+                    formation: t.formation || '',
+                    starters: seeded,
+                    subs: rowSquad.filter((p) => !starterRids.has(p.rid))
+                };
+                populateFormationSelect(document.getElementById('team-formation-select'), ppt, teamPitchState.formation);
+                syncRosterRowBadges();
+                renderTeamPitch();
+                document.getElementById('team-save-btn').innerText = "Update Team"; document.getElementById('team-del-btn').style.display = 'block';
             } else {
                 if (sel.options.length === 0) return showWarning("You do not have an active tournament to register teams in.");
                 editingTeamId = null; document.getElementById('team-modal-title').innerText = "Register Squad"; document.getElementById('team-name').value = '';
                 if (abbrEl) abbrEl.value = '';
+                currentTeamKitImage = null;
                 setJerseyColor('primary', '#ffffff');
                 setJerseyColor('secondary', '#111827');
                 document.getElementById('team-save-btn').innerText = "Register Team"; document.getElementById('team-del-btn').style.display = 'none';
-                let ev = new Event('change'); sel.dispatchEvent(ev); // Trigger group check
-                for (let i = 0; i < 5; i++) window.addRosterRow();
+                let ev = new Event('change'); sel.dispatchEvent(ev); // Trigger group & formation check
+                for (let i = 0; i < 5; i++) window.addRosterRow('', 'SUB', false, null, { deferPitchSync: true });
+                populateFormationSelect(document.getElementById('team-formation-select'), getTeamModalRequiredStarters(), '');
+                syncTeamPitchFromRows();
             }
+            updateJerseyPreview();
             window.syncTeamAbbrHint();
             document.getElementById('modal-team').style.display = 'flex';
         }
-        document.getElementById('team-t-id').addEventListener('change', (e) => { let t = allTournaments.find(x => x.id === e.target.value); document.getElementById('team-group-container').style.display = getTournamentMeta(t)?.usesGroups ? 'block' : 'none'; });
+        document.getElementById('team-t-id').addEventListener('change', (e) => {
+            let t = allTournaments.find(x => x.id === e.target.value);
+            document.getElementById('team-group-container').style.display = getTournamentMeta(t)?.usesGroups ? 'block' : 'none';
+            const ppt = getTeamModalRequiredStarters();
+            populateFormationSelect(document.getElementById('team-formation-select'), ppt, teamPitchState.formation || '');
+            if (teamPitchState.starters.length > ppt) {
+                teamPitchState.starters = teamPitchState.starters.slice(0, ppt);
+            }
+            syncTeamPitchFromRows();
+        });
         const updateJerseyPreview = () => {
             const pColor = document.getElementById('team-jersey-color')?.value || '#ffffff';
             const sColor = document.getElementById('team-jersey-color2')?.value || '#111827';
-            const preview = document.getElementById('jersey-preview');
-            if (preview) {
-                const body = preview.querySelector('.kit-body');
-                const trim = preview.querySelector('.kit-trim');
-                if (body) {
-                    body.setAttribute('fill', pColor);
-                    body.setAttribute('stroke', sColor);
+            const previewImg = document.getElementById('kit-preview-img');
+            const previewSvg = document.getElementById('kit-preview-svg');
+            const uploadTitle = document.getElementById('kit-upload-title');
+            const uploadSub = document.getElementById('kit-upload-sub');
+            const uploadBtnLabel = document.getElementById('kit-upload-btn-label');
+            const removeBtn = document.getElementById('kit-remove-btn');
+            const dotPrimary = document.getElementById('kit-dot-primary');
+            const dotSecondary = document.getElementById('kit-dot-secondary');
+            const hasRealKit = Boolean(currentTeamKitImage);
+
+            if (previewImg && previewSvg) {
+                if (hasRealKit) {
+                    previewImg.src = currentTeamKitImage;
+                    previewImg.style.display = 'block';
+                    previewSvg.style.display = 'none';
+                } else {
+                    previewImg.src = '';
+                    previewImg.style.display = 'none';
+                    previewSvg.style.display = 'block';
+                    const body = previewSvg.querySelector('.kit-body');
+                    const trim = previewSvg.querySelector('.kit-trim');
+                    if (body) {
+                        body.setAttribute('fill', pColor);
+                        body.setAttribute('stroke', sColor);
+                    }
+                    if (trim) trim.setAttribute('stroke', sColor);
                 }
-                if (trim) trim.setAttribute('stroke', sColor);
             }
+            if (dotPrimary) dotPrimary.style.background = pColor;
+            if (dotSecondary) dotSecondary.style.background = sColor;
+            if (uploadTitle) uploadTitle.innerText = hasRealKit ? 'Real Kit Photo Active' : 'Upload Real Kit Image';
+            if (uploadSub) uploadSub.innerText = hasRealKit ? 'Displayed in Team Profile & Match Lineups' : 'PNG cutout or jersey photo (compressed automatically)';
+            if (uploadBtnLabel) uploadBtnLabel.innerText = hasRealKit ? 'Replace Kit' : 'Upload Kit';
+            if (removeBtn) removeBtn.style.display = hasRealKit ? 'inline-flex' : 'none';
             const readout = document.getElementById('kit-hex-readout');
-            if (readout) readout.innerText = `Primary ${pColor.toUpperCase()} • Trim ${sColor.toUpperCase()}`;
+            if (readout) {
+                readout.innerText = hasRealKit
+                    ? `Real kit uploaded • Backup ${pColor.toUpperCase()} / ${sColor.toUpperCase()}`
+                    : `Using backup colors • Primary ${pColor.toUpperCase()} • Trim ${sColor.toUpperCase()}`;
+            }
         };
+        document.getElementById('team-jersey-img')?.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const processed = await compressKitImg(file, 260, 0.86);
+            if (!processed?.dataUrl) {
+                showWarning("Could not read that kit image file.");
+                return;
+            }
+            currentTeamKitImage = processed.dataUrl;
+            const curP = (document.getElementById('team-jersey-color')?.value || '#ffffff').toLowerCase();
+            const curS = (document.getElementById('team-jersey-color2')?.value || '#111827').toLowerCase();
+            if (curP === '#ffffff' && curS === '#111827' && processed.colors) {
+                setJerseyColor('primary', processed.colors.primary);
+                setJerseyColor('secondary', processed.colors.secondary);
+            }
+            updateJerseyPreview();
+            renderTeamPitch();
+        });
         document.getElementById('team-jersey-color').addEventListener('input', (e) => setJerseyColor('primary', e.target.value));
         document.getElementById('team-jersey-color2').addEventListener('input', (e) => setJerseyColor('secondary', e.target.value));
+        populateFormationSelect(document.getElementById('team-formation-select'), 9, '');
         window.closeTeamModal = () => { document.getElementById('modal-team').style.display = 'none'; editingTeamId = null; }
 
         window.saveTeam = async () => {
@@ -5398,11 +5884,26 @@
             try {
                 const tournamentId = document.getElementById('team-t-id').value;
                 if (!ensureTournamentAccess(tournamentId)) return;
+                syncRosterRowBadges();
                 let promises = Array.from(document.querySelectorAll('.roster-row')).map(async row => {
-                    let n = row.querySelector('.r-name').value.trim(); let p = row.querySelector('.r-pos').value; let c = row.querySelector('.r-cap-btn')?.dataset.captain === 'true';
-                    let fInput = row.querySelector('.r-img-input'); let imgData = row.dataset.img || null;
+                    let n = row.querySelector('.r-name').value.trim();
+                    let p = row.dataset.pos || 'SUB';
+                    let isStarter = row.dataset.starter === 'true';
+                    let c = row.querySelector('.r-cap-btn')?.dataset.captain === 'true';
+                    let fInput = row.querySelector('.r-img-input');
+                    let imgData = row.dataset.img || null;
                     if (fInput.files.length > 0) imgData = await compressImg(fInput.files[0], 100);
-                    if (n) return { name: n, pos: p, isCap: c, image: imgData }; return null;
+                    if (!n) return null;
+                    const hasCoords = isStarter && row.dataset.x !== '' && row.dataset.y !== '';
+                    return {
+                        name: n,
+                        pos: p,
+                        isCap: c,
+                        image: imgData,
+                        starter: isStarter,
+                        x: hasCoords ? roundPitchCoord(row.dataset.x) : null,
+                        y: hasCoords ? roundPitchCoord(row.dataset.y) : null
+                    };
                 });
                 const teamName = document.getElementById('team-name').value.trim();
                 if (!teamName) return showWarning("Team name is required.");
@@ -5428,6 +5929,8 @@
                     name: teamName,
                     shortName: teamShortName,
                     roster: roster,
+                    formation: document.getElementById('team-formation-select')?.value || teamPitchState.formation || '',
+                    jerseyImage: currentTeamKitImage || null,
                     jerseyColor: document.getElementById('team-jersey-color').value,
                     jerseyColorSecondary: document.getElementById('team-jersey-color2').value
                 };
@@ -5532,8 +6035,8 @@
 
                 document.getElementById('modal-match').style.display = 'none'; document.getElementById('modal-bracket-match').style.display = 'none';
 
-                let cleanRosterA = (tA.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
-                let cleanRosterB = (tB.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }));
+                let cleanRosterA = mapTeamRosterForMatch(tA.roster);
+                let cleanRosterB = mapTeamRosterForMatch(tB.roster);
 
                 let ppt = tourney.playersPerTeam || 9;
                 const tournamentMeta = getTournamentMeta(tourney);
@@ -5763,7 +6266,12 @@
             let html = '';
             let tTeams = allTeams.filter(t => t.tournamentId === tId);
             tTeams.forEach(t => {
+                const showKitThumb = Boolean(t.jerseyImage || (t.jerseyColor && t.jerseyColor.toLowerCase() !== '#ffffff'));
+                const kitMini = showKitThumb
+                    ? `<div style="position:absolute; top:8px; left:8px; width:26px; height:26px; border-radius:6px; background:var(--bg-surface-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; padding:2px;" title="Team Kit">${renderTeamKitHtml(t, 20)}</div>`
+                    : '';
                 html += `<div class="match-card" style="text-align:center; position:relative; padding:20px 14px;">
+                            ${kitMini}
                             ${canManageTournament(t.tournamentId) ? `<button style="position:absolute; top:8px; right:8px; background:var(--bg-surface-2); color:var(--text-secondary); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:11px; font-weight:600;" onclick="openTeamModal('${t.id}')">Edit</button>` : ''}
                             <div onclick="viewTeamProfile('${t.id}')" style="cursor:pointer;">
                                 <img src="${t.logo || 'logo.png'}" style="width:52px; height:52px; object-fit:contain; margin-bottom:8px;">
@@ -6159,9 +6667,16 @@
             });
         }, 1000);
 
-        const getJerseySvg = (primary, secondary) => {
+        const getJerseySvg = (primary, secondary, sizePx = 18) => {
             if (!primary) return '';
-            return `<svg viewBox="0 0 24 28" style="width:16px; height:18px; margin:0 4px; vertical-align:-4px;"><path d="M6 2L2 6v4l3 1v15h14V11l3-1V6l-4-4h-3l-3 3-3-3H6z" fill="${primary}" stroke="${secondary || '#000000'}" stroke-width="1"/></svg>`;
+            const h = Math.round(sizePx * 1.1);
+            return `<svg viewBox="0 0 32 34" style="width:${sizePx}px; height:${h}px; vertical-align:middle;"><path d="M9 3L2 8l3 6 4-1.5V31h14V12.5L27 14l3-6-7-5h-3.5a3.5 3.5 0 0 1-7 0H9z" fill="${escapeHtml(primary)}" stroke="${escapeHtml(secondary || '#111827')}" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.5 3a3.5 3.5 0 0 0 7 0M4.2 12.2l1.8-4.4M27.8 12.2l-1.8-4.4M9 28.5h14" stroke="${escapeHtml(secondary || '#111827')}" stroke-width="2" stroke-linecap="round"/></svg>`;
+        };
+        const renderTeamKitHtml = (team, sizePx = 42) => {
+            if (team?.jerseyImage) {
+                return `<img src="${escapeHtml(team.jerseyImage)}" alt="${escapeHtml(team?.name || 'Team')} kit" style="width:${sizePx}px; height:${sizePx}px; object-fit:contain; display:block;">`;
+            }
+            return getJerseySvg(team?.jerseyColor || '#ffffff', team?.jerseyColorSecondary || '#111827', sizePx);
         };
 
         const renderMatchCard = (m) => {
@@ -6972,6 +7487,23 @@
                 statCard(statSvg.scorer, 'Top Scorer', topScorer.name, topScorer.val) +
                 statCard(statSvg.assist, 'Top Assister', topAssister.name, topAssister.val) +
                 statCard(statSvg.rated, 'Top Rated', topRated.name, typeof topRated.val === 'number' ? topRated.val.toFixed(1) : '-');
+            const kitShowcase = document.getElementById('tp-kit-showcase');
+            if (kitShowcase) {
+                const hasRealKit = Boolean(t.jerseyImage);
+                const hasCustomColor = Boolean(t.jerseyColor && t.jerseyColor.toLowerCase() !== '#ffffff');
+                if (hasRealKit || hasCustomColor) {
+                    kitShowcase.style.display = 'flex';
+                    kitShowcase.innerHTML = `
+                        <div>
+                            <div style="font-size:12px; font-weight:800; color:var(--text-primary);">${hasRealKit ? 'Official Match Kit' : 'Team Kit Colors'}</div>
+                            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${hasRealKit ? 'Real kit uploaded by organizer' : `Primary ${escapeHtml((t.jerseyColor || '#FFFFFF').toUpperCase())} • Trim ${escapeHtml((t.jerseyColorSecondary || '#111827').toUpperCase())}`}</div>
+                        </div>
+                        <div class="tp-kit-thumb">${renderTeamKitHtml(t, 48)}</div>`;
+                } else {
+                    kitShowcase.style.display = 'none';
+                    kitShowcase.innerHTML = '';
+                }
+            }
             const teamMatches = sortMatches(allMatches.filter((m) => m.teamA?.id === teamId || m.teamB?.id === teamId)).slice(0, 5);
             document.getElementById('tp-matches').innerHTML = `<h3 class="section-title">Matches</h3>${teamMatches.map((m) => renderMatchCard(m)).join('') || stateCard('No matches yet', 'Upcoming and recent matches for this team will appear here.')}`;
             let html = roster.length > 0
@@ -7225,8 +7757,11 @@
                         return `<div class="empty-lineup">Lineup not confirmed yet.</div>`;
                     }
                     let teamData = allTeams.find(t => t.id === teamId);
-                    
-                    let formText = lObj.formation ? `<div style="text-align:center; color:var(--primary); font-weight:bold; margin-bottom:10px;">Formation: ${lObj.formation}</div>` : '';
+                    const hasKitVisual = Boolean(teamData?.jerseyImage || (teamData?.jerseyColor && teamData.jerseyColor.toLowerCase() !== '#ffffff'));
+                    const kitBadge = hasKitVisual ? `<span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:7px; background:var(--bg-surface-2); border:1px solid var(--border); padding:2px;">${renderTeamKitHtml(teamData, 22)}</span>` : '';
+                    let formText = (lObj.formation || hasKitVisual)
+                        ? `<div style="display:flex; align-items:center; justify-content:center; gap:8px; color:var(--primary); font-weight:bold; margin-bottom:10px;">${kitBadge}${lObj.formation ? `<span>Formation: ${escapeHtml(lObj.formation)}</span>` : '<span>Matchday Kit</span>'}</div>`
+                        : '';
                     let html = `${formText}<div class="pitch-container" id="pitch-export-${side}" style="position:relative; overflow:hidden; aspect-ratio: 0.65;">`;
                     
                     // Add pitch boundary layout
@@ -8100,9 +8635,11 @@
             document.querySelectorAll('.roster-row').forEach(row => {
                 if (row.querySelector('.r-name').value.trim() === playerName) {
                     row.dataset.img = selectedCropFace;
+                    delete row.dataset.previewImg;
                     row.querySelector('.r-img-prev').src = selectedCropFace;
                 }
             });
+            syncTeamPitchFromRows();
             document.getElementById('photo-crop-assign').style.display = 'none';
             selectedCropFace = null;
             showSuccess(`Face assigned to ${playerName}.`);
