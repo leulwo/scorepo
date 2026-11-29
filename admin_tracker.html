@@ -1537,12 +1537,21 @@
         let userRole = 'fan';
         let userTourneyId = null;
         let configuredAdminEmail = null;
+        let configuredAdminEmails = [];
+        let adminConfigPromise = null;
         let matchTournamentData = null;
+
+        const isAdminEmailMatch = (email) => {
+            if (!email) return false;
+            const norm = email.trim().toLowerCase();
+            if (configuredAdminEmail && norm === configuredAdminEmail) return true;
+            return configuredAdminEmails.includes(norm);
+        };
 
         const isSuperAdmin = () => {
             if (!currentUser) return false;
             const email = (currentUser.email || '').trim().toLowerCase();
-            return userRole === 'super_admin' || (!!configuredAdminEmail && email === configuredAdminEmail);
+            return userRole === 'super_admin' || isAdminEmailMatch(email);
         };
 
         const isMatchTournamentActive = () => {
@@ -1558,16 +1567,36 @@
             return true;
         };
 
+        function applyAdminConfigData(data) {
+            if (!data || typeof data !== 'object') return;
+            configuredAdminEmail = (data.ADMIN_EMAIL || data.adminEmail || '').trim().toLowerCase() || null;
+            configuredAdminEmails = Array.isArray(data.adminEmails)
+                ? data.adminEmails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)
+                : [];
+        }
+
         async function fetchAdminConfig() {
+            if (configuredAdminEmail || configuredAdminEmails.length > 0) return;
             try {
-                const snap = await getDoc(doc(db, "settings", "admin"));
-                if (snap.exists()) {
-                    const data = snap.data();
-                    configuredAdminEmail = (data.ADMIN_EMAIL || data.adminEmail || '').trim().toLowerCase();
+                const cached = JSON.parse(localStorage.getItem('scorepo_admin_cfg_cache_v1') || 'null');
+                if (cached) applyAdminConfigData(cached);
+            } catch (_) {}
+            if (adminConfigPromise) return adminConfigPromise;
+            adminConfigPromise = (async () => {
+                try {
+                    const snap = await getDoc(doc(db, "settings", "admin"));
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        applyAdminConfigData(data);
+                        try { localStorage.setItem('scorepo_admin_cfg_cache_v1', JSON.stringify(data)); } catch (_) {}
+                    }
+                } catch(e) {
+                    console.warn("Could not fetch settings/admin:", e);
+                } finally {
+                    adminConfigPromise = null;
                 }
-            } catch(e) {
-                console.warn("Could not fetch settings/admin:", e);
-            }
+            })();
+            return adminConfigPromise;
         }
 
         async function loadMatchTournament(tournamentId) {
@@ -2291,24 +2320,39 @@
             return allowed;
         }
 
+        let trackerAuthSeq = 0;
         onAuthStateChanged(auth, async (u) => {
+            const mySeq = ++trackerAuthSeq;
             currentUser = u;
             if (u) {
-                await fetchAdminConfig();
-                const email = (u.email || '').trim().toLowerCase();
-                if (configuredAdminEmail && email === configuredAdminEmail) {
-                    userRole = 'super_admin';
-                }
                 try {
-                    const userDoc = await getDoc(doc(db, "users", u.uid));
-                    if (userDoc.exists()) {
-                        const ud = userDoc.data();
-                        userRole = ud.role || userRole;
-                        userTourneyId = ud.tournamentId || null;
+                    const cachedRole = JSON.parse(localStorage.getItem('scorepo_auth_role_cache_v1') || 'null');
+                    if (cachedRole && cachedRole.uid === u.uid) {
+                        userRole = cachedRole.role || 'fan';
+                        userTourneyId = cachedRole.tourneyId || null;
+                        checkMatchWriteAccess();
                     }
-                } catch(e) {
-                    console.error("Error getting user profile", e);
+                } catch (_) {}
+
+                const [, userDocRes] = await Promise.allSettled([
+                    fetchAdminConfig(),
+                    getDoc(doc(db, "users", u.uid))
+                ]);
+                if (mySeq !== trackerAuthSeq) return;
+
+                const isAdminEmail = isAdminEmailMatch(u.email);
+                let resolvedRole = isAdminEmail ? 'super_admin' : 'fan';
+                let resolvedTourneyId = null;
+                if (userDocRes.status === 'fulfilled' && userDocRes.value.exists()) {
+                    const ud = userDocRes.value.data();
+                    resolvedRole = isAdminEmail ? 'super_admin' : (ud.role || resolvedRole);
+                    resolvedTourneyId = ud.tournamentId || null;
+                } else if (userDocRes.status === 'rejected') {
+                    console.error("Error getting user profile", userDocRes.reason);
+                    if (!isAdminEmail) return checkMatchWriteAccess();
                 }
+                userRole = resolvedRole;
+                userTourneyId = resolvedTourneyId;
             } else {
                 userRole = 'fan';
                 userTourneyId = null;

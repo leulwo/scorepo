@@ -1807,37 +1807,32 @@
         async function checkUserAuthorizedForMatch(user, match) {
             if (!user || !user.email) return false;
             const normEmail = user.email.trim().toLowerCase();
-            try {
-                const adminSnap = await getDoc(doc(db, "settings", "admin"));
-                if (adminSnap.exists()) {
-                    const ad = adminSnap.data();
-                    const cfg = (ad.ADMIN_EMAIL || ad.adminEmail || '').trim().toLowerCase();
-                    if (cfg && cfg === normEmail) return true;
-                    if (Array.isArray(ad.adminEmails) && ad.adminEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === normEmail)) return true;
+            const [adminRes, userRes, tourneyRes] = await Promise.allSettled([
+                getDoc(doc(db, "settings", "admin")),
+                getDoc(doc(db, "users", user.uid)),
+                match?.tournamentId ? getDoc(doc(db, "tournaments", match.tournamentId)) : Promise.resolve(null)
+            ]);
+            if (adminRes.status === 'fulfilled' && adminRes.value.exists()) {
+                const ad = adminRes.value.data();
+                const cfg = (ad.ADMIN_EMAIL || ad.adminEmail || '').trim().toLowerCase();
+                if (cfg && cfg === normEmail) return true;
+                if (Array.isArray(ad.adminEmails) && ad.adminEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === normEmail)) return true;
+            }
+            if (userRes.status === 'fulfilled' && userRes.value.exists() && userRes.value.data().role === 'super_admin') {
+                return true;
+            }
+            if (tourneyRes.status === 'fulfilled' && tourneyRes.value && tourneyRes.value.exists()) {
+                const t = tourneyRes.value.data();
+                currentTourney = t;
+                if (t.revoked === true) return false;
+                if (t.expiresAt) {
+                    const exp = t.expiresAt.toDate ? t.expiresAt.toDate() : new Date(t.expiresAt);
+                    if (exp < new Date()) return false;
                 }
-            } catch (_) {}
-
-            try {
-                const uSnap = await getDoc(doc(db, "users", user.uid));
-                if (uSnap.exists() && uSnap.data().role === 'super_admin') return true;
-            } catch (_) {}
-
-            if (!match?.tournamentId) return false;
-            try {
-                const tSnap = await getDoc(doc(db, "tournaments", match.tournamentId));
-                if (tSnap.exists()) {
-                    const t = tSnap.data();
-                    currentTourney = t;
-                    if (t.revoked === true) return false;
-                    if (t.expiresAt) {
-                        const exp = t.expiresAt.toDate ? t.expiresAt.toDate() : new Date(t.expiresAt);
-                        if (exp < new Date()) return false;
-                    }
-                    if (t.ownerId && t.ownerId === user.uid) return true;
-                    if (t.organizerEmail && t.organizerEmail.trim().toLowerCase() === normEmail) return true;
-                    if (Array.isArray(t.organizerEmails) && t.organizerEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === normEmail)) return true;
-                }
-            } catch (_) {}
+                if (t.ownerId && t.ownerId === user.uid) return true;
+                if (t.organizerEmail && t.organizerEmail.trim().toLowerCase() === normEmail) return true;
+                if (Array.isArray(t.organizerEmails) && t.organizerEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === normEmail)) return true;
+            }
             return false;
         }
 

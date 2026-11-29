@@ -436,8 +436,8 @@
                         <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
                         <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
                     </svg><span>Share</span></button>
-                <button class="btn-icon"
-                    style="background:#c0392b; color:#fff; border:none; padding:8px 20px; border-radius:20px; font-weight:bold; cursor:pointer;"
+                <button id="btn-del-match" class="btn-icon"
+                    style="background:#c0392b; color:#fff; border:none; padding:8px 20px; border-radius:20px; font-weight:bold; cursor:pointer; display:none;"
                     onclick="deleteCurrentMatch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" style="width:16px; height:16px;">
                         <polyline points="3 6 5 6 21 6"></polyline>
@@ -2237,8 +2237,8 @@
         };
 
         const canManageTournament = (tournamentId) => {
-            if (!tournamentId) return false;
             if (userRole === 'super_admin') return true;
+            if (!tournamentId) return false;
             return isTournamentOwner(tournamentId) || isTournamentCoOrganizer(tournamentId);
         };
 
@@ -2680,26 +2680,81 @@
             });
         }
         let adminSettingsCache = null;
+        let adminSettingsPromise = null;
+        const ADMIN_CFG_STORAGE_KEY = 'scorepo_admin_cfg_cache_v1';
+        const AUTH_ROLE_STORAGE_KEY = 'scorepo_auth_role_cache_v1';
+
+        function loadStoredAdminSettings() {
+            try {
+                const raw = localStorage.getItem(ADMIN_CFG_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function saveStoredAdminSettings(cfg) {
+            try {
+                if (cfg && typeof cfg === 'object') {
+                    localStorage.setItem(ADMIN_CFG_STORAGE_KEY, JSON.stringify(cfg));
+                }
+            } catch (_) {}
+        }
+
+        function loadStoredAuthProfile(uid) {
+            if (!uid) return null;
+            try {
+                const raw = localStorage.getItem(AUTH_ROLE_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                return parsed && parsed.uid === uid ? parsed : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function saveStoredAuthProfile(profile) {
+            try {
+                if (!profile || !profile.uid) {
+                    localStorage.removeItem(AUTH_ROLE_STORAGE_KEY);
+                } else {
+                    localStorage.setItem(AUTH_ROLE_STORAGE_KEY, JSON.stringify(profile));
+                }
+            } catch (_) {}
+        }
 
         async function getAdminSettings(forceRefresh = false) {
             if (adminSettingsCache !== null && !forceRefresh) return adminSettingsCache;
-            try {
-                const snap = await getDoc(doc(db, "settings", "admin"));
-                adminSettingsCache = snap.exists() ? snap.data() : {};
-            } catch (e) {
-                console.warn("Could not load settings/admin:", e);
-                adminSettingsCache = {};
+            if (!forceRefresh && auth.currentUser) {
+                const stored = loadStoredAdminSettings();
+                if (stored) adminSettingsCache = stored;
             }
-            return adminSettingsCache;
+            if (adminSettingsPromise && !forceRefresh) return adminSettingsPromise;
+            adminSettingsPromise = (async () => {
+                try {
+                    const snap = await getDoc(doc(db, "settings", "admin"));
+                    const data = snap.exists() ? snap.data() : {};
+                    adminSettingsCache = data;
+                    saveStoredAdminSettings(data);
+                    return data;
+                } catch (e) {
+                    console.warn("Could not load settings/admin:", e);
+                    // Preserve cached settings on transient error instead of poisoning cache with {}
+                    return adminSettingsCache || (auth.currentUser ? loadStoredAdminSettings() : null) || {};
+                } finally {
+                    adminSettingsPromise = null;
+                }
+            })();
+            return adminSettingsPromise;
         }
 
         function isAuthorizedAdminEmail(email, settings = adminSettingsCache) {
             if (!email) return false;
+            const cfgObj = settings || (auth.currentUser ? loadStoredAdminSettings() : null);
             const norm = email.trim().toLowerCase();
-            if (settings) {
-                const cfg = settings.ADMIN_EMAIL || settings.adminEmail;
+            if (cfgObj) {
+                const cfg = cfgObj.ADMIN_EMAIL || cfgObj.adminEmail;
                 if (cfg && cfg.trim().toLowerCase() === norm) return true;
-                if (Array.isArray(settings.adminEmails) && settings.adminEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === norm)) {
+                if (Array.isArray(cfgObj.adminEmails) && cfgObj.adminEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === norm)) {
                     return true;
                 }
             }
@@ -3650,53 +3705,114 @@
             }
         }
 
-        async function detectCoOrganizerTournaments(uid, email) {
-            if (!uid && !email) return [];
+        let authSyncSeq = 0;
+
+        async function detectCoOrganizerTournaments(uid, email, opts = {}) {
+            const { includeInactive = false } = opts;
+            if (!uid && !email) return { ids: [], hadError: false };
             const foundIds = new Set();
             const norm = email ? email.trim().toLowerCase() : null;
-            const addIfActive = (id, data) => {
-                if (id && data && isTournamentActive(data)) foundIds.add(id);
+            const addIfMatch = (id, data) => {
+                if (id && data && (includeInactive || isTournamentActive(data))) foundIds.add(id);
             };
 
             if (Array.isArray(allTournaments) && allTournaments.length > 0) {
                 allTournaments.forEach(t => {
-                    if (!isTournamentActive(t)) return;
+                    if (!includeInactive && !isTournamentActive(t)) return;
                     if (uid && t.ownerId === uid) foundIds.add(t.id);
                     if (norm && typeof t.organizerEmail === 'string' && t.organizerEmail.trim().toLowerCase() === norm) foundIds.add(t.id);
                     if (norm && Array.isArray(t.organizerEmails) && t.organizerEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === norm)) foundIds.add(t.id);
                 });
-                return [...foundIds];
+                return { ids: [...foundIds], hadError: false };
             }
 
-            try {
-                const queries = [];
-                if (uid) queries.push(getDocs(query(collection(db, "tournaments"), where("ownerId", "==", uid))));
-                if (norm) {
-                    queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", norm))));
-                    queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", norm))));
-                    if (email && email.trim() !== norm) {
-                        queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", email.trim()))));
-                        queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", email.trim()))));
-                    }
+            let hadError = false;
+            const queries = [];
+            if (uid) queries.push(getDocs(query(collection(db, "tournaments"), where("ownerId", "==", uid))));
+            if (norm) {
+                queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", norm))));
+                queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", norm))));
+                if (email && email.trim() !== norm) {
+                    queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmails", "array-contains", email.trim()))));
+                    queries.push(getDocs(query(collection(db, "tournaments"), where("organizerEmail", "==", email.trim()))));
                 }
-                const snaps = await Promise.all(queries);
-                snaps.forEach(s => s.forEach(d => addIfActive(d.id, d.data())));
-            } catch (e) {
-                console.warn("Co-organizer check error:", e);
             }
-            return [...foundIds];
+            const results = await Promise.allSettled(queries);
+            results.forEach(res => {
+                if (res.status === 'fulfilled') {
+                    res.value.forEach(d => addIfMatch(d.id, d.data()));
+                } else {
+                    hadError = true;
+                    console.warn("Co-organizer check query warning:", res.reason);
+                }
+            });
+            return { ids: [...foundIds], hadError };
         }
 
-        async function syncAuthStateForUser(user) {
+        function renderResolvedAuthUI(user, profileName) {
+            const profileNameEl = document.getElementById('profile-name');
+            const profileEmailEl = document.getElementById('profile-email');
+            const profileAvatar = document.getElementById('profile-avatar');
+            const logoutBtn = document.getElementById('profile-logout-btn');
+            if (profileNameEl) profileNameEl.innerText = profileName;
+            if (profileEmailEl) profileEmailEl.innerText = user ? `${currentUserEmail || user.email || ''} • ${userRole.replace('_', ' ')}` : 'Login is optional. Scores stay open.';
+            if (profileAvatar) profileAvatar.innerText = profileName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'SP';
+            if (logoutBtn) logoutBtn.style.display = user ? '' : 'none';
+
+            applyRoleUIState();
+            renderTournamentsList();
+            renderTopLeagues();
+
+            if (window.currentMatch) {
+                document.getElementById('mc-admin-buttons').style.display = canManageMatch(window.currentMatch) ? 'flex' : 'none';
+                updateMatchFollowButton();
+            }
+            renderAnnouncements();
+            renderTeamsTab();
+            if (activeTournamentId) {
+                let t = allTournaments.find(x => x.id === activeTournamentId);
+                if (t) buildTournamentBrackets(t);
+                syncDrawButtonState(activeTournamentId);
+            }
+            if (pendingOpenTournamentId && allTournaments.some(t => t.id === pendingOpenTournamentId)) {
+                const toOpen = pendingOpenTournamentId;
+                pendingOpenTournamentId = null;
+                openTournamentHub(toOpen);
+            }
+            if (pendingHashRoute) applyHashRoute();
+        }
+
+        async function syncAuthStateForUser(user, prefetched = null) {
+            const mySeq = ++authSyncSeq;
             let profileName = 'Guest Fan';
             if (user) {
-                const [, userDoc, managedIds] = await Promise.all([
-                    getAdminSettings(),
-                    getDoc(doc(db, "users", user.uid)),
-                    detectCoOrganizerTournaments(user.uid, user.email)
-                ]);
-                const isAdminEmail = isAuthorizedAdminEmail(user.email);
-                if (userDoc.exists()) {
+                // Hydrate admin/organizer UI instantly from local UID cache before network round-trips finish
+                const cachedProfile = loadStoredAuthProfile(user.uid);
+                if (cachedProfile && !prefetched) {
+                    const cachedCfg = loadStoredAdminSettings();
+                    if (cachedCfg && !adminSettingsCache) adminSettingsCache = cachedCfg;
+                    userRole = cachedProfile.role || 'fan';
+                    userTourneyId = cachedProfile.tourneyId || null;
+                    currentUserEmail = cachedProfile.email || user.email;
+                    profileName = cachedProfile.profileName || user.email?.split('@')[0] || 'User';
+                    renderResolvedAuthUI(user, profileName);
+                }
+
+                const [adminCfg, userDoc, managedResult] = prefetched
+                    ? [prefetched.adminCfg, prefetched.userDoc, prefetched.managedResult]
+                    : await Promise.all([
+                        getAdminSettings(),
+                        getDoc(doc(db, "users", user.uid)).catch((err) => ({ __error: err, exists: () => false })),
+                        detectCoOrganizerTournaments(user.uid, user.email, { includeInactive: true })
+                    ]);
+                if (mySeq !== authSyncSeq) return;
+
+                const userDocErrored = !!(userDoc && userDoc.__error);
+                const managedIds = Array.isArray(managedResult?.ids) ? managedResult.ids : (Array.isArray(managedResult) ? managedResult : []);
+                const managedErrored = !!managedResult?.hadError;
+                const isAdminEmail = isAuthorizedAdminEmail(user.email, adminCfg);
+
+                if (userDoc && typeof userDoc.exists === 'function' && userDoc.exists()) {
                     let ud = userDoc.data();
                     userRole = isAdminEmail ? 'super_admin' : (ud.role || 'fan');
                     userTourneyId = ud.tournamentId || null;
@@ -3730,6 +3846,12 @@
                     userTourneyId = managedIds[0];
                     currentUserEmail = user.email;
                     profileName = user.displayName || user.email?.split('@')[0] || 'Organizer';
+                } else if (userDocErrored && cachedProfile && cachedProfile.role) {
+                    // Transient offline/network error: keep previously verified role rather than dropping UI or logging out
+                    userRole = cachedProfile.role;
+                    userTourneyId = cachedProfile.tourneyId || null;
+                    currentUserEmail = cachedProfile.email || user.email;
+                    profileName = cachedProfile.profileName || user.email?.split('@')[0] || 'User';
                 } else {
                     userRole = 'fan';
                     userTourneyId = null;
@@ -3741,65 +3863,43 @@
                     if (managedIds.length > 0) {
                         userRole = 'organizer';
                         if (!userTourneyId || !managedIds.includes(userTourneyId)) userTourneyId = managedIds[0];
-                    } else if (userRole === 'organizer') {
+                    } else if (userRole === 'organizer' && !managedErrored && !userDocErrored) {
                         userRole = 'fan';
                         userTourneyId = null;
                     }
+                }
+
+                if (userRole !== 'pending' && !userDocErrored) {
+                    saveStoredAuthProfile({
+                        uid: user.uid,
+                        role: userRole,
+                        tourneyId: userTourneyId || null,
+                        email: currentUserEmail || user.email || '',
+                        profileName
+                    });
                 }
             } else {
                 userRole = 'fan';
                 userTourneyId = null;
                 currentUserEmail = null;
+                saveStoredAuthProfile(null);
             }
 
-            if (userRole === 'pending') {
+            if (isAuthFlowInProgress) return;
+
+            if (user && userRole === 'pending') {
                 isAdmin = false;
+                saveStoredAuthProfile(null);
                 showWarning("Your organizer request & payment proof are pending admin review.");
                 await signOut(auth);
                 return;
             }
 
-            if (isAuthFlowInProgress) return;
-
-            if (user && !user.emailVerified && userRole === 'fan') {
-                isAdmin = false;
-                await signOut(auth);
-                return;
-            }
-
-            const profileNameEl = document.getElementById('profile-name');
-            const profileEmailEl = document.getElementById('profile-email');
-            const profileAvatar = document.getElementById('profile-avatar');
-            const logoutBtn = document.getElementById('profile-logout-btn');
-            if (profileNameEl) profileNameEl.innerText = profileName;
-            if (profileEmailEl) profileEmailEl.innerText = user ? `${currentUserEmail || user.email || ''} • ${userRole.replace('_', ' ')}` : 'Login is optional. Scores stay open.';
-            if (profileAvatar) profileAvatar.innerText = profileName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'SP';
-            if (logoutBtn) logoutBtn.style.display = user ? '' : 'none';
-
-            applyRoleUIState();
-            renderTournamentsList();
-            renderTopLeagues();
-
-            if (window.currentMatch) {
-                document.getElementById('mc-admin-buttons').style.display = canManageMatch(window.currentMatch) ? 'flex' : 'none';
-                updateMatchFollowButton();
-            }
-            renderAnnouncements();
-            renderTeamsTab();
-            if (activeTournamentId) {
-                let t = allTournaments.find(x => x.id === activeTournamentId);
-                if (t) buildTournamentBrackets(t);
-                syncDrawButtonState(activeTournamentId);
-            }
-            if (pendingOpenTournamentId && allTournaments.some(t => t.id === pendingOpenTournamentId)) {
-                const toOpen = pendingOpenTournamentId;
-                pendingOpenTournamentId = null;
-                openTournamentHub(toOpen);
-            }
-            if (pendingHashRoute) applyHashRoute();
+            renderResolvedAuthUI(user, profileName);
         }
 
         onAuthStateChanged(auth, async (user) => {
+            if (isAuthFlowInProgress) return;
             await syncAuthStateForUser(user);
         });
 
@@ -3881,13 +3981,15 @@
             try {
                 const cred = await signInWithEmailAndPassword(auth, email, pass);
                 const user = cred.user;
-                const isAdminEmail = isAuthorizedAdminEmail(user.email);
-                let docRole = null;
-                const [userDoc, managedIds] = await Promise.all([
-                    getDoc(doc(db, "users", user.uid)).catch(() => null),
-                    isAdminEmail ? Promise.resolve([]) : detectCoOrganizerTournaments(user.uid, user.email)
+                const [adminCfg, userDoc, managedResult] = await Promise.all([
+                    getAdminSettings(),
+                    getDoc(doc(db, "users", user.uid)).catch((err) => ({ __error: err, exists: () => false })),
+                    detectCoOrganizerTournaments(user.uid, user.email, { includeInactive: true })
                 ]);
-                if (userDoc && userDoc.exists()) docRole = userDoc.data()?.role || null;
+                const isAdminEmail = isAuthorizedAdminEmail(user.email, adminCfg);
+                let docRole = null;
+                if (userDoc && typeof userDoc.exists === 'function' && userDoc.exists()) docRole = userDoc.data()?.role || null;
+                const managedIds = managedResult?.ids || [];
                 const isPrivileged = isAdminEmail
                     || docRole === 'super_admin'
                     || docRole === 'organizer'
@@ -3908,7 +4010,7 @@
                 isAuthFlowInProgress = false;
                 window.closeAuthModal();
                 showSuccess('Logged in.');
-                syncAuthStateForUser(user).catch(console.error);
+                await syncAuthStateForUser(user, { adminCfg, userDoc, managedResult });
             } catch (e) {
                 isAuthFlowInProgress = false;
                 showError(e.message || 'Login failed.');
@@ -4020,6 +4122,7 @@
 
         window.logoutAdmin = () => {
             clearAuthInputs();
+            saveStoredAuthProfile(null);
             return signOut(auth);
         };
 
@@ -5462,21 +5565,39 @@
 
         window.createBracketMatch = () => window.createMatch(true);
         window.deleteCurrentMatch = async () => {
-            if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
+            const targetMatch = window.currentMatch;
+            if (!targetMatch) return;
+            if (userRole !== 'super_admin' && !ensureTournamentAccess(targetMatch.tournamentId)) return;
             if (await uiConfirm("Permanently delete this match?", { title: 'Delete Match', confirmText: 'Delete', danger: true })) {
-                const targetId = window.currentMatch.id;
+                const targetId = targetMatch.id;
+                const previousMatches = [...allMatches];
                 window.closeMatchCenter();
                 allMatches = allMatches.filter(m => m.id !== targetId);
-                renderFilteredMatches();
+                renderMatchLists();
                 if (activeTournamentId) {
                     const tourney = allTournaments.find(t => t.id === activeTournamentId);
-                    if (tourney) renderTournamentMatches(activeTournamentId, tourney);
+                    recalculateTournamentStats(activeTournamentId);
+                    if (tourney) buildTournamentBrackets(tourney);
+                    renderTournamentMatches(activeTournamentId);
+                    syncDrawButtonState(activeTournamentId);
                 }
-                await Promise.all([
-                    deleteMatchArtifacts(targetId).catch(() => {}),
-                    deleteDoc(doc(db, "matches", targetId))
-                ]);
-                showSuccess("Match deleted.");
+                try {
+                    await deleteDoc(doc(db, "matches", targetId));
+                    deleteMatchArtifacts(targetId).catch(() => {});
+                    showSuccess("Match deleted.");
+                } catch (err) {
+                    console.error("Delete Match Error:", err);
+                    allMatches = previousMatches;
+                    renderMatchLists();
+                    if (activeTournamentId) {
+                        const tourney = allTournaments.find(t => t.id === activeTournamentId);
+                        recalculateTournamentStats(activeTournamentId);
+                        if (tourney) buildTournamentBrackets(tourney);
+                        renderTournamentMatches(activeTournamentId);
+                        syncDrawButtonState(activeTournamentId);
+                    }
+                    showError("Failed to delete match: " + (err?.message || "Permission denied."));
+                }
             }
         }
 
@@ -7214,7 +7335,7 @@
 
                 if (btnAssign) btnAssign.style.display = 'none';
                 if (btnEditMatch) btnEditMatch.style.display = isOrg ? 'inline-flex' : 'none';
-                if (btnDel) btnDel.style.display = isOrg ? 'block' : 'none';
+                if (btnDel) btnDel.style.display = isOrg ? 'inline-flex' : 'none';
                 if (btnTrack) {
                     btnTrack.style.display = (isOrg || isScorer) ? 'inline-flex' : 'none';
                     const trackSpan = btnTrack.querySelector('span');
