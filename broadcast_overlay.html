@@ -102,9 +102,16 @@
             display: block;
         }
 
-        /* Hidden video elements container for incoming WebRTC feeds */
+        /* Offscreen active video pool for receiving remote camera WebRTC streams (avoid display:none throttling) */
         #webrtc-video-pool {
-            display: none;
+            position: fixed;
+            left: -9999px;
+            top: 0;
+            width: 2px;
+            height: 2px;
+            opacity: 0.01;
+            pointer-events: none;
+            overflow: hidden;
         }
 
         /* ----------------------------------------------------
@@ -883,7 +890,7 @@
             body.mode-camera .camera-controls-dock .hud-btn,
             body.mode-camera .camera-controls-dock .cam-badge-tag {
                 min-height: 36px;
-                padding: 6px 10px;
+                padding: 5px 8px;
                 font-size: 11px;
                 white-space: nowrap;
             }
@@ -1491,9 +1498,15 @@
                 </button>
 
                 <select id="cam-resolution-select" class="hud-btn" onchange="changeResolution(this.value)" style="background:#0f172a;">
-                    <option value="720p" selected>720p HD</option>
                     <option value="480p">480p SD</option>
+                    <option value="720p" selected>720p HD</option>
                     <option value="1080p">1080p FHD</option>
+                </select>
+
+                <select id="cam-fps-select" class="hud-btn" onchange="changeFrameRate(this.value)" style="background:#0f172a;">
+                    <option value="24">24 FPS</option>
+                    <option value="30" selected>30 FPS</option>
+                    <option value="60">60 FPS</option>
                 </select>
 
                 <button class="hud-btn btn-red" onclick="leaveCameraBroadcast()" title="Stop filming and disconnect">
@@ -1643,10 +1656,11 @@
         let currentPosIndex = Math.max(0, positions.indexOf(initialPos));
         let wakeLockObj = null;
 
-        // Canvas Dimensions (native 720p HD matches mobile camera feeds 1:1 for steady crisp broadcast)
+        // Canvas Dimensions (native 720p @ 30fps default for steady crisp broadcast)
         let canvasW = 1280;
         let canvasH = 720;
-        let targetFpsInterval = 1000 / 30;
+        let targetFps = 30;
+        let targetFpsInterval = 1000 / targetFps;
         let lastDrawTime = 0;
 
         // Camera Operator State (WebRTC Host)
@@ -1655,6 +1669,7 @@
         let localCameraStream = null;
         let activeFacingMode = 'environment';
         let selectedResolution = '720p';
+        let selectedFps = 30;
         let isTorchOn = false;
         let isCameraMicMuted = false;
         let isOnAir = false;
@@ -1663,6 +1678,8 @@
         let cameraViewersUnsub = null;
         let cameraDocUnsub = null;
         let cameraHeartbeat = null;
+        let cameraStatsTimer = null;
+        let lastCamStatsSnapshot = new Map();
 
         // Director & Program Viewer State (WebRTC Viewers)
         const myViewerId = (currentMode === 'director' ? 'dir_' : 'prog_') + Math.random().toString(36).slice(2, 10);
@@ -1708,11 +1725,17 @@
         const VAR_CAM_ID = 'cam_var_replay';
         const VAR_REVIEW_CAM_ID = 'cam_var_review';
         const isSpecialClipCam = (id) => id === VAR_CAM_ID || id === VAR_REVIEW_CAM_ID;
-        const VAR_CAPTURE_INTERVAL_MS = 100;
-        const VAR_MAX_FRAMES = 250;
+        const VAR_CAPTURE_INTERVAL_MS = 150;
+        const VAR_MAX_FRAMES = 180;
         const STINGER_DURATION_MS = 720;
         const varReplayBuffers = new Map();
         const varReplayImgCache = new Map();
+        const revokeFrameUrl = (url) => {
+            if (url && typeof url === 'string' && url.startsWith('blob:')) {
+                try { URL.revokeObjectURL(url); } catch (_) {}
+            }
+            if (url) varReplayImgCache.delete(url);
+        };
         let lastVarCaptureAt = 0;
         let varCaptureCanvas = null;
         let varCaptureCtx = null;
@@ -2381,6 +2404,8 @@
 
         function stopAllLocalCameraResources() {
             if (cameraHeartbeat) { clearInterval(cameraHeartbeat); cameraHeartbeat = null; }
+            if (cameraStatsTimer) { clearInterval(cameraStatsTimer); cameraStatsTimer = null; }
+            lastCamStatsSnapshot.clear();
             if (cameraDocUnsub) { cameraDocUnsub(); cameraDocUnsub = null; }
             if (cameraViewersUnsub) { cameraViewersUnsub(); cameraViewersUnsub = null; }
             Object.values(hostPeerConnections).forEach(pc => { try { pc.close(); } catch (_) {} });
@@ -2419,16 +2444,33 @@
             }
         };
 
-        function getVideoEncodingTargets(res, viewerRole = 'program') {
+        function getVideoEncodingTargets(res = selectedResolution, viewerRole = 'program', fps = selectedFps) {
             const isDirector = viewerRole === 'director';
+            const cleanFps = [24, 30, 60].includes(Number(fps)) ? Number(fps) : 30;
+            const fpsMult = cleanFps === 60 ? 1.3 : (cleanFps === 24 ? 0.85 : 1);
+            let baseMax = 4800000;
+            let baseStart = 2800;
+            let baseMin = 1500;
             if (res === '1080p') {
-                return { maxBitrate: isDirector ? 2600000 : 4000000, startBitrateKbps: isDirector ? 1600 : 2500, minBitrateKbps: 900, maxFramerate: 30 };
+                baseMax = isDirector ? 6500000 : 8000000;
+                baseStart = isDirector ? 3500 : 4500;
+                baseMin = 2000;
+            } else if (res === '480p') {
+                baseMax = isDirector ? 2000000 : 2500000;
+                baseStart = 1400;
+                baseMin = 700;
+            } else {
+                // High bitrate headroom prevents square macroblocks when panning quickly across grass/crowd at 720p
+                baseMax = isDirector ? 4000000 : 4800000;
+                baseStart = isDirector ? 2400 : 2800;
+                baseMin = 1400;
             }
-            if (res === '480p') {
-                return { maxBitrate: isDirector ? 900000 : 1200000, startBitrateKbps: 750, minBitrateKbps: 400, maxFramerate: 30 };
-            }
-            // Default 720p HD sweet spot: sharp sports frames without Wi-Fi saturation or thermal throttling
-            return { maxBitrate: isDirector ? 1800000 : 2600000, startBitrateKbps: isDirector ? 1200 : 1800, minBitrateKbps: 800, maxFramerate: 30 };
+            return {
+                maxBitrate: Math.round(baseMax * fpsMult),
+                startBitrateKbps: Math.round(baseStart * fpsMult),
+                minBitrateKbps: Math.round(baseMin * (cleanFps === 24 ? 0.9 : 1)),
+                maxFramerate: cleanFps
+            };
         }
 
         function preferHardwareVideoCodecs(pc) {
@@ -2436,11 +2478,15 @@
                 if (typeof RTCRtpSender === 'undefined' || !RTCRtpSender.getCapabilities || !pc.getTransceivers) return;
                 const caps = RTCRtpSender.getCapabilities('video');
                 if (!caps || !Array.isArray(caps.codecs)) return;
-                // Prioritize H.264 (hardware-accelerated on phones) ahead of VP9/VP8
-                const h264 = caps.codecs.filter(c => /video\/h264/i.test(c.mimeType));
+                // Prefer High/Main H.264 -> VP9 -> other H.264 -> VP8 -> rest to avoid Constrained Baseline macroblocking on pans
+                const isH264 = c => /video\/h264/i.test(c.mimeType);
+                const isHighOrMain = c => isH264(c) && /profile-level-id=(?:64|4d)/i.test(c.sdpFmtpLine || '');
+                const h264High = caps.codecs.filter(isHighOrMain);
                 const vp9 = caps.codecs.filter(c => /video\/vp9/i.test(c.mimeType));
-                const rest = caps.codecs.filter(c => !/video\/(h264|vp9)/i.test(c.mimeType));
-                const ordered = [...h264, ...vp9, ...rest];
+                const h264Other = caps.codecs.filter(c => isH264(c) && !isHighOrMain(c));
+                const vp8 = caps.codecs.filter(c => /video\/vp8/i.test(c.mimeType));
+                const rest = caps.codecs.filter(c => !/video\/(h264|vp9|vp8)/i.test(c.mimeType));
+                const ordered = [...h264High, ...vp9, ...h264Other, ...vp8, ...rest];
                 pc.getTransceivers().forEach((t) => {
                     if (t.sender?.track?.kind === 'video' && typeof t.setCodecPreferences === 'function' && ordered.length) {
                         t.setCodecPreferences(ordered);
@@ -2451,7 +2497,7 @@
 
         async function applySenderQualityTuning(pc, viewerRole = 'program') {
             if (!pc || typeof pc.getSenders !== 'function') return;
-            const targets = getVideoEncodingTargets(selectedResolution, viewerRole);
+            const targets = getVideoEncodingTargets(selectedResolution, viewerRole, selectedFps);
             for (const sender of pc.getSenders()) {
                 if (!sender.track) continue;
                 if (sender.track.kind === 'video') {
@@ -2486,36 +2532,100 @@
             }
         }
 
-        function applySdpBitrateHints(sdp, res, viewerRole = 'program') {
+        function applySdpBitrateHints(sdp, res, viewerRole = 'program', answerCeilingKbps = 0) {
             if (!sdp) return sdp;
             try {
-                const { startBitrateKbps, minBitrateKbps, maxBitrate } = getVideoEncodingTargets(res, viewerRole);
-                const maxBitrateKbps = Math.round(maxBitrate / 1000);
+                const { startBitrateKbps, minBitrateKbps, maxBitrate } = getVideoEncodingTargets(res, viewerRole, selectedFps);
+                const maxBitrateKbps = answerCeilingKbps > 0 ? answerCeilingKbps : Math.round(maxBitrate / 1000);
+                const bitrateAttrs = `x-google-min-bitrate=${minBitrateKbps};x-google-start-bitrate=${startBitrateKbps};x-google-max-bitrate=${maxBitrateKbps}`;
                 const lines = sdp.split('\r\n');
+                const fmtpPts = new Set();
+                let inVideoScan = false;
+                for (const line of lines) {
+                    if (line.startsWith('m=video ')) inVideoScan = true;
+                    else if (line.startsWith('m=')) inVideoScan = false;
+                    else if (inVideoScan && line.startsWith('a=fmtp:')) fmtpPts.add(line.slice(7).split(' ')[0]);
+                }
+
                 let inVideo = false;
+                let insertedBas = false;
                 const videoPts = [];
                 const out = [];
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i];
                     if (line.startsWith('m=video ')) {
                         inVideo = true;
+                        insertedBas = false;
                         videoPts.push(...line.split(' ').slice(3));
+                        out.push(line);
+                        continue;
                     } else if (line.startsWith('m=')) {
                         inVideo = false;
+                    }
+                    if (inVideo && !insertedBas && line.startsWith('b=AS:')) {
+                        insertedBas = true;
+                        out.push(`b=AS:${maxBitrateKbps}`);
+                        continue;
+                    }
+                    if (inVideo && !insertedBas && line.startsWith('a=')) {
+                        insertedBas = true;
+                        out.push(`b=AS:${maxBitrateKbps}`);
                     }
                     if (inVideo && line.startsWith('a=fmtp:')) {
                         const pt = line.slice(7).split(' ')[0];
                         if (videoPts.includes(pt) && !line.includes('x-google-start-bitrate')) {
-                            out.push(`${line};x-google-min-bitrate=${minBitrateKbps};x-google-start-bitrate=${startBitrateKbps};x-google-max-bitrate=${maxBitrateKbps}`);
+                            out.push(`${line};${bitrateAttrs}`);
                             continue;
                         }
                     }
                     out.push(line);
+                    if (inVideo && line.startsWith('a=rtpmap:')) {
+                        const pt = line.slice(9).split(' ')[0];
+                        const codecName = (line.split(' ')[1] || '').split('/')[0].toUpperCase();
+                        if (videoPts.includes(pt) && !fmtpPts.has(pt) && ['H264', 'VP8', 'VP9', 'AV1'].includes(codecName)) {
+                            out.push(`a=fmtp:${pt} ${bitrateAttrs}`);
+                        }
+                    }
                 }
                 return out.join('\r\n');
             } catch (_) {
                 return sdp;
             }
+        }
+
+        function startCameraStatsMonitor() {
+            if (cameraStatsTimer) return;
+            cameraStatsTimer = setInterval(async () => {
+                if (currentMode !== 'camera') return;
+                const statusEl = document.getElementById('cam-status-text');
+                if (!statusEl) return;
+                const pcs = Object.entries(hostPeerConnections);
+                if (pcs.length === 0) return;
+                // Prefer reporting the active program peer stats if present, otherwise first peer
+                const chosen = pcs.find(([id]) => id.startsWith('prog_')) || pcs[0];
+                const [viewerId, pc] = chosen;
+                if (!pc || pc.iceConnectionState === 'closed' || pc.connectionState === 'closed') return;
+                try {
+                    const stats = await pc.getStats();
+                    let outReport = null;
+                    stats.forEach((r) => {
+                        if (r.type === 'outbound-rtp' && r.kind === 'video' && !r.isRemote) outReport = r;
+                    });
+                    if (!outReport) return;
+                    const prev = lastCamStatsSnapshot.get(viewerId);
+                    lastCamStatsSnapshot.set(viewerId, { bytesSent: outReport.bytesSent || 0, timestamp: outReport.timestamp || Date.now() });
+                    if (!prev) return;
+                    const dt = (outReport.timestamp - prev.timestamp) / 1000;
+                    if (dt <= 0) return;
+                    const mbps = (((outReport.bytesSent - prev.bytesSent) * 8) / dt / 1000000).toFixed(1);
+                    const fw = outReport.frameWidth || '';
+                    const fh = outReport.frameHeight || '';
+                    const fps = outReport.framesPerSecond ? Math.round(outReport.framesPerSecond) : selectedFps;
+                    const lim = outReport.qualityLimitationReason;
+                    const suffix = (lim && lim !== 'none') ? ` (${lim})` : '';
+                    statusEl.innerText = fw && fh ? `${fh}p • ${fps}fps • ${mbps}Mbps${suffix}` : `${selectedResolution} • ${fps}fps • ${mbps}Mbps`;
+                } catch (_) {}
+            }, 2500);
         }
 
         function syncCameraViewfinderFit() {
@@ -2567,7 +2677,7 @@
                             facingMode: { ideal: activeFacingMode },
                             width: { ideal: width },
                             height: { ideal: height },
-                            frameRate: { ideal: 30, max: 30 }
+                            frameRate: { ideal: selectedFps, max: selectedFps }
                         },
                         audio: {
                             echoCancellation: true,
@@ -2611,7 +2721,7 @@
                 video.srcObject = localCameraStream;
                 try { await video.play(); } catch (_) {}
                 syncCameraViewfinderFit();
-                if (statusLabel) statusLabel.innerText = `Camera Ready (${selectedResolution})`;
+                if (statusLabel) statusLabel.innerText = `${selectedResolution} • ${selectedFps}fps`;
 
                 for (const [viewerId, pc] of Object.entries(hostPeerConnections)) {
                     const senders = pc.getSenders();
@@ -2640,6 +2750,7 @@
 
         function startCameraHostViewerListener() {
             if (!matchId || !sessionKey || !assignedCamId) return;
+            startCameraStatsMonitor();
             const viewersColl = collection(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", assignedCamId, "viewers");
             cameraViewersUnsub = onSnapshot(viewersColl, (snapshot) => {
                 snapshot.docChanges().forEach(async (change) => {
@@ -2674,10 +2785,20 @@
                             }
                         };
 
+                        pc.oniceconnectionstatechange = () => {
+                            if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+                                applySenderQualityTuning(pc, viewerRole);
+                            }
+                        };
+
                         try {
                             const offer = await pc.createOffer();
                             const tunedSdp = applySdpBitrateHints(offer.sdp, selectedResolution, viewerRole);
-                            await pc.setLocalDescription({ type: offer.type, sdp: tunedSdp });
+                            try {
+                                await pc.setLocalDescription({ type: offer.type, sdp: tunedSdp });
+                            } catch (_) {
+                                await pc.setLocalDescription(offer);
+                            }
                             await applySenderQualityTuning(pc, viewerRole);
                             await updateDoc(viewerDocRef, {
                                 offer: { type: offer.type, sdp: pc.localDescription?.sdp || tunedSdp },
@@ -2693,8 +2814,10 @@
                     if (!pc) return;
 
                     if (vData.answer && pc.signalingState === 'have-local-offer') {
+                        const viewerRole = vData.role || (viewerId.startsWith('dir_') ? 'director' : 'program');
                         try {
                             await pc.setRemoteDescription(new RTCSessionDescription(vData.answer));
+                            await applySenderQualityTuning(pc, viewerRole);
                         } catch (e) {
                             console.warn("Host setRemoteDescription error:", e);
                         }
@@ -2753,9 +2876,42 @@
             }
         };
 
+        async function applyLiveCameraConstraintsAndBitrate() {
+            const statusLabel = document.getElementById('cam-status-text');
+            let width = 1280, height = 720;
+            if (selectedResolution === '1080p') { width = 1920; height = 1080; }
+            if (selectedResolution === '480p') { width = 854; height = 480; }
+            const vTrack = localCameraStream?.getVideoTracks()?.[0];
+            if (vTrack && typeof vTrack.applyConstraints === 'function') {
+                try {
+                    await vTrack.applyConstraints({
+                        width: { ideal: width },
+                        height: { ideal: height },
+                        frameRate: { ideal: selectedFps, max: selectedFps }
+                    });
+                    syncCameraViewfinderFit();
+                    for (const [viewerId, pc] of Object.entries(hostPeerConnections)) {
+                        const viewerRole = viewerId.startsWith('dir_') ? 'director' : 'program';
+                        await applySenderQualityTuning(pc, viewerRole);
+                    }
+                    if (statusLabel) statusLabel.innerText = `${selectedResolution} • ${selectedFps}fps`;
+                    return true;
+                } catch (_) {}
+            }
+            return await startLocalCamera();
+        }
+
         window.changeResolution = async (res) => {
-            selectedResolution = res;
-            await startLocalCamera();
+            selectedResolution = ['480p', '720p', '1080p'].includes(res) ? res : '720p';
+            await applyLiveCameraConstraintsAndBitrate();
+            showToast(`Camera: ${selectedResolution} @ ${selectedFps}fps`);
+        };
+
+        window.changeFrameRate = async (fps) => {
+            const num = Number(fps);
+            selectedFps = [24, 30, 60].includes(num) ? num : 30;
+            await applyLiveCameraConstraintsAndBitrate();
+            showToast(`Camera frame rate: ${selectedFps} FPS`);
         };
 
         /* ====================================================
@@ -2926,9 +3082,14 @@
                     try {
                         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
                         const answer = await pc.createAnswer();
-                        await pc.setLocalDescription(answer);
+                        const tunedAnsSdp = applySdpBitrateHints(answer.sdp, '1080p', currentMode, 8000);
+                        try {
+                            await pc.setLocalDescription({ type: answer.type, sdp: tunedAnsSdp });
+                        } catch (_) {
+                            await pc.setLocalDescription(answer);
+                        }
                         await updateDoc(viewerDocRef, {
-                            answer: { type: answer.type, sdp: answer.sdp }
+                            answer: { type: answer.type, sdp: pc.localDescription?.sdp || tunedAnsSdp }
                         });
                     } catch (e) {
                         console.warn(`Viewer answer error for ${camId}:`, e);
@@ -3323,11 +3484,23 @@
                         else { dh = 480; dw = 480 * sr; dx = (854 - dw) / 2; }
                     }
                     varCaptureCtx.drawImage(src, dx, dy, dw, dh);
-                    const dataUrl = varCaptureCanvas.toDataURL('image/jpeg', 0.72);
-                    let bucket = varReplayBuffers.get(sourceId);
-                    if (!bucket) { bucket = { frames: [] }; varReplayBuffers.set(sourceId, bucket); }
-                    bucket.frames.push({ ts, dataUrl });
-                    if (bucket.frames.length > VAR_MAX_FRAMES) bucket.frames.shift();
+                    const pushProgBlob = (dataUrl) => {
+                        if (!dataUrl) return;
+                        let bucket = varReplayBuffers.get(sourceId);
+                        if (!bucket) { bucket = { frames: [] }; varReplayBuffers.set(sourceId, bucket); }
+                        bucket.frames.push({ ts, dataUrl });
+                        while (bucket.frames.length > VAR_MAX_FRAMES) {
+                            const evicted = bucket.frames.shift();
+                            revokeFrameUrl(evicted?.dataUrl);
+                        }
+                    };
+                    if (typeof varCaptureCanvas.toBlob === 'function') {
+                        varCaptureCanvas.toBlob((blob) => {
+                            if (blob) pushProgBlob(URL.createObjectURL(blob));
+                        }, 'image/jpeg', 0.68);
+                    } else {
+                        pushProgBlob(varCaptureCanvas.toDataURL('image/jpeg', 0.68));
+                    }
                 } catch (_) {}
             };
             if (streamCanvas) pushSrc('program', streamCanvas, streamCanvas.width, streamCanvas.height);

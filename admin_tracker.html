@@ -1156,7 +1156,7 @@
                         </div>
 
                         <canvas id="director-stream-canvas" width="1280" height="720" style="display:none;"></canvas>
-                        <div id="webrtc-video-pool" style="display:none;"></div>
+                        <div id="webrtc-video-pool" style="position:fixed; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; pointer-events:none; overflow:hidden;"></div>
 
                         <div class="director-controls-grid">
                             <div class="mixer-box">
@@ -1168,9 +1168,15 @@
                                     <button type="button" class="ctrl-btn" onclick="addLocalScreenShare()">Screen Share</button>
                                 </div>
                                 <div class="director-action-row">
-                                    <select onchange="setDirectorResolution(this.value)" aria-label="Broadcast resolution" style="flex:1; min-width:110px;">
-                                        <option value="720p" selected>720p HD (Crisp &amp; Stable Default)</option>
+                                    <select id="director-res-select" onchange="setDirectorResolution(this.value)" aria-label="Broadcast resolution" style="flex:1; min-width:105px;">
+                                        <option value="480p">480p SD (Low Bandwidth)</option>
+                                        <option value="720p" selected>720p HD (Default)</option>
                                         <option value="1080p">1080p Full HD</option>
+                                    </select>
+                                    <select id="director-fps-select" onchange="setDirectorFrameRate(this.value)" aria-label="Broadcast frame rate" style="flex:1; min-width:95px;">
+                                        <option value="24">24 FPS (Stable)</option>
+                                        <option value="30" selected>30 FPS (Default)</option>
+                                        <option value="60">60 FPS (Smooth)</option>
                                     </select>
                                     <button type="button" class="ctrl-btn" onclick="cycleScorebugPosition()">Move Scorebug</button>
                                 </div>
@@ -1700,6 +1706,7 @@
         };
         window.lockAudioToCamera = (camId) => directorEngine.lockAudioToCamera(camId);
         window.setDirectorResolution = (res) => directorEngine.setDirectorResolution(res);
+        window.setDirectorFrameRate = (fps) => directorEngine.setDirectorFrameRate(fps);
         window.cycleScorebugPosition = () => directorEngine.cycleScorebugPosition();
         window.openProgramFullscreen = () => directorEngine.openProgramFullscreen();
         window.toggleAutoAlerts = () => directorEngine.toggleAutoAlerts();

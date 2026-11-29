@@ -106,10 +106,12 @@ export function createDirectorEngine({
     let transitionMode = 'cut';
     let transitionProgress = 1.0;
 
-    // Canvas Compositor State (Native 720p HD default matches camera streams for 1:1 sharpness & steady 30fps)
+    // Canvas Compositor State (Native 720p @ 30fps default for stability & crisp 1:1 sharpness)
+    let selectedResolution = '720p';
     let canvasW = 1280;
     let canvasH = 720;
-    const targetFpsInterval = 1000 / 30;
+    let targetFps = 30;
+    let targetFpsInterval = 1000 / targetFps;
     let lastDrawTime = 0;
     let currentPosIndex = 0;
 
@@ -155,10 +157,16 @@ export function createDirectorEngine({
 
     const VAR_CAM_ID = 'cam_var_replay';
     const VAR_REVIEW_CAM_ID = 'cam_var_review';
-    const VAR_CAPTURE_INTERVAL_MS = 100;
-    const VAR_MAX_FRAMES = 250;
+    const VAR_CAPTURE_INTERVAL_MS = 150;
+    const VAR_MAX_FRAMES = 180;
     const STINGER_DURATION_MS = 720;
     const varReplayBuffers = new Map(); // sourceId -> { label, frames: [{ ts, clockStr, dataUrl }] }
+    const revokeFrameUrl = (url) => {
+        if (url && typeof url === 'string' && url.startsWith('blob:')) {
+            try { URL.revokeObjectURL(url); } catch (_) {}
+        }
+        if (url) varReplayImgCache.delete(url);
+    };
     let lastVarCaptureAt = 0;
     let varCaptureCanvas = null;
     let varCaptureCtx = null;
@@ -447,9 +455,15 @@ export function createDirectorEngine({
                 try {
                     await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
                     const answer = await pc.createAnswer();
-                    await pc.setLocalDescription(answer);
+                    let ansSdp = answer.sdp || '';
+                    try {
+                        ansSdp = ansSdp.replace(/^m=video .*$/m, (m) => `${m}\r\nb=AS:6500`);
+                        await pc.setLocalDescription({ type: answer.type, sdp: ansSdp });
+                    } catch (_) {
+                        await pc.setLocalDescription(answer);
+                    }
                     await updateDoc(viewerDocRef, {
-                        answer: { type: answer.type, sdp: answer.sdp }
+                        answer: { type: answer.type, sdp: pc.localDescription?.sdp || answer.sdp }
                     });
                 } catch (e) {
                     console.warn(`Viewer answer error for ${camId}:`, e);
@@ -552,7 +566,7 @@ export function createDirectorEngine({
 
         const progCount = varReplayBuffers.get('program')?.frames?.length || 0;
         const liveSourceCount = Object.keys(onlineCameras).reduce((acc, id) => Math.max(acc, varReplayBuffers.get(id)?.frames?.length || 0), progCount);
-        const readySecs = (liveSourceCount * 0.1).toFixed(0);
+        const readySecs = Math.round((liveSourceCount * VAR_CAPTURE_INTERVAL_MS) / 1000);
 
         camIds.forEach((camId) => {
             const isReplayTile = camId === VAR_CAM_ID;
@@ -573,85 +587,130 @@ export function createDirectorEngine({
 
             tile.className = `camera-tile ${isActive ? 'is-active' : ''} ${isPreview ? 'is-preview' : ''} ${isPinned ? 'is-pinned' : ''}`;
             if (isReplayTile) {
-                tile.innerHTML = `
-                    <div class="cam-tile-video-container" onclick="${isActive ? 'stopVarOnAirReplay()' : `setActiveCamera('${VAR_CAM_ID}', true)`}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#090d16; padding:12px; text-align:center;">
-                        <canvas id="thumb-replay-canvas" width="320" height="180" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:${isActive ? '1' : '0.45'};"></canvas>
-                        <div class="cam-tile-overlay-top" style="z-index:2;">
-                            <span class="cam-name-pill" style="background:#0284c7; color:#fff;">REPLAY</span>
-                            <div style="display:flex; gap:4px; align-items:center;">
-                                ${isPinned ? '<span class="cam-pin-badge">PINNED</span>' : ''}
-                                <span class="cam-tally-pill">${isActive ? 'ON AIR' : `${readySecs}s READY`}</span>
+                if (tile.dataset.tileKind !== 'replay') {
+                    tile.dataset.tileKind = 'replay';
+                    tile.innerHTML = `
+                        <div class="cam-tile-video-container" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#090d16; padding:12px; text-align:center;">
+                            <canvas id="thumb-replay-canvas" width="320" height="180" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;"></canvas>
+                            <div class="cam-tile-overlay-top" style="z-index:2;">
+                                <span class="cam-name-pill" style="background:#0284c7; color:#fff;">REPLAY</span>
+                                <div style="display:flex; gap:4px; align-items:center;">
+                                    <span class="cam-pin-badge" style="display:none;">PINNED</span>
+                                    <span class="cam-tally-pill"></span>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="cam-tile-controls">
-                        <button type="button" class="cam-tile-btn btn-take" onclick="${isActive ? 'stopVarOnAirReplay()' : `setActiveCamera('${VAR_CAM_ID}', true)`}">
-                            ${isActive ? 'RETURN LIVE' : 'TAKE REPLAY'}
-                        </button>
-                        <button type="button" class="cam-tile-btn btn-pin ${isPinned ? 'is-pinned' : ''}" onclick="togglePinCamera('${VAR_CAM_ID}')" title="${isPinned ? 'Unpin Replay tile' : 'Pin Replay tile first'}">
-                            ${isPinned ? 'Pinned' : 'Pin'}
-                        </button>
-                    </div>
-                `;
+                        <div class="cam-tile-controls">
+                            <button type="button" class="cam-tile-btn btn-take"></button>
+                            <button type="button" class="cam-tile-btn btn-pin" onclick="togglePinCamera('${VAR_CAM_ID}')"></button>
+                        </div>
+                    `;
+                }
+                const box = tile.querySelector('.cam-tile-video-container');
+                const canvas = tile.querySelector('#thumb-replay-canvas');
+                const pinBadge = tile.querySelector('.cam-pin-badge');
+                const tally = tile.querySelector('.cam-tally-pill');
+                const takeBtn = tile.querySelector('.btn-take');
+                const pinBtn = tile.querySelector('.btn-pin');
+                if (canvas) canvas.style.opacity = isActive ? '1' : '0.45';
+                if (pinBadge) pinBadge.style.display = isPinned ? '' : 'none';
+                if (tally) tally.innerText = isActive ? 'ON AIR' : `${readySecs}s READY`;
+                const handler = isActive ? () => stopVarOnAirReplay() : () => setActiveCamera(VAR_CAM_ID, true);
+                if (box) box.onclick = handler;
+                if (takeBtn) { takeBtn.onclick = handler; takeBtn.innerText = isActive ? 'RETURN LIVE' : 'TAKE REPLAY'; }
+                if (pinBtn) {
+                    pinBtn.classList.toggle('is-pinned', isPinned);
+                    pinBtn.innerText = isPinned ? 'Pinned' : 'Pin';
+                    pinBtn.title = isPinned ? 'Unpin Replay tile' : 'Pin Replay tile first';
+                }
                 return;
             }
             if (isVarTile) {
+                if (tile.dataset.tileKind !== 'var') {
+                    tile.dataset.tileKind = 'var';
+                    tile.innerHTML = `
+                        <div class="cam-tile-video-container" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#090d16; padding:12px; text-align:center;">
+                            <canvas id="thumb-var-canvas" width="320" height="180" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;"></canvas>
+                            <div class="cam-tile-overlay-top" style="z-index:2;">
+                                <span class="cam-name-pill" style="background:#dc2626; color:#fff;">VAR REVIEW</span>
+                                <div style="display:flex; gap:4px; align-items:center;">
+                                    <span class="cam-pin-badge" style="display:none;">PINNED</span>
+                                    <span class="cam-tally-pill"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cam-tile-controls">
+                            <button type="button" class="cam-tile-btn btn-take"></button>
+                            <button type="button" class="cam-tile-btn btn-pin" onclick="togglePinCamera('${VAR_REVIEW_CAM_ID}')"></button>
+                            <button type="button" class="cam-tile-btn" onclick="openVarReviewModal()" title="Open VAR Scrubber & Angles">Review</button>
+                        </div>
+                    `;
+                }
+                const box = tile.querySelector('.cam-tile-video-container');
+                const canvas = tile.querySelector('#thumb-var-canvas');
+                const pinBadge = tile.querySelector('.cam-pin-badge');
+                const tally = tile.querySelector('.cam-tally-pill');
+                const takeBtn = tile.querySelector('.btn-take');
+                const pinBtn = tile.querySelector('.btn-pin');
+                if (canvas) canvas.style.opacity = isActive ? '1' : '0.45';
+                if (pinBadge) pinBadge.style.display = isPinned ? '' : 'none';
+                if (tally) tally.innerText = isActive ? 'ON AIR • MANUAL' : `${readySecs}s READY`;
+                const handler = isActive ? () => stopVarManualReview() : () => takeVarReviewOnAir();
+                if (box) box.onclick = handler;
+                if (takeBtn) { takeBtn.onclick = handler; takeBtn.innerText = isActive ? 'RETURN LIVE' : 'TAKE VAR'; }
+                if (pinBtn) {
+                    pinBtn.classList.toggle('is-pinned', isPinned);
+                    pinBtn.innerText = isPinned ? 'Pinned' : 'Pin';
+                    pinBtn.title = isPinned ? 'Unpin VAR tile' : 'Pin VAR tile first';
+                }
+                return;
+            }
+
+            if (tile.dataset.tileKind !== 'cam') {
+                tile.dataset.tileKind = 'cam';
                 tile.innerHTML = `
-                    <div class="cam-tile-video-container" onclick="${isActive ? 'stopVarManualReview()' : 'takeVarReviewOnAir()'}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:#090d16; padding:12px; text-align:center;">
-                        <canvas id="thumb-var-canvas" width="320" height="180" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:${isActive ? '1' : '0.45'};"></canvas>
-                        <div class="cam-tile-overlay-top" style="z-index:2;">
-                            <span class="cam-name-pill" style="background:#dc2626; color:#fff;">VAR REVIEW</span>
+                    <div class="cam-tile-video-container" onclick="setActiveCamera('${escapeHtml(camId)}', true)">
+                        <video class="cam-tile-video" id="thumb-video-${escapeHtml(camId)}" autoplay playsinline muted></video>
+                        <div class="cam-tile-overlay-top">
+                            <span class="cam-name-pill"></span>
                             <div style="display:flex; gap:4px; align-items:center;">
-                                ${isPinned ? '<span class="cam-pin-badge">PINNED</span>' : ''}
-                                <span class="cam-tally-pill">${isActive ? 'ON AIR • MANUAL' : `${readySecs}s READY`}</span>
+                                <span class="cam-pin-badge" style="display:none;">PINNED</span>
+                                <span class="cam-tally-pill"></span>
                             </div>
                         </div>
                     </div>
                     <div class="cam-tile-controls">
-                        <button type="button" class="cam-tile-btn btn-take" onclick="${isActive ? 'stopVarManualReview()' : 'takeVarReviewOnAir()'}">
-                            ${isActive ? 'RETURN LIVE' : 'TAKE VAR'}
-                        </button>
-                        <button type="button" class="cam-tile-btn btn-pin ${isPinned ? 'is-pinned' : ''}" onclick="togglePinCamera('${VAR_REVIEW_CAM_ID}')" title="${isPinned ? 'Unpin VAR tile' : 'Pin VAR tile first'}">
-                            ${isPinned ? 'Pinned' : 'Pin'}
-                        </button>
-                        <button type="button" class="cam-tile-btn" onclick="openVarReviewModal()" title="Open VAR Scrubber & Angles">
-                            Review
+                        <button type="button" class="cam-tile-btn btn-take" onclick="setActiveCamera('${escapeHtml(camId)}', true)"></button>
+                        <button type="button" class="cam-tile-btn btn-pin" onclick="togglePinCamera('${escapeHtml(camId)}')"></button>
+                        <button type="button" class="cam-tile-btn btn-kick" onclick="rejectOrKickCamera('${escapeHtml(camId)}')" title="Remove Camera">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
                         </button>
                     </div>
                 `;
-                return;
             }
 
-            tile.innerHTML = `
-                <div class="cam-tile-video-container" onclick="setActiveCamera('${escapeHtml(camId)}', true)">
-                    <video class="cam-tile-video" id="thumb-video-${escapeHtml(camId)}" autoplay playsinline muted></video>
-                    <div class="cam-tile-overlay-top">
-                        <span class="cam-name-pill">${escapeHtml(camData.name || camId)}</span>
-                        <div style="display:flex; gap:4px; align-items:center;">
-                            ${isPinned ? '<span class="cam-pin-badge">PINNED</span>' : ''}
-                            <span class="cam-tally-pill">${isActive ? 'ON AIR' : (isPreview ? 'PREVIEW' : 'READY')}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="cam-tile-controls">
-                    <button type="button" class="cam-tile-btn btn-take" onclick="setActiveCamera('${escapeHtml(camId)}', true)">
-                        ${isActive ? 'ON AIR' : 'TAKE'}
-                    </button>
-                    <button type="button" class="cam-tile-btn btn-pin ${isPinned ? 'is-pinned' : ''}" onclick="togglePinCamera('${escapeHtml(camId)}')" title="${isPinned ? 'Unpin camera' : 'Pin camera first'}">
-                        ${isPinned ? 'Pinned' : 'Pin'}
-                    </button>
-                    <button type="button" class="cam-tile-btn btn-kick" onclick="rejectOrKickCamera('${escapeHtml(camId)}')" title="Remove Camera">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;">
-                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                        </svg>
-                    </button>
-                </div>
-            `;
+            const namePill = tile.querySelector('.cam-name-pill');
+            const pinBadge = tile.querySelector('.cam-pin-badge');
+            const tallyPill = tile.querySelector('.cam-tally-pill');
+            const takeBtn = tile.querySelector('.btn-take');
+            const pinBtn = tile.querySelector('.btn-pin');
+            if (namePill) namePill.innerText = camData.name || camId;
+            if (pinBadge) pinBadge.style.display = isPinned ? '' : 'none';
+            if (tallyPill) tallyPill.innerText = isActive ? 'ON AIR' : (isPreview ? 'PREVIEW' : 'READY');
+            if (takeBtn) takeBtn.innerText = isActive ? 'ON AIR' : 'TAKE';
+            if (pinBtn) {
+                pinBtn.classList.toggle('is-pinned', isPinned);
+                pinBtn.innerText = isPinned ? 'Pinned' : 'Pin';
+                pinBtn.title = isPinned ? 'Unpin camera' : 'Pin camera first';
+            }
 
             const thumbVid = document.getElementById(`thumb-video-${camId}`);
             if (thumbVid && remoteCameraStreams[camId] && thumbVid.srcObject !== remoteCameraStreams[camId]) {
                 thumbVid.srcObject = remoteCameraStreams[camId];
+                thumbVid.play().catch(() => {});
             }
         });
     }
@@ -660,6 +719,7 @@ export function createDirectorEngine({
         const matchId = getMatchId();
         if (!matchId || !sessionKey || !isAuthorizedOrganizer()) return;
         teardownSessionSubscriptions();
+        varReplayBuffers.forEach((b) => (b.frames || []).forEach((f) => revokeFrameUrl(f?.dataUrl)));
         varReplayBuffers.clear();
 
         const camsColl = collection(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'cams');
@@ -757,7 +817,8 @@ export function createDirectorEngine({
     }
 
     function getCompactFrameDataUrl(dataUrl) {
-        if (!dataUrl || dataUrl.length <= 120000) return dataUrl;
+        if (!dataUrl) return '';
+        if (!dataUrl.startsWith('blob:') && dataUrl.length <= 120000) return dataUrl;
         const cachedImg = varReplayImgCache.get(dataUrl);
         if (!cachedImg || !cachedImg.complete) return '';
         try {
@@ -938,6 +999,7 @@ export function createDirectorEngine({
 
         if (!broadcast) return true;
 
+        const compactSyncUrl = getCompactFrameDataUrl(dataUrl) || dataUrl;
         const channelPayload = {
             active: true,
             mode: 'var',
@@ -950,7 +1012,7 @@ export function createDirectorEngine({
             panX,
             panY,
             returnCamId: prevLive,
-            frameDataUrl: dataUrl
+            frameDataUrl: compactSyncUrl
         };
         broadcastChannel?.postMessage({ type: 'VAR_REPLAY_STATE', varReplay: channelPayload });
 
@@ -1164,12 +1226,49 @@ export function createDirectorEngine({
         showToast(`Transition mode: ${transitionMode.toUpperCase()}`, 'success');
     }
 
+    function getCaptureDims(res = selectedResolution) {
+        if (res === '1080p') return { width: 1920, height: 1080 };
+        if (res === '480p') return { width: 854, height: 480 };
+        return { width: 1280, height: 720 };
+    }
+
     async function addLocalDirectorWebcam() {
         if (!isAuthorizedOrganizer()) return;
         ensureAudioContext();
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
+            const { width, height } = getCaptureDims(selectedResolution);
+            const attempts = [
+                {
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: width },
+                        height: { ideal: height },
+                        frameRate: { ideal: targetFps, max: targetFps }
+                    },
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                },
+                { video: { facingMode: { ideal: 'environment' }, width: { ideal: width }, height: { ideal: height } }, audio: true },
+                { video: { facingMode: { ideal: 'environment' } }, audio: true },
+                { video: true, audio: false }
+            ];
+            let stream = null;
+            let lastErr = null;
+            for (const constraints of attempts) {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    break;
+                } catch (e) {
+                    lastErr = e;
+                    if (e?.name === 'NotAllowedError') throw e;
+                }
+            }
+            if (!stream) throw lastErr || new Error('Camera unavailable');
+
+            stream.getVideoTracks().forEach((t) => { try { t.contentHint = 'motion'; } catch (_) {} });
             const camId = 'cam_director_pc';
+            if (remoteCameraStreams[camId]) {
+                remoteCameraStreams[camId].getTracks().forEach((t) => t.stop());
+            }
             remoteCameraStreams[camId] = stream;
             onlineCameras[camId] = { camId, name: 'This Device Cam', status: 'online', approvalStatus: 'approved' };
             attachStreamToAudioMixer(camId, stream);
@@ -1184,11 +1283,14 @@ export function createDirectorEngine({
                 videoEl.muted = true;
                 pool.appendChild(videoEl);
             }
-            if (videoEl) videoEl.srcObject = stream;
+            if (videoEl) {
+                videoEl.srcObject = stream;
+                videoEl.play().catch(() => {});
+            }
             if (!activeCamId) setActiveCamera(camId, true);
             renderDirectorCameraGrid();
             updateAudioLockOptions();
-            showToast('This device camera added to switcher.', 'success');
+            showToast(`This device camera ready (${selectedResolution} @ ${targetFps}fps).`, 'success');
         } catch (err) {
             showToast('Camera access error: ' + err.message, 'error');
         }
@@ -1270,14 +1372,27 @@ export function createDirectorEngine({
         showToast(`Audio locked to ${onlineCameras[camId]?.name || camId}`, 'success');
     }
 
-    function setDirectorResolution(res) {
-        if (res === '1080p') {
-            canvasW = 1920;
-            canvasH = 1080;
-        } else {
-            canvasW = 1280;
-            canvasH = 720;
+    async function syncLocalDirectorCamConstraints() {
+        const localStream = remoteCameraStreams['cam_director_pc'];
+        if (!localStream) return;
+        const { width, height } = getCaptureDims(selectedResolution);
+        const vTrack = localStream.getVideoTracks()[0];
+        if (vTrack && typeof vTrack.applyConstraints === 'function') {
+            try {
+                await vTrack.applyConstraints({
+                    width: { ideal: width },
+                    height: { ideal: height },
+                    frameRate: { ideal: targetFps, max: targetFps }
+                });
+            } catch (_) {}
         }
+    }
+
+    function setDirectorResolution(res) {
+        selectedResolution = ['480p', '720p', '1080p'].includes(res) ? res : '720p';
+        const dims = getCaptureDims(selectedResolution);
+        canvasW = dims.width;
+        canvasH = dims.height;
         const streamCanvas = getStreamCanvas();
         const previewCanvas = getPreviewCanvas();
         if (streamCanvas) {
@@ -1288,7 +1403,16 @@ export function createDirectorEngine({
             previewCanvas.width = canvasW;
             previewCanvas.height = canvasH;
         }
-        showToast(`Program output resolution: ${res}`, 'success');
+        syncLocalDirectorCamConstraints();
+        showToast(`Program output resolution: ${selectedResolution}`, 'success');
+    }
+
+    function setDirectorFrameRate(fps) {
+        const num = Number(fps);
+        targetFps = [24, 30, 60].includes(num) ? num : 30;
+        targetFpsInterval = 1000 / targetFps;
+        syncLocalDirectorCamConstraints();
+        showToast(`Broadcast frame rate: ${targetFps} FPS`, 'success');
     }
 
     function cycleScorebugPosition() {
@@ -1887,17 +2011,27 @@ export function createDirectorEngine({
                     }
                 }
                 varCaptureCtx.drawImage(drawSource, dx, dy, dw, dh);
-                const dataUrl = varCaptureCanvas.toDataURL('image/jpeg', 0.72);
-                let bucket = varReplayBuffers.get(sourceId);
-                if (!bucket) {
-                    bucket = { label, frames: [] };
-                    varReplayBuffers.set(sourceId, bucket);
+                const pushBlobUrl = (dataUrl) => {
+                    if (!dataUrl) return;
+                    let bucket = varReplayBuffers.get(sourceId);
+                    if (!bucket) {
+                        bucket = { label, frames: [] };
+                        varReplayBuffers.set(sourceId, bucket);
+                    } else {
+                        bucket.label = label;
+                    }
+                    bucket.frames.push({ ts, clockStr, dataUrl });
+                    while (bucket.frames.length > VAR_MAX_FRAMES) {
+                        const evicted = bucket.frames.shift();
+                        revokeFrameUrl(evicted?.dataUrl);
+                    }
+                };
+                if (typeof varCaptureCanvas.toBlob === 'function') {
+                    varCaptureCanvas.toBlob((blob) => {
+                        if (blob) pushBlobUrl(URL.createObjectURL(blob));
+                    }, 'image/jpeg', 0.68);
                 } else {
-                    bucket.label = label;
-                }
-                bucket.frames.push({ ts, clockStr, dataUrl });
-                if (bucket.frames.length > VAR_MAX_FRAMES) {
-                    bucket.frames.shift();
+                    pushBlobUrl(varCaptureCanvas.toDataURL('image/jpeg', 0.68));
                 }
             } catch (_) {}
         };
@@ -1934,6 +2068,8 @@ export function createDirectorEngine({
     }
 
     function clearVarBuffer() {
+        varReplayBuffers.forEach((b) => (b.frames || []).forEach((f) => revokeFrameUrl(f?.dataUrl)));
+        varReplayBuffers.forEach((b) => (b.frames || []).forEach((f) => revokeFrameUrl(f?.dataUrl)));
         varReplayBuffers.clear();
         showToast('VAR replay buffer cleared.', 'success');
     }
@@ -2030,7 +2166,7 @@ export function createDirectorEngine({
         if (!streamCanvas) return;
 
         try {
-            const stream = streamCanvas.captureStream(30);
+            const stream = streamCanvas.captureStream(targetFps);
             if (audioDest && audioDest.stream.getAudioTracks().length > 0) {
                 stream.addTrack(audioDest.stream.getAudioTracks()[0]);
             } else if (activeCamId && remoteCameraStreams[activeCamId]) {
@@ -2186,6 +2322,7 @@ export function createDirectorEngine({
         }
         clearInterval(recordTimerInterval);
         teardownSessionSubscriptions();
+        varReplayBuffers.forEach((b) => (b.frames || []).forEach((f) => revokeFrameUrl(f?.dataUrl)));
         varReplayBuffers.clear();
         if (directorMicStream) {
             directorMicStream.getTracks().forEach((t) => t.stop());
@@ -2217,6 +2354,7 @@ export function createDirectorEngine({
         lockAudioToCamera,
         togglePinCamera,
         setDirectorResolution,
+        setDirectorFrameRate,
         getVarSources,
         getVarSnapshot,
         clearVarBuffer,
