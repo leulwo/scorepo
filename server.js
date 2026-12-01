@@ -126,7 +126,11 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf'
+  '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json; charset=UTF-8',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4'
 };
 
 function handleRequest(req, res) {
@@ -159,8 +163,13 @@ function handleRequest(req, res) {
     });
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=UTF-8',
+      'Content-Length': Buffer.byteLength(payload),
       'Cache-Control': 'no-store'
     });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     res.end(payload);
     return;
   }
@@ -168,7 +177,7 @@ function handleRequest(req, res) {
   if (reqPath === '/') reqPath = '/index.html';
 
   const safePath = path.normalize(path.join(__dirname, reqPath));
-  if (!safePath.startsWith(__dirname)) {
+  if (safePath !== __dirname && !safePath.startsWith(__dirname + path.sep)) {
     res.writeHead(403);
     res.end('403 Forbidden');
     return;
@@ -196,37 +205,98 @@ function handleRequest(req, res) {
     }
 
     const stream = fs.createReadStream(safePath);
+    stream.on('error', (streamErr) => {
+      console.error('File stream error:', safePath, streamErr.message);
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end('500 Internal Server Error');
+      } else {
+        res.destroy(streamErr);
+      }
+    });
+    res.on('close', () => {
+      if (!stream.destroyed) stream.destroy();
+    });
     stream.pipe(res);
   });
 }
 
+let ipv6Server = null;
+let httpsIpv4 = null;
+let httpsIpv6 = null;
+let isShuttingDown = false;
+
+function shutdownOnFatalHttpError(err) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.error('HTTP IPv4 listener error:', err.message);
+  process.exitCode = 1;
+
+  const fallbackTimer = setTimeout(() => {
+    process.exit(1);
+  }, 500);
+  fallbackTimer.unref();
+
+  const servers = [ipv4Server, ipv6Server, httpsIpv4, httpsIpv6].filter(Boolean);
+  let pending = servers.length;
+  if (pending === 0) {
+    clearTimeout(fallbackTimer);
+    process.exit(1);
+    return;
+  }
+
+  const onClosed = () => {
+    pending -= 1;
+    if (pending <= 0) {
+      clearTimeout(fallbackTimer);
+      process.exit(1);
+    }
+  };
+
+  for (const srv of servers) {
+    try {
+      srv.closeAllConnections?.();
+      srv.close(onClosed);
+    } catch {
+      onClosed();
+    }
+  }
+}
+
 const ipv4Server = http.createServer(handleRequest);
+ipv4Server.on('error', shutdownOnFatalHttpError);
 ipv4Server.listen({ port: PORT, host: '0.0.0.0' }, () => {
+  if (isShuttingDown) return;
   console.log(`ScorePo server running at http://localhost:${PORT}/ (IPv4 + IPv6)`);
 });
 
-const ipv6Server = http.createServer(handleRequest);
+ipv6Server = http.createServer(handleRequest);
 ipv6Server.on('error', (err) => {
+  if (isShuttingDown) return;
   if (err && (err.code === 'EAFNOSUPPORT' || err.code === 'EADDRNOTAVAIL')) return;
   console.error('IPv6 listener error:', err);
 });
 ipv6Server.listen({ port: PORT, host: '::', ipv6Only: true });
 
-try {
-  const lanIps = getLanIPv4Addresses();
-  const tlsCreds = createLocalTlsCredentials(lanIps);
-  const httpsIpv4 = https.createServer(tlsCreds, handleRequest);
-  httpsIpv4.on('error', (err) => {
-    console.warn('HTTPS listener unavailable:', err.message);
-  });
-  httpsIpv4.listen({ port: HTTPS_PORT, host: '0.0.0.0' }, () => {
-    httpsEnabled = true;
-    const lanHost = lanIps[0] ? `https://${lanIps[0]}:${HTTPS_PORT}/` : `https://localhost:${HTTPS_PORT}/`;
-    console.log(`ScorePo HTTPS mobile camera server running at ${lanHost}`);
-  });
-  const httpsIpv6 = https.createServer(tlsCreds, handleRequest);
-  httpsIpv6.on('error', () => {});
-  httpsIpv6.listen({ port: HTTPS_PORT, host: '::', ipv6Only: true });
-} catch (err) {
-  console.warn('Could not initialize HTTPS server:', err.message);
+if (!isShuttingDown) {
+  try {
+    const lanIps = getLanIPv4Addresses();
+    const tlsCreds = createLocalTlsCredentials(lanIps);
+    httpsIpv4 = https.createServer(tlsCreds, handleRequest);
+    httpsIpv4.on('error', (err) => {
+      if (isShuttingDown) return;
+      console.warn('HTTPS listener unavailable:', err.message);
+    });
+    httpsIpv4.listen({ port: HTTPS_PORT, host: '0.0.0.0' }, () => {
+      if (isShuttingDown) return;
+      httpsEnabled = true;
+      const lanHost = lanIps[0] ? `https://${lanIps[0]}:${HTTPS_PORT}/` : `https://localhost:${HTTPS_PORT}/`;
+      console.log(`ScorePo HTTPS mobile camera server running at ${lanHost}`);
+    });
+    httpsIpv6 = https.createServer(tlsCreds, handleRequest);
+    httpsIpv6.on('error', () => {});
+    httpsIpv6.listen({ port: HTTPS_PORT, host: '::', ipv6Only: true });
+  } catch (err) {
+    console.warn('Could not initialize HTTPS server:', err.message);
+  }
 }

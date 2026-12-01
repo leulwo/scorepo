@@ -8,6 +8,12 @@ import {
     onSnapshot,
     arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+import {
+    applySdpBitrateHints,
+    createFramePacer,
+    createScorebugCache,
+    createCornerBugCache
+} from "./compositor_core.js";
 
 const RTC_CONFIG = {
     iceCandidatePoolSize: 4,
@@ -87,17 +93,30 @@ export function createDirectorEngine({
     let started = false;
     let wakeLockObj = null;
     let broadcastChannel = null;
-    let compositorRafId = null;
+    let framePacer = null;
+    const scorebugCache = createScorebugCache({ showRedCardPips: true });
+    const cornerBugCache = createCornerBugCache();
 
     // WebRTC Viewer Pool
+    const CAM_STALE_MS = 45000;
+    const CAM_HARD_STALE_MS = 90000;
+    const VIEWER_HEARTBEAT_MS = 15000;
     const viewerPeerConnections = {};
+    const viewerDocRefs = {};
+    const viewerHeartbeats = {};
     const viewerUnsubs = {};
     const viewerHandledHostCandidates = {};
+    const lastOfferSdpByCam = {};
+    const iceRecoveryTimers = {};
+    const iceRetryCounts = {};
+    const camUpdatedTracker = {};
     const remoteCameraStreams = {};
     let onlineCameras = {};
     let pendingCameras = {};
     let streamsCollUnsub = null;
     let directorStateUnsub = null;
+    let staleCamInterval = null;
+    let pageUnloadHandler = null;
 
     // Switcher State
     let activeCamId = '';
@@ -111,8 +130,6 @@ export function createDirectorEngine({
     let canvasW = 1280;
     let canvasH = 720;
     let targetFps = 30;
-    let targetFpsInterval = 1000 / targetFps;
-    let lastDrawTime = 0;
     let currentPosIndex = 0;
 
     // Audio Mixer State
@@ -126,6 +143,8 @@ export function createDirectorEngine({
     let lockedAudioCamId = '';
     let camMixGainLevel = 0.45;
     let micGainLevel = 1.0;
+    let vuBarsCache = null;
+    let lastVuLitCount = -1;
 
     // Pinned Cameras Persistence
     const getPinStorageKey = () => `scorepo-pinned-cams-${getMatchId() || 'default'}`;
@@ -145,8 +164,15 @@ export function createDirectorEngine({
     }
 
     // Recording State
+    const REC_WARN_BYTES = 512 * 1024 * 1024;
+    const REC_MAX_BYTES = 896 * 1024 * 1024;
     let mediaRecorder = null;
     let recordedChunks = [];
+    let activeRecStream = null;
+    let recWritableStream = null;
+    let recWriteChain = Promise.resolve();
+    let recordedBytes = 0;
+    let warnedRecMemory = false;
     let recordStartTime = 0;
     let recordTimerInterval = null;
 
@@ -158,7 +184,7 @@ export function createDirectorEngine({
     const VAR_CAM_ID = 'cam_var_replay';
     const VAR_REVIEW_CAM_ID = 'cam_var_review';
     const VAR_CAPTURE_INTERVAL_MS = 150;
-    const VAR_MAX_FRAMES = 180;
+    const VAR_MAX_FRAMES = 200; // ~30s rewind at 150ms capture interval
     const STINGER_DURATION_MS = 720;
     const varReplayBuffers = new Map(); // sourceId -> { label, frames: [{ ts, clockStr, dataUrl }] }
     const revokeFrameUrl = (url) => {
@@ -332,10 +358,17 @@ export function createDirectorEngine({
     }
 
     function updateAudioVuMeter() {
-        const bars = document.querySelectorAll('#audio-vu-meter .vu-bar');
+        if (!vuBarsCache || vuBarsCache.length === 0 || !vuBarsCache[0].isConnected) {
+            vuBarsCache = Array.from(document.querySelectorAll('#audio-vu-meter .vu-bar'));
+            lastVuLitCount = -1;
+        }
+        const bars = vuBarsCache;
         if (!bars || bars.length === 0) return;
         if (!audioAnalyser || !audioFrequencyData) {
-            bars.forEach((b) => b.classList.remove('lit'));
+            if (lastVuLitCount !== 0) {
+                for (let i = 0; i < bars.length; i++) bars[i].classList.remove('lit');
+                lastVuLitCount = 0;
+            }
             return;
         }
         audioAnalyser.getByteFrequencyData(audioFrequencyData);
@@ -343,7 +376,12 @@ export function createDirectorEngine({
         for (let i = 0; i < audioFrequencyData.length; i++) sum += audioFrequencyData[i];
         const avg = sum / (audioFrequencyData.length * 255);
         const litCount = Math.round(avg * bars.length * 2.2);
-        bars.forEach((b, i) => b.classList.toggle('lit', i < litCount));
+        if (litCount !== lastVuLitCount) {
+            for (let i = 0; i < bars.length; i++) {
+                bars[i].classList.toggle('lit', i < litCount);
+            }
+            lastVuLitCount = litCount;
+        }
     }
 
     async function ensureSessionKey(forceRotate = false) {
@@ -373,15 +411,35 @@ export function createDirectorEngine({
         return sessionKey;
     }
 
-    function disconnectViewerFromCamera(camId) {
+    function disconnectViewerFromCamera(camId, { preserveRetryCount = false } = {}) {
+        if (iceRecoveryTimers[camId]) {
+            clearTimeout(iceRecoveryTimers[camId]);
+            delete iceRecoveryTimers[camId];
+        }
+        if (!preserveRetryCount) {
+            delete iceRetryCounts[camId];
+        }
+        if (viewerHeartbeats[camId]) {
+            clearInterval(viewerHeartbeats[camId]);
+            delete viewerHeartbeats[camId];
+        }
         if (viewerUnsubs[camId]) {
             viewerUnsubs[camId]();
             delete viewerUnsubs[camId];
         }
         if (viewerPeerConnections[camId]) {
-            try { viewerPeerConnections[camId].close(); } catch (_) {}
+            try {
+                viewerPeerConnections[camId].oniceconnectionstatechange = null;
+                viewerPeerConnections[camId].onconnectionstatechange = null;
+                viewerPeerConnections[camId].close();
+            } catch (_) {}
             delete viewerPeerConnections[camId];
         }
+        if (viewerDocRefs[camId]) {
+            deleteDoc(viewerDocRefs[camId]).catch(() => {});
+            delete viewerDocRefs[camId];
+        }
+        delete lastOfferSdpByCam[camId];
         delete viewerHandledHostCandidates[camId];
         delete remoteCameraStreams[camId];
         detachStreamFromAudioMixer(camId);
@@ -391,13 +449,44 @@ export function createDirectorEngine({
     }
 
     function teardownSessionSubscriptions() {
+        if (staleCamInterval) { clearInterval(staleCamInterval); staleCamInterval = null; }
         if (streamsCollUnsub) { streamsCollUnsub(); streamsCollUnsub = null; }
         if (directorStateUnsub) { directorStateUnsub(); directorStateUnsub = null; }
-        Object.keys(viewerPeerConnections).forEach(disconnectViewerFromCamera);
+        Object.keys(viewerPeerConnections).forEach((camId) => disconnectViewerFromCamera(camId));
+        Object.keys(iceRecoveryTimers).forEach((camId) => {
+            clearTimeout(iceRecoveryTimers[camId]);
+            delete iceRecoveryTimers[camId];
+        });
+        Object.keys(iceRetryCounts).forEach((k) => delete iceRetryCounts[k]);
+        Object.keys(camUpdatedTracker).forEach((k) => delete camUpdatedTracker[k]);
         onlineCameras = {};
         pendingCameras = {};
         activeCamId = '';
         previewCamId = '';
+    }
+
+    function scheduleIceReconnect(camId, delayMs) {
+        if (iceRecoveryTimers[camId]) return;
+        const attempt = iceRetryCounts[camId] || 0;
+        if (attempt >= 5) return;
+        iceRecoveryTimers[camId] = setTimeout(() => {
+            delete iceRecoveryTimers[camId];
+            if (!started) return;
+            const camData = onlineCameras[camId];
+            if (!camData || camData.approvalStatus !== 'approved') return;
+            const pc = viewerPeerConnections[camId];
+            const iceState = pc?.iceConnectionState || '';
+            const connState = pc?.connectionState || '';
+            if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') return;
+            iceRetryCounts[camId] = attempt + 1;
+            disconnectViewerFromCamera(camId, { preserveRetryCount: true });
+            setTimeout(() => {
+                if (!started) return;
+                if (onlineCameras[camId]?.approvalStatus === 'approved') {
+                    connectViewerToCamera(camId);
+                }
+            }, 350);
+        }, delayMs);
     }
 
     async function connectViewerToCamera(camId) {
@@ -430,42 +519,90 @@ export function createDirectorEngine({
             }
         };
 
+        const handleIceOrConnChange = () => {
+            if (viewerPeerConnections[camId] !== pc) return;
+            const iceState = pc.iceConnectionState;
+            const connState = pc.connectionState;
+            if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') {
+                if (iceRecoveryTimers[camId]) {
+                    clearTimeout(iceRecoveryTimers[camId]);
+                    delete iceRecoveryTimers[camId];
+                }
+                iceRetryCounts[camId] = 0;
+            } else if (iceState === 'failed' || connState === 'failed') {
+                const attempt = iceRetryCounts[camId] || 0;
+                scheduleIceReconnect(camId, Math.min(8000, 1000 * (2 ** attempt)));
+            } else if (iceState === 'disconnected' || connState === 'disconnected') {
+                scheduleIceReconnect(camId, 4500);
+            }
+        };
+        pc.oniceconnectionstatechange = handleIceOrConnChange;
+        pc.onconnectionstatechange = handleIceOrConnChange;
+
         const viewerDocRef = doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'cams', camId, 'viewers', myViewerId);
+        viewerDocRefs[camId] = viewerDocRef;
+
         pc.onicecandidate = (event) => {
             if (event.candidate) {
                 updateDoc(viewerDocRef, {
-                    viewerCandidates: arrayUnion(event.candidate.toJSON())
+                    viewerCandidates: arrayUnion(event.candidate.toJSON()),
+                    updatedAt: Date.now()
                 }).catch(() => {});
             }
         };
 
-        await setDoc(viewerDocRef, {
-            viewerId: myViewerId,
-            role: 'director',
-            request: true,
-            viewerCandidates: [],
-            createdAt: Date.now()
-        });
+        try {
+            const nowTs = Date.now();
+            await setDoc(viewerDocRef, {
+                viewerId: myViewerId,
+                role: 'director',
+                request: true,
+                viewerCandidates: [],
+                createdAt: nowTs,
+                updatedAt: nowTs
+            });
+        } catch (err) {
+            console.warn(`Viewer doc create failed for ${camId}:`, err);
+            disconnectViewerFromCamera(camId);
+            return;
+        }
+
+        if (viewerPeerConnections[camId] !== pc) {
+            deleteDoc(viewerDocRef).catch(() => {});
+            return;
+        }
+
+        viewerHeartbeats[camId] = setInterval(() => {
+            updateDoc(viewerDocRef, { updatedAt: Date.now() }).catch(() => {});
+        }, VIEWER_HEARTBEAT_MS);
 
         viewerUnsubs[camId] = onSnapshot(viewerDocRef, async (snap) => {
             if (!snap.exists()) return;
             const data = snap.data();
 
-            if (data.offer && pc.signalingState === 'stable' && !pc.currentRemoteDescription) {
+            if (data.offer && data.offer.sdp && pc.signalingState === 'stable' && data.offer.sdp !== lastOfferSdpByCam[camId]) {
+                lastOfferSdpByCam[camId] = data.offer.sdp;
+                viewerHandledHostCandidates[camId]?.clear();
                 try {
                     await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
                     const answer = await pc.createAnswer();
-                    let ansSdp = answer.sdp || '';
+                    const camMeta = onlineCameras[camId] || {};
+                    const tunedAnsSdp = applySdpBitrateHints(answer.sdp || '', {
+                        res: camMeta.resolution || selectedResolution,
+                        viewerRole: 'director',
+                        fps: camMeta.fps || targetFps
+                    });
                     try {
-                        ansSdp = ansSdp.replace(/^m=video .*$/m, (m) => `${m}\r\nb=AS:6500`);
-                        await pc.setLocalDescription({ type: answer.type, sdp: ansSdp });
+                        await pc.setLocalDescription({ type: answer.type, sdp: tunedAnsSdp });
                     } catch (_) {
                         await pc.setLocalDescription(answer);
                     }
                     await updateDoc(viewerDocRef, {
-                        answer: { type: answer.type, sdp: pc.localDescription?.sdp || answer.sdp }
+                        answer: { type: answer.type, sdp: pc.localDescription?.sdp || tunedAnsSdp, offerEpoch: data.offer.offerEpoch || 0 },
+                        updatedAt: Date.now()
                     });
                 } catch (e) {
+                    delete lastOfferSdpByCam[camId];
                     console.warn(`Viewer answer error for ${camId}:`, e);
                 }
             }
@@ -481,10 +618,6 @@ export function createDirectorEngine({
                 }
             }
         });
-
-        window.addEventListener('beforeunload', () => {
-            deleteDoc(viewerDocRef).catch(() => {});
-        }, { once: true });
     }
 
     function renderPendingLobby() {
@@ -715,6 +848,49 @@ export function createDirectorEngine({
         });
     }
 
+    function isCameraDocStale(camId, data, now = Date.now()) {
+        if (!data) return true;
+        const ts = Number(data.updatedAt || data.createdAt || 0);
+        if (!ts) return false;
+        const prev = camUpdatedTracker[camId];
+        if (!prev || prev.remoteUpdatedAt !== ts) {
+            camUpdatedTracker[camId] = { remoteUpdatedAt: ts, localSeenAt: now };
+        }
+        const remoteAge = now - ts;
+        const localAge = now - camUpdatedTracker[camId].localSeenAt;
+        if (remoteAge <= CAM_STALE_MS && localAge <= CAM_STALE_MS) return false;
+        const pc = viewerPeerConnections[camId];
+        const iceOk = pc && (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed');
+        if (iceOk && remoteAge <= CAM_HARD_STALE_MS && localAge <= CAM_HARD_STALE_MS) return false;
+        return true;
+    }
+
+    function sweepStaleCameras() {
+        const now = Date.now();
+        let changed = false;
+        Object.entries(onlineCameras).forEach(([camId, data]) => {
+            if (camId === 'cam_director_pc' || camId === 'cam_screenshare') return;
+            if (isCameraDocStale(camId, data, now)) {
+                delete onlineCameras[camId];
+                delete camUpdatedTracker[camId];
+                disconnectViewerFromCamera(camId);
+                changed = true;
+            }
+        });
+        Object.entries(pendingCameras).forEach(([camId, data]) => {
+            if (isCameraDocStale(camId, data, now)) {
+                delete pendingCameras[camId];
+                delete camUpdatedTracker[camId];
+                changed = true;
+            }
+        });
+        if (changed) {
+            renderPendingLobby();
+            renderDirectorCameraGrid();
+            updateAudioLockOptions();
+        }
+    }
+
     function subscribeToBroadcastSession() {
         const matchId = getMatchId();
         if (!matchId || !sessionKey || !isAuthorizedOrganizer()) return;
@@ -726,11 +902,14 @@ export function createDirectorEngine({
         streamsCollUnsub = onSnapshot(camsColl, (snapshot) => {
             const nextOnline = {};
             const nextPending = {};
+            const now = Date.now();
+            const seenIds = new Set();
 
             snapshot.forEach((docSnap) => {
                 const camId = docSnap.id;
+                seenIds.add(camId);
                 const data = docSnap.data();
-                if (data.status !== 'online' || data.kicked || data.approvalStatus === 'rejected') {
+                if (data.status !== 'online' || data.kicked || data.approvalStatus === 'rejected' || isCameraDocStale(camId, data, now)) {
                     disconnectViewerFromCamera(camId);
                     return;
                 }
@@ -741,6 +920,10 @@ export function createDirectorEngine({
                     nextOnline[camId] = data;
                     connectViewerToCamera(camId);
                 }
+            });
+
+            Object.keys(camUpdatedTracker).forEach((id) => {
+                if (!seenIds.has(id)) delete camUpdatedTracker[id];
             });
 
             Object.keys(onlineCameras).forEach((k) => {
@@ -759,6 +942,8 @@ export function createDirectorEngine({
             console.warn('Broadcast session stream error:', err.message);
             showToast('Broadcast session rotated or unavailable.', 'warning');
         });
+
+        staleCamInterval = setInterval(sweepStaleCameras, 15000);
 
         directorStateUnsub = onSnapshot(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), (snap) => {
             if (!snap.exists() || snap.metadata?.hasPendingWrites) return;
@@ -1232,6 +1417,19 @@ export function createDirectorEngine({
         return { width: 1280, height: 720 };
     }
 
+    async function acquireStreamWithFallback(attempts) {
+        let lastErr = null;
+        for (const constraints of attempts) {
+            try {
+                return await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (e) {
+                lastErr = e;
+                if (e?.name === 'NotAllowedError') throw e;
+            }
+        }
+        throw lastErr || new Error('Camera unavailable');
+    }
+
     async function addLocalDirectorWebcam() {
         if (!isAuthorizedOrganizer()) return;
         ensureAudioContext();
@@ -1247,30 +1445,57 @@ export function createDirectorEngine({
                     },
                     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
                 },
+                {
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: width },
+                        height: { ideal: height },
+                        frameRate: { ideal: targetFps }
+                    },
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                },
                 { video: { facingMode: { ideal: 'environment' }, width: { ideal: width }, height: { ideal: height } }, audio: true },
+                ...(selectedResolution === '1080p'
+                    ? [{ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true }]
+                    : []),
+                {
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: width },
+                        height: { ideal: height },
+                        frameRate: { ideal: targetFps }
+                    },
+                    audio: false
+                },
+                { video: { width: { ideal: width }, height: { ideal: height } }, audio: false },
                 { video: { facingMode: { ideal: 'environment' } }, audio: true },
                 { video: true, audio: false }
             ];
+
+            const camId = 'cam_director_pc';
+            const oldStream = remoteCameraStreams[camId] || null;
             let stream = null;
-            let lastErr = null;
-            for (const constraints of attempts) {
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia(constraints);
-                    break;
-                } catch (e) {
-                    lastErr = e;
-                    if (e?.name === 'NotAllowedError') throw e;
+            try {
+                stream = await acquireStreamWithFallback(attempts);
+            } catch (err) {
+                if (oldStream && (err?.name === 'NotReadableError' || err?.name === 'AbortError')) {
+                    oldStream.getTracks().forEach((t) => t.stop());
+                    delete remoteCameraStreams[camId];
+                    detachStreamFromAudioMixer(camId);
+                    await new Promise((r) => setTimeout(r, 120));
+                    stream = await acquireStreamWithFallback(attempts);
+                } else {
+                    throw err;
                 }
             }
-            if (!stream) throw lastErr || new Error('Camera unavailable');
 
             stream.getVideoTracks().forEach((t) => { try { t.contentHint = 'motion'; } catch (_) {} });
-            const camId = 'cam_director_pc';
-            if (remoteCameraStreams[camId]) {
-                remoteCameraStreams[camId].getTracks().forEach((t) => t.stop());
+            if (oldStream && oldStream !== stream) {
+                oldStream.getTracks().forEach((t) => t.stop());
+                detachStreamFromAudioMixer(camId);
             }
             remoteCameraStreams[camId] = stream;
-            onlineCameras[camId] = { camId, name: 'This Device Cam', status: 'online', approvalStatus: 'approved' };
+            onlineCameras[camId] = { camId, name: 'This Device Cam', status: 'online', approvalStatus: 'approved', resolution: selectedResolution, fps: targetFps };
             attachStreamToAudioMixer(camId, stream);
 
             const pool = getVideoPool();
@@ -1302,6 +1527,10 @@ export function createDirectorEngine({
         try {
             const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
             const camId = 'cam_screenshare';
+            if (remoteCameraStreams[camId]) {
+                remoteCameraStreams[camId].getTracks().forEach((t) => t.stop());
+                detachStreamFromAudioMixer(camId);
+            }
             remoteCameraStreams[camId] = stream;
             onlineCameras[camId] = { camId, name: 'Screen Share', status: 'online', approvalStatus: 'approved' };
             attachStreamToAudioMixer(camId, stream);
@@ -1316,7 +1545,10 @@ export function createDirectorEngine({
                 videoEl.muted = true;
                 pool.appendChild(videoEl);
             }
-            if (videoEl) videoEl.srcObject = stream;
+            if (videoEl) {
+                videoEl.srcObject = stream;
+                videoEl.play().catch(() => {});
+            }
             if (!activeCamId) setActiveCamera(camId, true);
             renderDirectorCameraGrid();
             updateAudioLockOptions();
@@ -1377,18 +1609,33 @@ export function createDirectorEngine({
         if (!localStream) return;
         const { width, height } = getCaptureDims(selectedResolution);
         const vTrack = localStream.getVideoTracks()[0];
-        if (vTrack && typeof vTrack.applyConstraints === 'function') {
+        if (!vTrack || vTrack.readyState === 'ended' || typeof vTrack.applyConstraints !== 'function') return;
+
+        const constraintSteps = [
+            { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: targetFps, max: targetFps } },
+            { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: targetFps } },
+            { width: { ideal: width }, height: { ideal: height } }
+        ];
+        for (const c of constraintSteps) {
             try {
-                await vTrack.applyConstraints({
-                    width: { ideal: width },
-                    height: { ideal: height },
-                    frameRate: { ideal: targetFps, max: targetFps }
-                });
+                await vTrack.applyConstraints(c);
+                if (onlineCameras['cam_director_pc']) {
+                    onlineCameras['cam_director_pc'].resolution = selectedResolution;
+                    onlineCameras['cam_director_pc'].fps = targetFps;
+                }
+                return;
             } catch (_) {}
         }
+        console.warn('Director webcam applyConstraints fallback exhausted for', selectedResolution, targetFps);
     }
 
     function setDirectorResolution(res) {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+            const sel = document.getElementById('director-res-select');
+            if (sel) sel.value = selectedResolution;
+            showToast('Stop recording before changing program output resolution.', 'warning');
+            return;
+        }
         selectedResolution = ['480p', '720p', '1080p'].includes(res) ? res : '720p';
         const dims = getCaptureDims(selectedResolution);
         canvasW = dims.width;
@@ -1410,7 +1657,7 @@ export function createDirectorEngine({
     function setDirectorFrameRate(fps) {
         const num = Number(fps);
         targetFps = [24, 30, 60].includes(num) ? num : 30;
-        targetFpsInterval = 1000 / targetFps;
+        framePacer?.setFps(targetFps);
         syncLocalDirectorCamConstraints();
         showToast(`Broadcast frame rate: ${targetFps} FPS`, 'success');
     }
@@ -1693,170 +1940,35 @@ export function createDirectorEngine({
         const m = getMatchData();
         if (!m) return;
 
-        ctx.save();
         const pos = POSITIONS[currentPosIndex];
-        const wingW = 152;
-        const centerTopW = 114;
-        const centerBotW = 138;
-        const barH = 44;
-        const totalW = wingW * 2 + centerTopW;
-        let cx = 76 + totalW / 2;
-        let y = 62;
-
-        if (pos === 'top-center') {
-            cx = 960;
-            y = 62;
-        } else if (pos === 'bottom') {
-            cx = 960;
-            y = 1080 - 94;
-        }
-
-        const topTabW = 122;
-        const topTabH = 22;
-
-        // Top silver-slate clock tab
         const totalSeconds = Math.max(0, Number(getMatchSeconds()) || 0);
         const mins = Math.floor(totalSeconds / 60);
         const secs = totalSeconds % 60;
         const clockStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         const addedTime = m.status === '1H' ? m.addedTime?.firstHalf : (m.status === '2H' ? m.addedTime?.secondHalf : null);
 
-        ctx.fillStyle = '#e2e8f0';
-        ctx.beginPath();
-        ctx.roundRect(cx - topTabW / 2, y - topTabH, topTabW, topTabH + 2, [8, 8, 0, 0]);
-        ctx.fill();
-
-        ctx.font = '800 13px Inter, monospace';
-        ctx.fillStyle = '#0f172a';
-        ctx.textAlign = 'center';
-        ctx.fillText(addedTime && addedTime > 0 ? `${clockStr} +${addedTime}'` : clockStr, cx, y - 6);
-
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 6;
-
-        // Left angled white team wing
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(cx - centerTopW / 2 - wingW, y + 4);
-        ctx.lineTo(cx - centerTopW / 2, y + 4);
-        ctx.lineTo(cx - centerBotW / 2, y + barH);
-        ctx.lineTo(cx - centerBotW / 2 - wingW + 10, y + barH);
-        ctx.quadraticCurveTo(cx - centerBotW / 2 - wingW, y + barH, cx - centerBotW / 2 - wingW, y + barH - 10);
-        ctx.closePath();
-        ctx.fill();
-
-        // Right angled white team wing
-        ctx.beginPath();
-        ctx.moveTo(cx + centerTopW / 2, y + 4);
-        ctx.lineTo(cx + centerTopW / 2 + wingW, y + 4);
-        ctx.lineTo(cx + centerBotW / 2 + wingW, y + barH - 10);
-        ctx.quadraticCurveTo(cx + centerBotW / 2 + wingW, y + barH, cx + centerBotW / 2 + wingW - 10, y + barH);
-        ctx.lineTo(cx + centerBotW / 2, y + barH);
-        ctx.closePath();
-        ctx.fill();
-
-        // Center dark navy-teal trapezoid for score
-        ctx.fillStyle = '#0b3550';
-        ctx.beginPath();
-        ctx.moveTo(cx - centerTopW / 2, y);
-        ctx.lineTo(cx + centerTopW / 2, y);
-        ctx.lineTo(cx + centerBotW / 2, y + barH);
-        ctx.lineTo(cx - centerBotW / 2, y + barH);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.shadowColor = 'transparent';
-
-        // Team names (codes) inside white wings
-        const codeA = getShortCode(m.teamA || 'Team A');
-        const codeB = getShortCode(m.teamB || 'Team B');
-        const sA = m.scoreA !== undefined ? m.scoreA : 0;
-        const sB = m.scoreB !== undefined ? m.scoreB : 0;
-
-        ctx.font = '900 18px Inter, system-ui, sans-serif';
-        ctx.fillStyle = '#0f172a';
-        ctx.textAlign = 'center';
-        ctx.fillText(codeA, cx - centerBotW / 2 - (wingW - 36) / 2, y + 30);
-        ctx.fillText(codeB, cx + centerBotW / 2 + (wingW - 36) / 2, y + 30);
-
-        // Red card pips next to team codes
-        const rA = m.stats?.A?.reds?.length || 0;
-        const rB = m.stats?.B?.reds?.length || 0;
-        ctx.fillStyle = '#dc2626';
-        for (let i = 0; i < Math.min(3, rA); i++) {
-            ctx.fillRect(cx - centerBotW / 2 - 22 - i * 10, y + 18, 7, 11);
-        }
-        for (let i = 0; i < Math.min(3, rB); i++) {
-            ctx.fillRect(cx + centerBotW / 2 + 15 + i * 10, y + 18, 7, 11);
-        }
-
-        // Score in center navy block
-        ctx.font = '900 24px Inter, system-ui, sans-serif';
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${sA} - ${sB}`, cx, y + 31);
-
-        // Team crests protruding cleanly on left and right edges preserving natural aspect ratio
-        const leftCrestX = cx - centerTopW / 2 - wingW;
-        const rightCrestX = cx + centerTopW / 2 + wingW;
-        const crestY = y + barH / 2 + 2;
-        const logoA = getCachedLogoImage(m.teamA?.logo || 'logo.png');
-        const logoB = getCachedLogoImage(m.teamB?.logo || 'logo.png');
-
-        drawContainedLogo(ctx, logoA, leftCrestX, crestY, 54, 54);
-        drawContainedLogo(ctx, logoB, rightCrestX, crestY, 54, 54);
-
-        ctx.restore();
+        scorebugCache.draw(ctx, {
+            pos,
+            codeA: getShortCode(m.teamA || 'Team A'),
+            codeB: getShortCode(m.teamB || 'Team B'),
+            sA: m.scoreA !== undefined ? m.scoreA : 0,
+            sB: m.scoreB !== undefined ? m.scoreB : 0,
+            rA: m.stats?.A?.reds?.length || 0,
+            rB: m.stats?.B?.reds?.length || 0,
+            clockStr,
+            addedTime,
+            logoA: getCachedLogoImage(m.teamA?.logo || 'logo.png'),
+            logoB: getCachedLogoImage(m.teamB?.logo || 'logo.png')
+        });
     }
 
     function drawLiveCornerBug(ctx) {
         const m = getMatchData();
         if (!m) return;
 
-        ctx.save();
         const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
         const statusText = isLive ? 'LIVE' : formatPhaseLabel(m.status);
-
-        ctx.font = '900 32px Impact, "Arial Narrow", Inter, system-ui, sans-serif';
-        const textW = ctx.measureText(statusText).width;
-        const h = 44;
-        const r = 10;
-        const dotR = 10;
-        const padLeft = isLive ? 13 : 16;
-        const dotSpace = isLive ? (dotR * 2 + 10) : 0;
-        const padRight = 15;
-        const totalW = Math.round(padLeft + dotSpace + textW + padRight);
-        const x = 1920 - 48 - totalW;
-        const y = 1080 - 40 - h;
-
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetY = 4;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.roundRect(x, y, totalW, h, r);
-        ctx.fill();
-
-        ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.roundRect(x, y, totalW, h, r);
-        ctx.stroke();
-
-        ctx.fillStyle = '#000000';
-        if (isLive) {
-            ctx.beginPath();
-            ctx.arc(x + padLeft + dotR, y + h / 2, dotR, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(statusText, x + padLeft + dotSpace, y + h / 2 + 1);
-
-        ctx.restore();
+        cornerBugCache.draw(ctx, { statusText, isLive });
     }
 
     function drawAlerts(ctx) {
@@ -1931,11 +2043,8 @@ export function createDirectorEngine({
         });
     }
 
-    function renderCompositorLoop(now) {
+    function renderCompositorFrame(now) {
         if (!started) return;
-        compositorRafId = requestAnimationFrame(renderCompositorLoop);
-        if (now - lastDrawTime < targetFpsInterval) return;
-        lastDrawTime = now;
 
         const streamCanvas = getStreamCanvas();
         if (!streamCanvas) return;
@@ -1956,8 +2065,9 @@ export function createDirectorEngine({
         drawBroadcastStinger(streamCtx, now);
         streamCtx.restore();
 
+        const isTabHidden = document.hidden === true;
         const previewCanvas = getPreviewCanvas();
-        if (previewCanvas) {
+        if (!isTabHidden && previewCanvas && previewCanvas.offsetParent !== null) {
             const pCtx = previewCanvas.getContext('2d');
             if (pCtx) {
                 pCtx.imageSmoothingEnabled = true;
@@ -1965,17 +2075,21 @@ export function createDirectorEngine({
                 pCtx.drawImage(streamCanvas, 0, 0, canvasW, canvasH);
             }
         }
-        updateAudioVuMeter();
+        if (!isTabHidden) {
+            updateAudioVuMeter();
+        }
         if (!varOnAirState.active) {
             captureVarFrames(now, streamCanvas);
         }
-        ['thumb-replay-canvas', 'thumb-var-canvas'].forEach((thumbId) => {
-            const th = document.getElementById(thumbId);
-            if (th) {
-                const tCtx = th.getContext('2d');
-                if (tCtx) tCtx.drawImage(streamCanvas, 0, 0, th.width, th.height);
-            }
-        });
+        if (!isTabHidden) {
+            ['thumb-replay-canvas', 'thumb-var-canvas'].forEach((thumbId) => {
+                const th = document.getElementById(thumbId);
+                if (th && th.offsetParent !== null) {
+                    const tCtx = th.getContext('2d');
+                    if (tCtx) tCtx.drawImage(streamCanvas, 0, 0, th.width, th.height);
+                }
+            });
+        }
     }
 
     function captureVarFrames(now, streamCanvas) {
@@ -2040,7 +2154,16 @@ export function createDirectorEngine({
             pushSourceFrame('program', 'Program Feed', streamCanvas, streamCanvas.width, streamCanvas.height);
         }
 
+        // VAR buffers ONLY pinned cameras; unpinned camera buffers are freed immediately.
+        const pinnedSet = new Set(loadPinnedCameras());
+        varReplayBuffers.forEach((bucket, id) => {
+            if (id !== 'program' && !pinnedSet.has(id)) {
+                (bucket.frames || []).forEach((f) => revokeFrameUrl(f?.dataUrl));
+                varReplayBuffers.delete(id);
+            }
+        });
         Object.entries(onlineCameras).forEach(([camId, camData]) => {
+            if (!pinnedSet.has(camId)) return;
             const vid = document.getElementById(`webrtc-vid-${camId}`);
             if (vid && vid.readyState >= 2 && !vid.paused) {
                 pushSourceFrame(camId, camData?.label || camId, vid, vid.videoWidth || 1280, vid.videoHeight || 720);
@@ -2052,7 +2175,9 @@ export function createDirectorEngine({
         const list = [];
         const prog = varReplayBuffers.get('program');
         list.push({ id: 'program', label: 'Program Feed', count: prog ? prog.frames.length : 0 });
+        const pinnedSet = new Set(loadPinnedCameras());
         Object.entries(onlineCameras).forEach(([camId, camData]) => {
+            if (!pinnedSet.has(camId)) return;
             const buf = varReplayBuffers.get(camId);
             if (buf && buf.frames.length > 0) {
                 list.push({ id: camId, label: camData?.label || buf.label || camId, count: buf.frames.length });
@@ -2063,8 +2188,8 @@ export function createDirectorEngine({
 
     function getVarSnapshot(sourceId = 'program') {
         const bucket = varReplayBuffers.get(sourceId) || varReplayBuffers.get('program');
-        if (!bucket) return { sourceId, label: 'Program Feed', frames: [] };
-        return { sourceId, label: bucket.label, frames: [...bucket.frames] };
+        if (!bucket) return { sourceId, label: 'Program Feed', frames: [], frameMs: VAR_CAPTURE_INTERVAL_MS };
+        return { sourceId, label: bucket.label, frames: [...bucket.frames], frameMs: VAR_CAPTURE_INTERVAL_MS };
     }
 
     function clearVarBuffer() {
@@ -2159,50 +2284,150 @@ export function createDirectorEngine({
         setAutoAlertsEnabled(!autoAlertsEnabled);
     }
 
-    function startDirectorRecording() {
+    function cleanupRecordingResources() {
+        clearInterval(recordTimerInterval);
+        recordTimerInterval = null;
+        if (activeRecStream) {
+            activeRecStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+            activeRecStream = null;
+        }
+        recordedChunks = [];
+        recordedBytes = 0;
+        warnedRecMemory = false;
+        mediaRecorder = null;
+        const btn = document.getElementById('btn-director-record');
+        if (btn) {
+            btn.classList.remove('is-recording');
+            btn.innerText = 'Record Match';
+        }
+    }
+
+    async function startDirectorRecording() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') return;
         ensureAudioContext();
         const btn = document.getElementById('btn-director-record');
         const streamCanvas = getStreamCanvas();
         if (!streamCanvas) return;
 
         try {
+            const mimeTypes = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+            const chosenMime = mimeTypes.find((type) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(type)) || '';
+            const finalType = chosenMime || 'video/webm';
+            const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
+            const m = getMatchData();
+            const matchName = m ? `${m.teamA?.name || 'TMA'}_vs_${m.teamB?.name || 'TMB'}`.replace(/\s+/g, '_') : 'Match';
+            const suggestedName = `ScorePo_${matchName}_${new Date().toISOString().slice(0, 10)}.${ext}`;
+
+            recWritableStream = null;
+            recWriteChain = Promise.resolve();
+            if (typeof window.showSaveFilePicker === 'function') {
+                try {
+                    const fileHandle = await window.showSaveFilePicker({
+                        suggestedName,
+                        types: [{
+                            description: 'Video Recording',
+                            accept: { [ext === 'mp4' ? 'video/mp4' : 'video/webm']: [`.${ext}`] }
+                        }]
+                    });
+                    recWritableStream = await fileHandle.createWritable();
+                } catch (pickerErr) {
+                    if (pickerErr?.name === 'AbortError') {
+                        showToast('Recording cancelled.', 'info');
+                        return;
+                    }
+                    recWritableStream = null;
+                }
+            }
+
             const stream = streamCanvas.captureStream(targetFps);
+            activeRecStream = stream;
+            let srcAudioTrack = null;
             if (audioDest && audioDest.stream.getAudioTracks().length > 0) {
-                stream.addTrack(audioDest.stream.getAudioTracks()[0]);
+                srcAudioTrack = audioDest.stream.getAudioTracks()[0];
             } else if (activeCamId && remoteCameraStreams[activeCamId]) {
                 const audioTracks = remoteCameraStreams[activeCamId].getAudioTracks();
-                if (audioTracks.length > 0) stream.addTrack(audioTracks[0]);
+                if (audioTracks.length > 0) srcAudioTrack = audioTracks[0];
+            }
+            if (srcAudioTrack) {
+                stream.addTrack(typeof srcAudioTrack.clone === 'function' ? srcAudioTrack.clone() : srcAudioTrack);
             }
 
             recordedChunks = [];
-            const mimeTypes = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-            const chosenMime = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+            recordedBytes = 0;
+            warnedRecMemory = false;
+
             mediaRecorder = chosenMime
                 ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 3500000 })
                 : new MediaRecorder(stream);
 
             mediaRecorder.ondataavailable = (e) => {
-                if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+                if (!e.data || e.data.size <= 0) return;
+                if (recWritableStream) {
+                    const writer = recWritableStream;
+                    recWriteChain = recWriteChain.then(() => writer.write(e.data)).catch((writeErr) => {
+                        console.error('Recording disk write error:', writeErr);
+                    });
+                    return;
+                }
+                recordedChunks.push(e.data);
+                recordedBytes += e.data.size;
+                if (!warnedRecMemory && recordedBytes >= REC_WARN_BYTES) {
+                    warnedRecMemory = true;
+                    showToast('Recording buffer reached 512MB — save soon to avoid memory limits.', 'warning');
+                }
+                if (recordedBytes >= REC_MAX_BYTES && mediaRecorder && mediaRecorder.state === 'recording') {
+                    showToast('Recording reached 896MB safety limit — stopping and saving.', 'warning');
+                    try { mediaRecorder.stop(); } catch (_) {}
+                }
             };
 
-            mediaRecorder.onstop = () => {
-                const finalType = chosenMime || 'video/webm';
-                const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
-                const blob = new Blob(recordedChunks, { type: finalType });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = url;
-                const m = getMatchData();
-                const matchName = m ? `${m.teamA?.name || 'TMA'}_vs_${m.teamB?.name || 'TMB'}`.replace(/\s+/g, '_') : 'Match';
-                a.download = `ScorePo_${matchName}_${new Date().toISOString().slice(0, 10)}.${ext}`;
-                document.body.appendChild(a);
-                a.click();
-                setTimeout(() => {
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-                }, 200);
-                showToast('Match recording saved to your device.', 'success');
+            mediaRecorder.onerror = async (ev) => {
+                console.error('MediaRecorder error:', ev?.error || ev);
+                const writer = recWritableStream;
+                recWritableStream = null;
+                if (writer) {
+                    try { await recWriteChain; await writer.abort?.(); } catch (_) {}
+                }
+                cleanupRecordingResources();
+                showToast('Recording stopped due to an encoder error.', 'error');
+            };
+
+            mediaRecorder.onstop = async () => {
+                const writer = recWritableStream;
+                recWritableStream = null;
+                if (writer) {
+                    try {
+                        await recWriteChain;
+                        await writer.close();
+                        showToast('Match recording saved to disk.', 'success');
+                    } catch (closeErr) {
+                        console.error('Failed to finalize recording file:', closeErr);
+                        showToast('Failed to finalize recording file.', 'error');
+                    } finally {
+                        cleanupRecordingResources();
+                    }
+                    return;
+                }
+
+                try {
+                    if (recordedChunks.length > 0) {
+                        const blob = new Blob(recordedChunks, { type: finalType });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+                        a.download = suggestedName;
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => {
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                        }, 200);
+                        showToast('Match recording saved to your device.', 'success');
+                    }
+                } finally {
+                    cleanupRecordingResources();
+                }
             };
 
             mediaRecorder.start(1000);
@@ -2216,9 +2441,14 @@ export function createDirectorEngine({
                 if (btn) btn.innerText = `Stop REC (${mm}:${ss})`;
             }, 1000);
 
-            showToast('Live program recording started.', 'success');
+            showToast(recWritableStream ? 'Live program recording started (streaming to disk).' : 'Live program recording started.', 'success');
         } catch (err) {
             console.error('MediaRecorder failed:', err);
+            if (recWritableStream) {
+                try { await recWritableStream.abort?.(); } catch (_) {}
+                recWritableStream = null;
+            }
+            cleanupRecordingResources();
             showToast('Recording error: ' + err.message, 'error');
         }
     }
@@ -2226,15 +2456,19 @@ export function createDirectorEngine({
     function toggleDirectorRecording() {
         const btn = document.getElementById('btn-director-record');
         if (mediaRecorder && mediaRecorder.state === 'recording') {
-            mediaRecorder.stop();
+            try { mediaRecorder.stop(); } catch (_) { cleanupRecordingResources(); }
             clearInterval(recordTimerInterval);
+            recordTimerInterval = null;
             if (btn) {
                 btn.classList.remove('is-recording');
                 btn.innerText = 'Record Match';
             }
             showToast('Saving broadcast recording...', 'success');
         } else {
-            startDirectorRecording();
+            startDirectorRecording().catch((err) => {
+                console.error('Start recording error:', err);
+                cleanupRecordingResources();
+            });
         }
     }
 
@@ -2294,6 +2528,16 @@ export function createDirectorEngine({
         syncAutoAlertsButton();
         loadLocalNetworkInfo();
 
+        if (!pageUnloadHandler) {
+            pageUnloadHandler = () => {
+                Object.values(viewerDocRefs).forEach((ref) => {
+                    if (ref) deleteDoc(ref).catch(() => {});
+                });
+            };
+            window.addEventListener('beforeunload', pageUnloadHandler);
+            window.addEventListener('pagehide', pageUnloadHandler);
+        }
+
         if (!broadcastChannel && matchId) {
             broadcastChannel = new BroadcastChannel('scorepo_broadcast_' + matchId);
             broadcastChannel.onmessage = (event) => {
@@ -2308,19 +2552,34 @@ export function createDirectorEngine({
         subscribeToBroadcastSession();
         renderPendingLobby();
         renderDirectorCameraGrid();
-        compositorRafId = requestAnimationFrame(renderCompositorLoop);
+        if (!framePacer) {
+            framePacer = createFramePacer({ fps: targetFps, onFrame: renderCompositorFrame });
+        } else {
+            framePacer.setFps(targetFps);
+        }
+        framePacer.start();
     }
 
     function teardown() {
         started = false;
-        if (compositorRafId) {
-            cancelAnimationFrame(compositorRafId);
-            compositorRafId = null;
+        if (framePacer) {
+            framePacer.stop();
+            framePacer = null;
+        }
+        if (varFirestoreSyncTimer) {
+            clearTimeout(varFirestoreSyncTimer);
+            varFirestoreSyncTimer = null;
+        }
+        if (pageUnloadHandler) {
+            window.removeEventListener('beforeunload', pageUnloadHandler);
+            window.removeEventListener('pagehide', pageUnloadHandler);
+            pageUnloadHandler = null;
         }
         if (mediaRecorder && mediaRecorder.state === 'recording') {
-            try { mediaRecorder.stop(); } catch (_) {}
+            try { mediaRecorder.stop(); } catch (_) { cleanupRecordingResources(); }
+        } else {
+            cleanupRecordingResources();
         }
-        clearInterval(recordTimerInterval);
         teardownSessionSubscriptions();
         varReplayBuffers.forEach((b) => (b.frames || []).forEach((f) => revokeFrameUrl(f?.dataUrl)));
         varReplayBuffers.clear();
@@ -2328,6 +2587,19 @@ export function createDirectorEngine({
             directorMicStream.getTracks().forEach((t) => t.stop());
             directorMicStream = null;
         }
+        if (wakeLockObj) {
+            try { wakeLockObj.release().catch(() => {}); } catch (_) {}
+            wakeLockObj = null;
+        }
+        if (audioCtx) {
+            try { audioCtx.close().catch(() => {}); } catch (_) {}
+            audioCtx = null;
+            audioDest = null;
+            audioAnalyser = null;
+            audioFrequencyData = null;
+        }
+        vuBarsCache = null;
+        lastVuLitCount = -1;
         if (broadcastChannel) {
             broadcastChannel.close();
             broadcastChannel = null;

@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Match Control Room — ScorePo</title>
-    <script src="ui_dialogs.js"></script>
+    <script type="module" src="./ui_dialogs.js"></script>
     <script src="qrcode.min.js"></script>
     <script>
         (function () {
@@ -1205,9 +1205,6 @@
                             <canvas id="director-preview-canvas" width="1280" height="720"></canvas>
                         </div>
 
-                        <canvas id="director-stream-canvas" width="1280" height="720" style="display:none;"></canvas>
-                        <div id="webrtc-video-pool" style="position:fixed; left:-9999px; top:0; width:2px; height:2px; opacity:0.01; pointer-events:none; overflow:hidden;"></div>
-
                         <div class="director-controls-grid">
                             <div class="mixer-box">
                                 <span class="mixer-label">Switcher &amp; Sources</span>
@@ -1354,6 +1351,12 @@
         </div>
     </div>
 
+    <!-- Permanent in-viewport Broadcast Media Stage (outside display:none tabs/#main-ui so WebRTC video decoders & stream canvas never pause) -->
+    <div id="broadcast-media-stage" aria-hidden="true" style="position:fixed; left:0; top:0; width:2px; height:2px; opacity:0.01; pointer-events:none; overflow:hidden; z-index:-1;">
+        <canvas id="director-stream-canvas" width="1280" height="720" style="width:2px; height:2px; display:block;"></canvas>
+        <div id="webrtc-video-pool" style="width:2px; height:2px; overflow:hidden;"></div>
+    </div>
+
     <!-- Modals -->
 
     <!-- VAR Incident Review Modal -->
@@ -1365,7 +1368,7 @@
                         <span style="background:#dc2626; color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; font-weight:900;">VAR</span>
                         Incident Replay Review
                     </h2>
-                    <div id="var-buffer-meta" style="font-size:12px; color:var(--text-sub); margin-top:2px;">Rolling 25s multi-angle replay buffer</div>
+                    <div id="var-buffer-meta" style="font-size:12px; color:var(--text-sub); margin-top:2px;">Rolling 30s pinned-camera rewind buffer</div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button type="button" id="var-live-toggle-btn" class="ctrl-btn ctrl-btn-danger" style="width:auto; margin:0;" onclick="toggleVarLiveBroadcast()">Broadcast VAR Live</button>
@@ -1777,6 +1780,9 @@
         // --- VAR INSTANT REPLAY REVIEW CONTROLLER ---
         let varState = {
             sourceId: 'program',
+            merged: false,
+            focusId: '',
+            frameMs: 150,
             frames: [],
             index: 0,
             playing: false,
@@ -1858,6 +1864,31 @@
                 ctx.restore();
             };
 
+            const pushOnAir = (imgDataUrl) => {
+                if (!(varState.liveOnAir && frame)) return;
+                directorEngine.pushVarReviewFrame({
+                    sourceId: varState.sourceId,
+                    ts: frame.ts,
+                    clockStr: frame.clockStr,
+                    dataUrl: imgDataUrl,
+                    speed: varState.speed || 0.5,
+                    zoom: varState.zoom || 1,
+                    panX: varState.panX || 0,
+                    panY: varState.panY || 0
+                });
+            };
+
+            if (frame.parts) {
+                // Merged multi-camera VAR frame: synchronized grid of every pinned camera at this timestamp
+                const token = ++varMergeRenderToken;
+                composeMergedVarFrame(frame, (offscreen) => {
+                    if (token !== varMergeRenderToken || varState.frames[varState.index] !== frame) return;
+                    drawImg(offscreen);
+                    pushOnAir(offscreen.toDataURL('image/jpeg', 0.72));
+                });
+                return;
+            }
+
             let cached = varImageCache.get(frame.dataUrl);
             if (cached && cached.complete) {
                 drawImg(cached);
@@ -1876,18 +1907,86 @@
                 img.src = frame.dataUrl;
             }
 
-            if (varState.liveOnAir && frame) {
-                directorEngine.pushVarReviewFrame({
-                    sourceId: varState.sourceId,
-                    ts: frame.ts,
-                    clockStr: frame.clockStr,
-                    dataUrl: frame.dataUrl,
-                    speed: varState.speed || 0.5,
-                    zoom: varState.zoom || 1,
-                    panX: varState.panX || 0,
-                    panY: varState.panY || 0
+            pushOnAir(frame.dataUrl);
+        }
+
+        let varMergeRenderToken = 0;
+        function loadVarImage(url) {
+            return new Promise((resolve) => {
+                const cached = varImageCache.get(url);
+                if (cached && cached.complete) return resolve(cached);
+                const img = new Image();
+                img.onload = () => {
+                    varImageCache.set(url, img);
+                    if (varImageCache.size > 320) varImageCache.delete(varImageCache.keys().next().value);
+                    resolve(img);
+                };
+                img.onerror = () => resolve(null);
+                img.src = url;
+            });
+        }
+
+        function composeMergedVarFrame(frame, done) {
+            Promise.all(frame.parts.map((p) => loadVarImage(p.frame.dataUrl))).then((imgs) => {
+                const W = 1280, H = 720;
+                const off = document.createElement('canvas');
+                off.width = W; off.height = H;
+                const c = off.getContext('2d');
+                c.fillStyle = '#06090e';
+                c.fillRect(0, 0, W, H);
+                const tiles = [];
+                const focusIdx = frame.parts.findIndex((p) => p.id === varState.focusId);
+                const n = frame.parts.length;
+                if (focusIdx >= 0 && n > 1) {
+                    const bigW = Math.round(W * 0.74);
+                    tiles.push({ i: focusIdx, x: 0, y: 0, w: bigW, h: H });
+                    const others = frame.parts.map((_, i) => i).filter((i) => i !== focusIdx);
+                    const th = Math.floor(H / others.length);
+                    others.forEach((i, k) => tiles.push({ i, x: bigW + 4, y: k * th, w: W - bigW - 4, h: th - 4 }));
+                } else {
+                    const cols = n <= 1 ? 1 : (n <= 4 ? 2 : 3);
+                    const rows = Math.ceil(n / cols);
+                    const tw = Math.floor(W / cols), th = Math.floor(H / rows);
+                    frame.parts.forEach((_, i) => tiles.push({ i, x: (i % cols) * tw, y: Math.floor(i / cols) * th, w: tw - 4, h: th - 4 }));
+                }
+                tiles.forEach((t) => {
+                    const img = imgs[t.i];
+                    if (img) {
+                        const r = (img.naturalWidth || 16) / (img.naturalHeight || 9);
+                        let dw = t.w, dh = t.w / r;
+                        if (dh > t.h) { dh = t.h; dw = t.h * r; }
+                        c.drawImage(img, t.x + (t.w - dw) / 2, t.y + (t.h - dh) / 2, dw, dh);
+                    }
+                    const label = frame.parts[t.i].label;
+                    c.font = '800 20px Inter, system-ui, sans-serif';
+                    const lw = c.measureText(label).width + 16;
+                    c.fillStyle = 'rgba(15,23,42,0.85)';
+                    c.fillRect(t.x + 8, t.y + 8, lw, 28);
+                    c.fillStyle = '#f8fafc';
+                    c.fillText(label, t.x + 16, t.y + 28);
                 });
-            }
+                done(off);
+            });
+        }
+
+        function buildMergedVarFrames() {
+            const sources = directorEngine.getVarSources().filter((s) => s.id !== 'program' && s.count > 0);
+            const snaps = sources.map((s) => ({ id: s.id, label: s.label, frames: directorEngine.getVarSnapshot(s.id).frames || [] }));
+            if (!snaps.length) return [];
+            const ref = snaps.reduce((a, b) => (b.frames.length > a.frames.length ? b : a));
+            const nearest = (frames, ts) => {
+                let best = null;
+                for (const f of frames) if (!best || Math.abs(f.ts - ts) < Math.abs(best.ts - ts)) best = f;
+                return best;
+            };
+            return ref.frames.map((rf) => ({
+                ts: rf.ts,
+                clockStr: rf.clockStr,
+                parts: snaps.map((s) => {
+                    const f = nearest(s.frames, rf.ts);
+                    return (f && Math.abs(f.ts - rf.ts) <= 600) ? { id: s.id, label: s.label, frame: f } : null;
+                }).filter(Boolean)
+            })).filter((f) => f.parts.length > 0);
         }
 
         function stopVarPlayback() {
@@ -1907,7 +2006,7 @@
             varState.playing = true;
             const btn = document.getElementById('var-play-btn');
             if (btn) btn.innerText = 'Pause';
-            const tickMs = Math.max(40, Math.round(100 / Math.max(0.25, varState.speed)));
+            const tickMs = Math.max(40, Math.round((varState.frameMs || 150) / Math.max(0.25, varState.speed)));
             varState.timerId = setInterval(() => {
                 if (varState.index >= varState.frames.length - 1) {
                     stopVarPlayback();
@@ -1922,27 +2021,59 @@
             const box = document.getElementById('var-angle-pills');
             if (!box) return;
             const sources = directorEngine.getVarSources();
-            box.innerHTML = sources.map(s => `
-                <button type="button" class="ctrl-btn ${varState.sourceId === s.id ? 'is-active' : ''}" style="width:auto; margin:0;" onclick="switchVarAngle('${String(s.id).replace(/'/g, "\\'")}')">
-                    ${escapeHtml(s.label)} (${s.count})
-                </button>
-            `).join('');
+            const camSources = sources.filter((s) => s.id !== 'program' && s.count > 0);
+            const esc = (id) => String(id).replace(/'/g, "\\'");
+            let html = '';
+            if (camSources.length >= 1) {
+                html += `<button type="button" class="ctrl-btn ${varState.merged ? 'is-active' : ''}" style="width:auto; margin:0;" onclick="switchVarAngle('merged')">Merged View (${camSources.length} pinned)</button>`;
+            }
+            html += sources.map(s => {
+                const isFocus = varState.merged && varState.focusId === s.id;
+                const active = varState.merged ? isFocus : varState.sourceId === s.id;
+                const disabledInMerged = varState.merged && s.id === 'program';
+                return `
+                <button type="button" class="ctrl-btn ${active ? 'is-active' : ''}" style="width:auto; margin:0; ${disabledInMerged ? 'opacity:.4;' : ''}" onclick="switchVarAngle('${esc(s.id)}')" title="${varState.merged ? 'Focus this angle in the merged view' : 'Show this angle only'}">
+                    ${varState.merged && !disabledInMerged ? (isFocus ? '◉ ' : '○ ') : ''}${escapeHtml(s.label)} (${s.count})
+                </button>`;
+            }).join('');
+            if (!camSources.length) {
+                html += `<span style="font-size:11px; color:var(--text-sub); align-self:center;">Pin cameras (Pin button on camera tiles) to include them in VAR rewind.</span>`;
+            }
+            box.innerHTML = html;
         }
 
         window.refreshVarSnapshot = (targetSourceId = varState.sourceId, jumpToTail = false) => {
-            const snap = directorEngine.getVarSnapshot(targetSourceId);
             const prevRatio = varState.frames.length > 1 ? varState.index / (varState.frames.length - 1) : 1;
-            varState.sourceId = snap.sourceId;
-            varState.frames = snap.frames || [];
+            const meta = document.getElementById('var-buffer-meta');
+            if (targetSourceId === 'merged') {
+                varState.merged = true;
+                varState.sourceId = 'merged';
+                varState.frames = buildMergedVarFrames();
+                if (!varState.frames.length) {
+                    // Nothing pinned/buffered yet: fall back to program feed
+                    varState.merged = false;
+                    targetSourceId = 'program';
+                }
+            }
+            if (targetSourceId !== 'merged') {
+                varState.merged = false;
+                const snap = directorEngine.getVarSnapshot(targetSourceId);
+                varState.sourceId = snap.sourceId;
+                varState.frames = snap.frames || [];
+                varState.frameMs = snap.frameMs || 150;
+                if (meta) {
+                    const secs = (varState.frames.length * varState.frameMs / 1000).toFixed(1);
+                    meta.innerText = `${snap.label} • ${varState.frames.length} frames (${secs}s buffered)`;
+                }
+            } else if (meta) {
+                const secs = (varState.frames.length * varState.frameMs / 1000).toFixed(1);
+                const camCount = varState.frames[varState.frames.length - 1]?.parts?.length || 0;
+                meta.innerText = `Merged VAR • ${camCount} pinned cameras synchronized • ${secs}s rewind`;
+            }
             if (jumpToTail || varState.frames.length <= 1) {
                 varState.index = Math.max(0, varState.frames.length - 1);
             } else {
                 varState.index = Math.round(prevRatio * (varState.frames.length - 1));
-            }
-            const meta = document.getElementById('var-buffer-meta');
-            if (meta) {
-                const secs = (varState.frames.length * 0.1).toFixed(1);
-                meta.innerText = `${snap.label} • ${varState.frames.length} frames (${secs}s buffered)`;
             }
             renderVarAnglePills();
             renderVarCurrentFrame();
@@ -1954,9 +2085,11 @@
             varState.zoom = 1;
             varState.panX = 0;
             varState.panY = 0;
+            varState.focusId = '';
             varState.liveOnAir = Boolean(startLive || directorEngine.isVarReviewOnAir?.());
             document.querySelectorAll('.var-zoom-btn').forEach(b => b.classList.toggle('is-active', Number(b.dataset.zoom) === 1));
-            refreshVarSnapshot('program', true);
+            const pinnedWithFrames = directorEngine.getVarSources().filter((s) => s.id !== 'program' && s.count > 0).length;
+            refreshVarSnapshot(pinnedWithFrames >= 2 ? 'merged' : 'program', true);
             syncVarLiveToggleButton();
             const modal = document.getElementById('var-review-modal');
             if (modal) modal.style.display = 'flex';
@@ -1987,7 +2120,14 @@
         window.switchVarAngle = (sourceId) => {
             const wasPlaying = varState.playing;
             stopVarPlayback();
-            refreshVarSnapshot(sourceId, false);
+            if (varState.merged && sourceId !== 'merged') {
+                if (sourceId === 'program') return;
+                varState.focusId = varState.focusId === sourceId ? '' : sourceId;
+                renderVarAnglePills();
+                renderVarCurrentFrame();
+            } else {
+                refreshVarSnapshot(sourceId, false);
+            }
             if (wasPlaying) startVarPlayback();
         };
 
@@ -2011,7 +2151,7 @@
         window.jumpVarSeconds = (secDelta) => {
             const wasPlaying = varState.playing;
             stopVarPlayback();
-            varState.index = Math.max(0, Math.min(varState.frames.length - 1, varState.index + Math.round(secDelta * 10)));
+            varState.index = Math.max(0, Math.min(varState.frames.length - 1, varState.index + Math.round(secDelta * 1000 / (varState.frameMs || 150))));
             renderVarCurrentFrame();
             if (wasPlaying) startVarPlayback();
         };
@@ -2066,7 +2206,7 @@
             const startTs = startFrame?.ts || (Date.now() - 8000);
             const endTs = Math.min(varState.frames[varState.frames.length - 1]?.ts || Date.now(), startTs + 8000);
             directorEngine.startVarOnAirReplay({
-                sourceId: varState.sourceId,
+                sourceId: varState.merged ? (varState.focusId || startFrame?.parts?.[0]?.id || 'program') : varState.sourceId,
                 startTs,
                 endTs: endTs > startTs ? endTs : startTs + 8000,
                 speed: varState.speed || 0.5,

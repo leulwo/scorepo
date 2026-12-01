@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ScorePo Multi-Camera Broadcast & TV Overlay Suite</title>
     <link rel="icon" type="image/png" href="icon.png">
-    <script src="ui_dialogs.js"></script>
+    <script type="module" src="./ui_dialogs.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@700;800;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
@@ -46,8 +46,7 @@
             -webkit-user-select: none;
         }
 
-        /* Full-screen Dark Studio background for director and program modes */
-        body.mode-director,
+        /* Full-screen Dark Studio background for program and camera modes */
         body.mode-program,
         body.mode-camera {
             background: #06090e;
@@ -102,16 +101,17 @@
             display: block;
         }
 
-        /* Offscreen active video pool for receiving remote camera WebRTC streams (avoid display:none throttling) */
+        /* In-viewport active video pool for receiving remote camera WebRTC streams (avoid display:none throttling) */
         #webrtc-video-pool {
             position: fixed;
-            left: -9999px;
+            left: 0;
             top: 0;
             width: 2px;
             height: 2px;
             opacity: 0.01;
             pointer-events: none;
             overflow: hidden;
+            z-index: -1;
         }
 
         /* ----------------------------------------------------
@@ -127,9 +127,8 @@
         }
 
         body.mode-program #broadcast-stage,
-        body.mode-director #broadcast-stage,
         body.mode-camera #broadcast-stage {
-            display: none !important; /* In program, director, and camera modes, overlay stage must not render */
+            display: none !important; /* In program and camera modes, overlay stage must not render */
         }
 
         /* TV SCOREBUG (DOM VERSION FOR OVERLAY MODE) */
@@ -481,7 +480,6 @@
         }
 
         body.mode-program .hud-overlay,
-        body.mode-director .hud-overlay,
         body.mode-camera .hud-overlay,
         body.hud-hidden .hud-overlay {
             display: none !important;
@@ -718,62 +716,6 @@
             background: #06111f;
         }
 
-        /* ----------------------------------------------------
-           PENDING APPROVAL LOBBY & ORGANIZER ALERTS DOCK
-           ---------------------------------------------------- */
-        .pending-lobby-bar {
-            display: none;
-            background: rgba(245, 158, 11, 0.12);
-            border: 1px solid rgba(245, 158, 11, 0.4);
-            border-radius: 12px;
-            margin: 10px 14px 0;
-            padding: 10px 12px;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .pending-lobby-bar.has-pending {
-            display: flex;
-        }
-        .pending-lobby-title {
-            font-size: 11px;
-            font-weight: 900;
-            color: #fbbf24;
-            text-transform: uppercase;
-            letter-spacing: 0.7px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .pending-cam-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 8px;
-            padding: 8px 10px;
-            font-size: 12px;
-        }
-        .director-alerts-dock {
-            padding: 10px 14px;
-            background: #0a101d;
-            border-top: 1px solid rgba(255,255,255,0.08);
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
-        }
-        .director-audio-bar {
-            padding: 8px 14px;
-            background: #080d17;
-            border-top: 1px solid rgba(255,255,255,0.08);
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
         .chip-btn {
             background: rgba(255,255,255,0.08);
             border: 1px solid rgba(255,255,255,0.16);
@@ -788,68 +730,6 @@
             background: var(--primary);
             color: #06111f;
             border-color: var(--primary);
-        }
-        .auth-guard-screen {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: #06090e;
-            z-index: 400;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            text-align: center;
-        }
-
-        /* Mobile-First Director & Camera Operator Layouts */
-        @media (max-width: 900px) {
-            body.mode-director {
-                overflow-y: auto;
-            }
-            #director-studio {
-                height: auto;
-                min-height: 100vh;
-                overflow-y: auto;
-            }
-            .director-topbar {
-                flex-direction: column;
-                align-items: stretch;
-                padding: 10px 12px;
-                gap: 8px;
-            }
-            .director-actions {
-                flex-wrap: wrap;
-                justify-content: flex-start;
-            }
-            .director-actions .hud-btn {
-                min-height: 40px;
-                font-size: 12px;
-            }
-            .director-workspace {
-                display: flex;
-                flex-direction: column-reverse;
-                overflow: visible;
-                padding: 8px;
-                gap: 10px;
-            }
-            .program-panel {
-                position: sticky;
-                top: 0;
-                z-index: 20;
-                box-shadow: 0 10px 25px rgba(0,0,0,0.7);
-            }
-            .program-monitor-wrapper {
-                max-height: 36vh;
-                aspect-ratio: 16 / 9;
-            }
-            .camera-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 8px;
-                padding: 10px;
-            }
-            .cam-tile-btn, .btn-switch-action {
-                min-height: 40px;
-            }
         }
 
         @media (max-width: 900px), (max-height: 540px) {
@@ -912,405 +792,6 @@
                 flex-shrink: 0;
             }
         }
-
-        /* ----------------------------------------------------
-           DIRECTOR STUDIO & MULTIVIEW SWITCHER (MODE=DIRECTOR)
-           ---------------------------------------------------- */
-        #director-studio {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: var(--bg-dark);
-            z-index: 100;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        body.mode-director #director-studio {
-            display: flex;
-        }
-
-        /* Director Top Bar */
-        .director-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 20px;
-            background: #0b111e;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-            gap: 14px;
-            flex-shrink: 0;
-        }
-
-        .director-brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .director-brand img {
-            width: 28px;
-            height: 28px;
-            object-fit: contain;
-        }
-
-        .director-brand-title {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: 16px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-        }
-
-        .director-brand-badge {
-            font-size: 10px;
-            font-weight: 800;
-            background: #1e293b;
-            color: var(--primary);
-            padding: 2px 7px;
-            border-radius: 4px;
-            border: 1px solid rgba(0, 255, 135, 0.2);
-            text-transform: uppercase;
-        }
-
-        .director-match-info {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 13px;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 6px 14px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .director-match-score {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-weight: 900;
-            font-size: 16px;
-            color: #fff;
-        }
-
-        .director-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .btn-record {
-            background: #dc2626 !important;
-            color: #fff !important;
-            border-color: #ef4444 !important;
-        }
-
-        .btn-record.is-recording {
-            background: #b91c1c !important;
-            animation: pulse-dot 1.2s infinite;
-        }
-
-        /* Director Main Workspace Grid */
-        .director-workspace {
-            display: grid;
-            grid-template-columns: 1.2fr 1fr;
-            flex: 1;
-            overflow: hidden;
-            background: #070a11;
-            gap: 12px;
-            padding: 12px;
-        }
-
-        @media (max-width: 1024px) {
-            .director-workspace {
-                grid-template-columns: 1fr;
-                grid-template-rows: 1fr 1fr;
-            }
-        }
-
-        /* Left Pane: Multi-Camera Thumbnail Preview Grid */
-        .multiview-panel {
-            background: #0c1322;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 14px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .panel-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 16px;
-            background: rgba(255, 255, 255, 0.03);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            color: #94a3b8;
-        }
-
-        .camera-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 12px;
-            padding: 14px;
-            overflow-y: auto;
-            flex: 1;
-        }
-
-        .camera-tile {
-            position: relative;
-            background: #060910;
-            border: 2px solid rgba(255, 255, 255, 0.12);
-            border-radius: 12px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            aspect-ratio: 16 / 10;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            cursor: pointer;
-        }
-
-        .camera-tile:hover {
-            border-color: rgba(255, 255, 255, 0.35);
-            transform: translateY(-2px);
-        }
-
-        .camera-tile.is-active {
-            border-color: #ef4444;
-            box-shadow: 0 0 25px rgba(239, 68, 68, 0.5);
-        }
-
-        .camera-tile.is-preview {
-            border-color: #22c55e;
-            box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
-        }
-
-        .cam-tile-video-container {
-            flex: 1;
-            position: relative;
-            background: #000;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .cam-tile-video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .cam-tile-empty {
-            color: #475569;
-            font-size: 12px;
-            font-weight: 700;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .cam-tile-overlay-top {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            right: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 2;
-        }
-
-        .cam-name-pill {
-            font-size: 11px;
-            font-weight: 900;
-            background: rgba(10, 14, 22, 0.88);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 3px 8px;
-            border-radius: 6px;
-            text-transform: uppercase;
-        }
-
-        .cam-tally-pill {
-            font-size: 10px;
-            font-weight: 900;
-            padding: 2px 7px;
-            border-radius: 4px;
-            text-transform: uppercase;
-            background: #334155;
-            color: #94a3b8;
-        }
-
-        .camera-tile.is-active .cam-tally-pill {
-            background: #ef4444;
-            color: #ffffff;
-            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
-        }
-
-        .camera-tile.is-preview .cam-tally-pill {
-            background: #22c55e;
-            color: #06111f;
-        }
-
-        .cam-tile-controls {
-            padding: 8px 10px;
-            background: rgba(10, 15, 26, 0.95);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            gap: 6px;
-        }
-
-        .cam-tile-btn {
-            flex: 1;
-            padding: 5px 8px;
-            font-size: 11px;
-            font-weight: 800;
-            border-radius: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
-            cursor: pointer;
-            text-transform: uppercase;
-            text-align: center;
-            transition: all 0.15s;
-        }
-
-        .cam-tile-btn:hover {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        .cam-tile-btn.btn-take {
-            background: rgba(239, 68, 68, 0.25);
-            border-color: #ef4444;
-            color: #fca5a5;
-        }
-
-        .cam-tile-btn.btn-take:hover {
-            background: #ef4444;
-            color: #ffffff;
-        }
-
-        /* Right Pane: Program Live Monitor */
-        .program-panel {
-            background: #0c1322;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 14px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .program-monitor-wrapper {
-            flex: 1;
-            background: #000;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-
-        #director-preview-canvas {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            background: #000;
-        }
-
-        .program-tally-header {
-            position: absolute;
-            top: 14px;
-            left: 14px;
-            z-index: 5;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(10, 14, 22, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 6px 14px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 900;
-            color: #fff;
-            backdrop-filter: blur(10px);
-        }
-
-        .program-tally-header .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #ef4444;
-            animation: pulse-dot 1s infinite;
-        }
-
-        /* Switcher Transition Controls Dock */
-        .director-switch-dock {
-            padding: 12px 16px;
-            background: #090e18;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .switch-btn-group {
-            display: flex;
-            gap: 8px;
-        }
-
-        .btn-switch-action {
-            padding: 8px 18px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
-            transition: all 0.2s;
-        }
-
-        .btn-switch-action.active {
-            background: var(--primary);
-            color: #06111f;
-            border-color: var(--primary);
-        }
-
-        .audio-vu-meter {
-            display: flex;
-            align-items: center;
-            gap: 3px;
-            height: 18px;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 3px 8px;
-            border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .vu-bar {
-            width: 4px;
-            height: 100%;
-            background: #22c55e;
-            border-radius: 1px;
-            opacity: 0.3;
-            transition: opacity 0.1s;
-        }
-
-        .vu-bar.lit { opacity: 1; }
-        .vu-bar.yellow { background: #facc15; }
-        .vu-bar.red { background: #ef4444; }
 
         /* ----------------------------------------------------
            MODALS (MATCH PICKER & CAMERAMAN INVITE)
@@ -1602,6 +1083,13 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
         import { initializeFirestore, doc, onSnapshot, collection, getDoc, getDocs, query, orderBy, setDoc, updateDoc, deleteDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import {
+            getVideoEncodingTargets,
+            applySdpBitrateHints,
+            createFramePacer,
+            createScorebugCache,
+            createCornerBugCache
+        } from "./compositor_core.js";
 
         // Firebase Configuration
         const firebaseConfig = {
@@ -1634,7 +1122,8 @@
         let initialPos = urlParams.get('pos') || 'top-left';
         let sessionKey = urlParams.get('key') || '';
 
-        if (currentMode === 'director') {
+        const isRedirectingToDirector = currentMode === 'director';
+        if (isRedirectingToDirector) {
             const cleanDir = window.location.pathname.replace(/[^/]*$/, '');
             const redirectTarget = matchId
                 ? `${cleanDir}admin_tracker.html?id=${encodeURIComponent(matchId)}&view=broadcast`
@@ -1660,10 +1149,19 @@
         let canvasW = 1280;
         let canvasH = 720;
         let targetFps = 30;
-        let targetFpsInterval = 1000 / targetFps;
-        let lastDrawTime = 0;
+        let framePacer = null;
+        const scorebugCache = createScorebugCache({
+            showRedCardPips: false,
+            clockFont: '800 13px "JetBrains Mono", monospace',
+            teamFont: '900 18px "Cabinet Grotesk", Inter, sans-serif',
+            scoreFont: '900 24px "Cabinet Grotesk", Inter, sans-serif'
+        });
+        const cornerBugCache = createCornerBugCache({
+            font: '900 32px Impact, "Arial Narrow", "Inter", sans-serif'
+        });
 
         // Camera Operator State (WebRTC Host)
+        const VIEWER_STALE_MS = 45000;
         let assignedCamId = '';
         let cameraSelfLabel = 'Midfield';
         let localCameraStream = null;
@@ -1675,24 +1173,36 @@
         let isOnAir = false;
         let hostPeerConnections = {}; // viewerId -> RTCPeerConnection
         let hostHandledViewerCandidates = {}; // viewerId -> Set<string>
+        let hostViewerMeta = {}; // viewerId -> { viewerDocRef, viewerRole, lastActivityAt, disconnectedAt, iceRetries, iceTimer }
+        let hostViewerPruneTimer = null;
+        let cameraBeforeUnloadHandler = null;
         let cameraViewersUnsub = null;
         let cameraDocUnsub = null;
         let cameraHeartbeat = null;
         let cameraStatsTimer = null;
         let lastCamStatsSnapshot = new Map();
 
-        // Director & Program Viewer State (WebRTC Viewers)
-        const myViewerId = (currentMode === 'director' ? 'dir_' : 'prog_') + Math.random().toString(36).slice(2, 10);
+        // Program Viewer State (WebRTC Viewers)
+        const CAM_STALE_MS = 45000;
+        const CAM_HARD_STALE_MS = 90000;
+        const VIEWER_HEARTBEAT_MS = 15000;
+        const myViewerId = 'prog_' + Math.random().toString(36).slice(2, 10);
         let viewerPeerConnections = {}; // camId -> RTCPeerConnection
+        let viewerDocRefs = {}; // camId -> DocumentReference
+        let viewerHeartbeats = {}; // camId -> interval id
         let viewerUnsubs = {}; // camId -> unsubscribe fn
         let viewerHandledHostCandidates = {}; // camId -> Set<string>
+        let lastOfferSdpByCam = {}; // camId -> sdp
+        let viewerIceRecoveryTimers = {}; // camId -> timeout id
+        let viewerIceRetryCounts = {}; // camId -> count
+        let camUpdatedTracker = {}; // camId -> { remoteUpdatedAt, localSeenAt }
+        let staleCamInterval = null;
+        let programUnloadHandler = null;
         let remoteCameraStreams = {}; // camId -> MediaStream
         let onlineCameras = {}; // camId -> approved camera docData
-        let pendingCameras = {}; // camId -> pending camera docData
         let streamsCollUnsub = null;
         let directorStateUnsub = null;
         let activeCamId = '';
-        let previewCamId = '';
         let transitionMode = 'cut'; // 'cut' or 'dissolve'
         let transitionProgress = 1.0;
         let previousCamId = null;
@@ -1704,15 +1214,8 @@
         let audioAnalyser = null;
         let audioFrequencyData = null;
         let audioSources = {}; // id -> { src, gain }
-        let directorMicStream = null;
         let audioMode = 'follow'; // 'follow', 'locked', 'director_mic', 'mute'
         let lockedAudioCamId = '';
-
-        // Recording State
-        let mediaRecorder = null;
-        let recordedChunks = [];
-        let recordStartTime = 0;
-        let recordTimerInterval = null;
 
         // Canvas Compositor Elements
         const streamCanvas = document.getElementById('stream-canvas');
@@ -1798,33 +1301,35 @@
         }
 
         // Initialize App Mode
-        document.body.className = `mode-${currentMode}`;
-        if (urlParams.get('hud') === '0' || urlParams.get('clean') === '1') {
-            document.body.classList.add('hud-hidden');
-        }
-        applyPosition(positions[currentPosIndex]);
-        if (currentMode !== 'camera') {
-            requestAnimationFrame(renderCompositorLoop);
-        }
-
-        // Auth & Initialization Flow
-        let matchInitialized = false;
-        onAuthStateChanged(auth, async (user) => {
-            currentUser = user;
-            if (currentMode === 'overlay') {
-                await evaluateOverlayPermissions();
+        if (!isRedirectingToDirector) {
+            document.body.className = `mode-${currentMode}`;
+            if (urlParams.get('hud') === '0' || urlParams.get('clean') === '1') {
+                document.body.classList.add('hud-hidden');
             }
-        });
-
-        if (matchId) {
-            connectToMatch(matchId);
-            if (currentMode === 'camera') {
-                initFanCameraLobby();
-            } else if (currentMode === 'program') {
-                initProgramView();
+            applyPosition(positions[currentPosIndex]);
+            if (currentMode === 'program') {
+                framePacer = createFramePacer({ fps: targetFps, onFrame: renderCompositorFrame });
+                framePacer.start();
             }
-        } else {
-            showMatchPicker();
+
+            // Auth & Initialization Flow
+            onAuthStateChanged(auth, async (user) => {
+                currentUser = user;
+                if (currentMode === 'overlay') {
+                    await evaluateOverlayPermissions();
+                }
+            });
+
+            if (matchId) {
+                connectToMatch(matchId);
+                if (currentMode === 'camera') {
+                    initFanCameraLobby();
+                } else if (currentMode === 'program') {
+                    initProgramView();
+                }
+            } else {
+                showMatchPicker();
+            }
         }
 
         async function checkUserAuthorizedForMatch(user, match) {
@@ -1872,40 +1377,6 @@
             const testPanel = document.getElementById('test-panel');
             if (testBtn) testBtn.style.display = allowed ? 'inline-flex' : 'none';
             if (testPanel && !allowed) testPanel.style.display = 'none';
-        }
-
-        async function evaluateDirectorAccessAndStart() {
-            if (!matchId) return;
-            const guard = document.getElementById('director-auth-guard');
-            const studio = document.getElementById('director-studio');
-
-            if (!currentUser) {
-                if (studio) studio.style.display = 'none';
-                if (guard) guard.style.display = 'flex';
-                return;
-            }
-
-            if (!currentMatch) {
-                try {
-                    const mSnap = await getDoc(doc(db, "matches", matchId));
-                    if (mSnap.exists()) currentMatch = { id: mSnap.id, ...mSnap.data() };
-                } catch (_) {}
-            }
-
-            const allowed = await checkUserAuthorizedForMatch(currentUser, currentMatch);
-            isAuthorizedOrganizer = allowed;
-            if (!allowed) {
-                if (studio) studio.style.display = 'none';
-                if (guard) guard.style.display = 'flex';
-                return;
-            }
-
-            if (guard) guard.style.display = 'none';
-            if (studio) studio.style.display = 'flex';
-            if (!matchInitialized) {
-                matchInitialized = true;
-                await initDirectorStudio();
-            }
         }
 
         function escapeHtml(str) {
@@ -1988,8 +1459,6 @@
             const tourney = m.tournamentName || 'Football League';
             const elTourney = document.getElementById('sb-tourney-name');
             if (elTourney) elTourney.innerText = tourney;
-            const dirTourney = document.getElementById('dir-tourney-name');
-            if (dirTourney) dirTourney.innerText = tourney;
 
             const nameA = m.teamA?.name || 'Team A';
             const nameB = m.teamB?.name || 'Team B';
@@ -2004,14 +1473,10 @@
             if (document.getElementById('sb-logo-a')) document.getElementById('sb-logo-a').src = m.teamA?.logo || 'logo.png';
             if (document.getElementById('sb-logo-b')) document.getElementById('sb-logo-b').src = m.teamB?.logo || 'logo.png';
 
-            if (document.getElementById('dir-team-a')) document.getElementById('dir-team-a').innerText = codeA;
-            if (document.getElementById('dir-team-b')) document.getElementById('dir-team-b').innerText = codeB;
-
             const sA = m.scoreA !== undefined ? m.scoreA : 0;
             const sB = m.scoreB !== undefined ? m.scoreB : 0;
             if (document.getElementById('sb-score-a')) document.getElementById('sb-score-a').innerText = sA;
             if (document.getElementById('sb-score-b')) document.getElementById('sb-score-b').innerText = sB;
-            if (document.getElementById('dir-score')) document.getElementById('dir-score').innerText = `${sA} - ${sB}`;
 
             const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
             const badge = document.getElementById('sb-live-badge');
@@ -2131,7 +1596,6 @@
             const secs = matchSeconds % 60;
             const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
             if (document.getElementById('sb-clock')) document.getElementById('sb-clock').innerText = formatted;
-            if (document.getElementById('dir-clock')) document.getElementById('dir-clock').innerText = formatted;
         }
 
         /* ====================================================
@@ -2198,61 +1662,28 @@
             if (type === 'sub') triggerAlert('sub', teamA, 'Substitution', Math.floor(matchSeconds / 60) + "'");
         };
 
-        window.sendLiveMatchAlert = async (type) => {
-            if (!isAuthorizedOrganizer || !matchId || !sessionKey) {
-                return showToast("Only organizers can trigger live broadcast alerts.");
-            }
-            const teamA = currentMatch?.teamA?.name || 'Team A';
-            const teamB = currentMatch?.teamB?.name || 'Team B';
-            const minute = Math.floor(matchSeconds / 60) + "'";
-            let teamName = teamA;
-            let detail = '';
-
-            if (type === 'custom') {
-                detail = await uiPrompt("Enter broadcast alert headline (e.g. 'VAR Check', 'Drink Break'):", "", { title: 'Custom Broadcast Alert', confirmText: 'Send Alert' });
-                if (!detail || !detail.trim()) return;
-                teamName = currentMatch?.tournamentName || 'Live Match';
-            } else {
-                const choice = await uiPrompt(`Which team? Enter 1 for ${teamA}, or 2 for ${teamB}:`, "1", { title: 'Select Team', confirmText: 'Next' });
-                if (choice === null) return;
-                teamName = choice.trim() === '2' ? teamB : teamA;
-                const defaultDetails = { goal: 'GOAL!', yellow: 'Yellow Card', red: 'Red Card', sub: 'Substitution' };
-                detail = await uiPrompt(`Enter player name / alert detail:`, defaultDetails[type] || 'Event', { title: 'Broadcast Alert Detail', confirmText: 'Send Alert' });
-                if (detail === null) return;
-            }
-
-            const alertPayload = {
-                id: 'al_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                type: type,
-                teamName: teamName.trim(),
-                detail: detail.trim() || 'Match Event',
-                minute: minute
-            };
-
-            triggerAlert(alertPayload.type, alertPayload.teamName, alertPayload.detail, alertPayload.minute);
-
-            try {
-                await setDoc(doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "meta", "director_state"), {
-                    liveAlert: alertPayload,
-                    updatedAt: Date.now()
-                }, { merge: true });
-                showToast("Live broadcast alert sent!");
-            } catch (e) {
-                showToast("Alert error: " + e.message);
-            }
-        };
-
         /* ====================================================
            3. FAN CAMERA MODE (ZERO LOGIN, SELF-LABEL, PENDING LOBBY, WEBRTC HOST)
            ==================================================== */
+        function generateCamId() {
+            return 'cam_' + (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
+        }
+
+        function rotateAssignedCamId() {
+            const storageKey = `scorepo_cam_id_${matchId}`;
+            assignedCamId = generateCamId();
+            try { sessionStorage.setItem(storageKey, assignedCamId); } catch (_) {}
+            return assignedCamId;
+        }
+
         function initFanCameraLobby() {
             const joinModal = document.getElementById('camera-join-modal');
             const errEl = document.getElementById('fan-join-error');
             const btnStart = document.getElementById('btn-start-fan-camera');
 
             const storageKey = `scorepo_cam_id_${matchId}`;
-            assignedCamId = sessionStorage.getItem(storageKey) || ('cam_' + (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)));
-            sessionStorage.setItem(storageKey, assignedCamId);
+            assignedCamId = sessionStorage.getItem(storageKey) || generateCamId();
+            try { sessionStorage.setItem(storageKey, assignedCamId); } catch (_) {}
 
             if (!sessionKey) {
                 if (joinModal) joinModal.style.display = 'flex';
@@ -2297,8 +1728,18 @@
             const labelBadge = document.getElementById('cam-operator-label');
             if (labelBadge) labelBadge.innerText = `📷 ${cameraSelfLabel}`;
 
-            const camDocRef = doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", assignedCamId);
+            let camDocRef = doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", assignedCamId);
             try {
+                // firestore.rules blocks update if prior doc was kicked or approvalStatus/onAir/kicked changed;
+                // if an existing doc already occupies assignedCamId, rotate to a fresh cam_* id for clean allow create.
+                try {
+                    const existingSnap = await getDoc(camDocRef);
+                    if (existingSnap.exists()) {
+                        rotateAssignedCamId();
+                        camDocRef = doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", assignedCamId);
+                    }
+                } catch (_) {}
+
                 await setDoc(camDocRef, {
                     camId: assignedCamId,
                     name: cameraSelfLabel,
@@ -2308,6 +1749,7 @@
                     kicked: false,
                     facingMode: activeFacingMode,
                     resolution: selectedResolution,
+                    fps: selectedFps,
                     createdAt: Date.now(),
                     updatedAt: Date.now()
                 });
@@ -2332,11 +1774,13 @@
 
             cameraDocUnsub = onSnapshot(camDocRef, (snap) => {
                 if (!snap.exists()) {
+                    rotateAssignedCamId();
                     handleCameraDisconnected("Session removed by organizer.");
                     return;
                 }
                 const data = snap.data();
                 if (data.kicked || data.approvalStatus === 'rejected') {
+                    rotateAssignedCamId();
                     handleCameraDisconnected("Disconnected / rejected by organizer.");
                     return;
                 }
@@ -2357,9 +1801,15 @@
                 updateDoc(camDocRef, { updatedAt: Date.now() }).catch(() => {});
             }, 12000);
 
-            window.addEventListener('beforeunload', () => {
+            if (cameraBeforeUnloadHandler) {
+                window.removeEventListener('beforeunload', cameraBeforeUnloadHandler);
+                window.removeEventListener('pagehide', cameraBeforeUnloadHandler);
+            }
+            cameraBeforeUnloadHandler = () => {
                 updateDoc(camDocRef, { status: 'offline', onAir: false }).catch(() => {});
-            });
+            };
+            window.addEventListener('beforeunload', cameraBeforeUnloadHandler);
+            window.addEventListener('pagehide', cameraBeforeUnloadHandler);
         }
 
         function updateCameraTallyUI(approvalStatus, onAir) {
@@ -2403,12 +1853,28 @@
         }
 
         function stopAllLocalCameraResources() {
+            if (cameraBeforeUnloadHandler) {
+                window.removeEventListener('beforeunload', cameraBeforeUnloadHandler);
+                window.removeEventListener('pagehide', cameraBeforeUnloadHandler);
+                cameraBeforeUnloadHandler = null;
+            }
             if (cameraHeartbeat) { clearInterval(cameraHeartbeat); cameraHeartbeat = null; }
             if (cameraStatsTimer) { clearInterval(cameraStatsTimer); cameraStatsTimer = null; }
+            if (hostViewerPruneTimer) { clearInterval(hostViewerPruneTimer); hostViewerPruneTimer = null; }
             lastCamStatsSnapshot.clear();
             if (cameraDocUnsub) { cameraDocUnsub(); cameraDocUnsub = null; }
             if (cameraViewersUnsub) { cameraViewersUnsub(); cameraViewersUnsub = null; }
-            Object.values(hostPeerConnections).forEach(pc => { try { pc.close(); } catch (_) {} });
+            Object.values(hostViewerMeta).forEach((m) => {
+                if (m?.iceTimer) clearTimeout(m.iceTimer);
+            });
+            hostViewerMeta = {};
+            Object.values(hostPeerConnections).forEach((pc) => {
+                try {
+                    pc.oniceconnectionstatechange = null;
+                    pc.onconnectionstatechange = null;
+                    pc.close();
+                } catch (_) {}
+            });
             hostPeerConnections = {};
             hostHandledViewerCandidates = {};
             if (localCameraStream) {
@@ -2423,10 +1889,12 @@
                 if (matchId && sessionKey && assignedCamId) {
                     await updateDoc(doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", assignedCamId), {
                         status: 'offline',
-                        onAir: false
+                        onAir: false,
+                        updatedAt: Date.now()
                     });
                 }
             } catch (_) {}
+            rotateAssignedCamId();
             handleCameraDisconnected("You left the broadcast.");
         };
 
@@ -2443,35 +1911,6 @@
                 }).catch(() => {});
             }
         };
-
-        function getVideoEncodingTargets(res = selectedResolution, viewerRole = 'program', fps = selectedFps) {
-            const isDirector = viewerRole === 'director';
-            const cleanFps = [24, 30, 60].includes(Number(fps)) ? Number(fps) : 30;
-            const fpsMult = cleanFps === 60 ? 1.3 : (cleanFps === 24 ? 0.85 : 1);
-            let baseMax = 4800000;
-            let baseStart = 2800;
-            let baseMin = 1500;
-            if (res === '1080p') {
-                baseMax = isDirector ? 6500000 : 8000000;
-                baseStart = isDirector ? 3500 : 4500;
-                baseMin = 2000;
-            } else if (res === '480p') {
-                baseMax = isDirector ? 2000000 : 2500000;
-                baseStart = 1400;
-                baseMin = 700;
-            } else {
-                // High bitrate headroom prevents square macroblocks when panning quickly across grass/crowd at 720p
-                baseMax = isDirector ? 4000000 : 4800000;
-                baseStart = isDirector ? 2400 : 2800;
-                baseMin = 1400;
-            }
-            return {
-                maxBitrate: Math.round(baseMax * fpsMult),
-                startBitrateKbps: Math.round(baseStart * fpsMult),
-                minBitrateKbps: Math.round(baseMin * (cleanFps === 24 ? 0.9 : 1)),
-                maxFramerate: cleanFps
-            };
-        }
 
         function preferHardwareVideoCodecs(pc) {
             try {
@@ -2505,7 +1944,7 @@
                     try {
                         const params = sender.getParameters ? sender.getParameters() : {};
                         if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
-                        params.degradationPreference = 'maintain-resolution';
+                        params.degradationPreference = 'maintain-framerate';
                         params.encodings[0].maxBitrate = targets.maxBitrate;
                         params.encodings[0].maxFramerate = targets.maxFramerate;
                         params.encodings[0].scaleResolutionDownBy = 1;
@@ -2529,67 +1968,6 @@
                         await sender.setParameters(params);
                     } catch (_) {}
                 }
-            }
-        }
-
-        function applySdpBitrateHints(sdp, res, viewerRole = 'program', answerCeilingKbps = 0) {
-            if (!sdp) return sdp;
-            try {
-                const { startBitrateKbps, minBitrateKbps, maxBitrate } = getVideoEncodingTargets(res, viewerRole, selectedFps);
-                const maxBitrateKbps = answerCeilingKbps > 0 ? answerCeilingKbps : Math.round(maxBitrate / 1000);
-                const bitrateAttrs = `x-google-min-bitrate=${minBitrateKbps};x-google-start-bitrate=${startBitrateKbps};x-google-max-bitrate=${maxBitrateKbps}`;
-                const lines = sdp.split('\r\n');
-                const fmtpPts = new Set();
-                let inVideoScan = false;
-                for (const line of lines) {
-                    if (line.startsWith('m=video ')) inVideoScan = true;
-                    else if (line.startsWith('m=')) inVideoScan = false;
-                    else if (inVideoScan && line.startsWith('a=fmtp:')) fmtpPts.add(line.slice(7).split(' ')[0]);
-                }
-
-                let inVideo = false;
-                let insertedBas = false;
-                const videoPts = [];
-                const out = [];
-                for (let i = 0; i < lines.length; i++) {
-                    const line = lines[i];
-                    if (line.startsWith('m=video ')) {
-                        inVideo = true;
-                        insertedBas = false;
-                        videoPts.push(...line.split(' ').slice(3));
-                        out.push(line);
-                        continue;
-                    } else if (line.startsWith('m=')) {
-                        inVideo = false;
-                    }
-                    if (inVideo && !insertedBas && line.startsWith('b=AS:')) {
-                        insertedBas = true;
-                        out.push(`b=AS:${maxBitrateKbps}`);
-                        continue;
-                    }
-                    if (inVideo && !insertedBas && line.startsWith('a=')) {
-                        insertedBas = true;
-                        out.push(`b=AS:${maxBitrateKbps}`);
-                    }
-                    if (inVideo && line.startsWith('a=fmtp:')) {
-                        const pt = line.slice(7).split(' ')[0];
-                        if (videoPts.includes(pt) && !line.includes('x-google-start-bitrate')) {
-                            out.push(`${line};${bitrateAttrs}`);
-                            continue;
-                        }
-                    }
-                    out.push(line);
-                    if (inVideo && line.startsWith('a=rtpmap:')) {
-                        const pt = line.slice(9).split(' ')[0];
-                        const codecName = (line.split(' ')[1] || '').split('/')[0].toUpperCase();
-                        if (videoPts.includes(pt) && !fmtpPts.has(pt) && ['H264', 'VP8', 'VP9', 'AV1'].includes(codecName)) {
-                            out.push(`a=fmtp:${pt} ${bitrateAttrs}`);
-                        }
-                    }
-                }
-                return out.join('\r\n');
-            } catch (_) {
-                return sdp;
             }
         }
 
@@ -2646,6 +2024,20 @@
         window.addEventListener('resize', syncCameraViewfinderFit);
         window.addEventListener('orientationchange', () => setTimeout(syncCameraViewfinderFit, 180));
 
+        async function acquireCameraStreamWithLadder(attempts) {
+            let lastErr = null;
+            for (let i = 0; i < attempts.length; i++) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia(attempts[i]);
+                    return { stream, hadAudioDisabled: attempts[i].audio === false };
+                } catch (err) {
+                    lastErr = err;
+                    if (err && err.name === 'NotAllowedError') throw err;
+                }
+            }
+            throw lastErr || new Error('Unable to access device camera');
+        }
+
         async function startLocalCamera() {
             const video = document.getElementById('camera-video');
             const statusLabel = document.getElementById('cam-status-text');
@@ -2667,9 +2059,6 @@
                     showToast("Camera requires HTTPS on mobile browsers.");
                     return false;
                 }
-                if (localCameraStream) {
-                    localCameraStream.getTracks().forEach(t => t.stop());
-                }
 
                 const attempts = [
                     {
@@ -2686,6 +2075,43 @@
                         }
                     },
                     {
+                        video: {
+                            facingMode: { ideal: activeFacingMode },
+                            width: { ideal: width },
+                            height: { ideal: height },
+                            frameRate: { ideal: selectedFps }
+                        },
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        }
+                    },
+                    {
+                        video: {
+                            facingMode: { ideal: activeFacingMode },
+                            width: { ideal: width },
+                            height: { ideal: height }
+                        },
+                        audio: true
+                    },
+                    ...(selectedResolution === '1080p'
+                        ? [{ video: { facingMode: { ideal: activeFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true }]
+                        : []),
+                    {
+                        video: {
+                            facingMode: { ideal: activeFacingMode },
+                            width: { ideal: width },
+                            height: { ideal: height },
+                            frameRate: { ideal: selectedFps }
+                        },
+                        audio: false
+                    },
+                    {
+                        video: { width: { ideal: width }, height: { ideal: height } },
+                        audio: false
+                    },
+                    {
                         video: { facingMode: { ideal: activeFacingMode } },
                         audio: true
                     },
@@ -2699,21 +2125,29 @@
                     }
                 ];
 
-                let lastErr = null;
-                localCameraStream = null;
-                for (let i = 0; i < attempts.length; i++) {
-                    try {
-                        localCameraStream = await navigator.mediaDevices.getUserMedia(attempts[i]);
-                        if (attempts[i].audio === false && !isCameraMicMuted) {
-                            showToast("Camera started without microphone audio.");
-                        }
-                        break;
-                    } catch (err) {
-                        lastErr = err;
-                        if (err && err.name === 'NotAllowedError') throw err;
+                const oldStream = localCameraStream;
+                let acquired = null;
+                try {
+                    acquired = await acquireCameraStreamWithLadder(attempts);
+                } catch (err) {
+                    if (oldStream && (err?.name === 'NotReadableError' || err?.name === 'AbortError')) {
+                        oldStream.getTracks().forEach(t => t.stop());
+                        localCameraStream = null;
+                        await new Promise(r => setTimeout(r, 120));
+                        acquired = await acquireCameraStreamWithLadder(attempts);
+                    } else {
+                        throw err;
                     }
                 }
-                if (!localCameraStream) throw lastErr || new Error('Unable to access device camera');
+
+                const newStream = acquired.stream;
+                if (acquired.hadAudioDisabled && !isCameraMicMuted) {
+                    showToast("Camera started without microphone audio.");
+                }
+                if (oldStream && oldStream !== newStream) {
+                    oldStream.getTracks().forEach(t => t.stop());
+                }
+                localCameraStream = newStream;
 
                 localCameraStream.getVideoTracks().forEach(t => { try { t.contentHint = 'motion'; } catch (_) {} });
                 localCameraStream.getAudioTracks().forEach(t => { t.enabled = !isCameraMicMuted; });
@@ -2727,7 +2161,11 @@
                     const senders = pc.getSenders();
                     for (const track of localCameraStream.getTracks()) {
                         const sender = senders.find(s => s.track && s.track.kind === track.kind);
-                        if (sender) await sender.replaceTrack(track).catch(() => {});
+                        if (sender) {
+                            await sender.replaceTrack(track).catch(() => {});
+                        } else {
+                            try { pc.addTrack(track, localCameraStream); } catch (_) {}
+                        }
                     }
                     const viewerRole = viewerId.startsWith('dir_') ? 'director' : 'program';
                     await applySenderQualityTuning(pc, viewerRole);
@@ -2748,29 +2186,129 @@
             }
         }
 
+        function cleanupHostPeer(viewerId, { deleteRemoteDoc = false } = {}) {
+            const meta = hostViewerMeta[viewerId];
+            if (meta?.iceTimer) clearTimeout(meta.iceTimer);
+            const ref = meta?.viewerDocRef;
+            delete hostViewerMeta[viewerId];
+            if (hostPeerConnections[viewerId]) {
+                try {
+                    hostPeerConnections[viewerId].oniceconnectionstatechange = null;
+                    hostPeerConnections[viewerId].onconnectionstatechange = null;
+                    hostPeerConnections[viewerId].close();
+                } catch (_) {}
+                delete hostPeerConnections[viewerId];
+            }
+            delete hostHandledViewerCandidates[viewerId];
+            if (deleteRemoteDoc && ref) {
+                deleteDoc(ref).catch(() => {});
+            }
+        }
+
+        async function restartHostPeerIce(viewerId, { resetRetries = false } = {}) {
+            const meta = hostViewerMeta[viewerId];
+            const pc = hostPeerConnections[viewerId];
+            if (!meta || !pc || pc.connectionState === 'closed') return;
+            if (resetRetries) {
+                meta.iceRetries = 0;
+            } else {
+                if (meta.iceRetries >= 3) return;
+                meta.iceRetries += 1;
+            }
+            try {
+                meta.currentOfferEpoch = -1; // reject any in-flight answers until the new offer epoch is published
+                if (typeof pc.restartIce === 'function') pc.restartIce();
+                const offer = await pc.createOffer({ iceRestart: true });
+                const offerTargets = getVideoEncodingTargets(selectedResolution, meta.viewerRole, selectedFps);
+                const tunedSdp = applySdpBitrateHints(offer.sdp, {
+                    res: selectedResolution,
+                    viewerRole: meta.viewerRole,
+                    fps: selectedFps
+                });
+                try {
+                    await pc.setLocalDescription({ type: offer.type, sdp: tunedSdp });
+                } catch (_) {
+                    await pc.setLocalDescription(offer);
+                }
+                meta.negotiatedMaxKbps = Math.round(offerTargets.maxBitrate / 1000);
+                if (hostHandledViewerCandidates[viewerId]) {
+                    hostHandledViewerCandidates[viewerId].clear();
+                } else {
+                    hostHandledViewerCandidates[viewerId] = new Set();
+                }
+                const restartEpoch = Date.now();
+                meta.currentOfferEpoch = restartEpoch;
+                await updateDoc(meta.viewerDocRef, {
+                    offer: {
+                        type: offer.type,
+                        sdp: pc.localDescription?.sdp || tunedSdp,
+                        offerEpoch: restartEpoch
+                    },
+                    answer: null,
+                    hostCandidates: [],
+                    viewerCandidates: [],
+                    status: 'offered'
+                });
+                await applySenderQualityTuning(pc, meta.viewerRole);
+            } catch (e) {
+                console.warn(`Host ICE restart failed for ${viewerId}:`, e);
+            }
+        }
+
         function startCameraHostViewerListener() {
             if (!matchId || !sessionKey || !assignedCamId) return;
             startCameraStatsMonitor();
+            if (hostViewerPruneTimer) clearInterval(hostViewerPruneTimer);
+            hostViewerPruneTimer = setInterval(() => {
+                const now = Date.now();
+                Object.entries(hostViewerMeta).forEach(([viewerId, meta]) => {
+                    const pc = hostPeerConnections[viewerId];
+                    const iceState = pc?.iceConnectionState || '';
+                    const connState = pc?.connectionState || '';
+                    if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') return;
+                    const disconnectedLong = (iceState === 'disconnected' || connState === 'disconnected')
+                        && meta.disconnectedAt > 0
+                        && (now - meta.disconnectedAt) > 15000;
+                    const unansweredStale = (iceState === 'new' || iceState === 'checking')
+                        && (now - meta.lastActivityAt) > VIEWER_STALE_MS;
+                    const deadPeer = !pc || iceState === 'failed' || connState === 'failed' || connState === 'closed' || disconnectedLong || unansweredStale;
+                    if (deadPeer && (now - meta.lastActivityAt) > VIEWER_STALE_MS) {
+                        cleanupHostPeer(viewerId, { deleteRemoteDoc: true });
+                    }
+                });
+            }, 20000);
+
             const viewersColl = collection(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", assignedCamId, "viewers");
             cameraViewersUnsub = onSnapshot(viewersColl, (snapshot) => {
                 snapshot.docChanges().forEach(async (change) => {
                     const viewerId = change.doc.id;
                     const viewerDocRef = change.doc.ref;
                     if (change.type === 'removed') {
-                        if (hostPeerConnections[viewerId]) {
-                            try { hostPeerConnections[viewerId].close(); } catch (_) {}
-                            delete hostPeerConnections[viewerId];
-                            delete hostHandledViewerCandidates[viewerId];
-                        }
+                        cleanupHostPeer(viewerId);
                         return;
                     }
 
                     const vData = change.doc.data();
                     if (vData.request && !hostPeerConnections[viewerId]) {
+                        const createdTs = Number(vData.updatedAt || vData.createdAt || 0);
+                        if (createdTs && (Date.now() - createdTs) > VIEWER_STALE_MS) {
+                            deleteDoc(viewerDocRef).catch(() => {});
+                            return;
+                        }
                         const viewerRole = vData.role || (viewerId.startsWith('dir_') ? 'director' : 'program');
                         const pc = new RTCPeerConnection(rtcConfig);
                         hostPeerConnections[viewerId] = pc;
                         hostHandledViewerCandidates[viewerId] = new Set();
+                        hostViewerMeta[viewerId] = {
+                            viewerDocRef,
+                            viewerRole,
+                            lastActivityAt: createdTs || Date.now(),
+                            disconnectedAt: 0,
+                            iceRetries: 0,
+                            iceTimer: null,
+                            lastAppliedAnswerSdp: null,
+                            negotiatedMaxKbps: 0
+                        };
 
                         if (localCameraStream) {
                             localCameraStream.getTracks().forEach(track => pc.addTrack(track, localCameraStream));
@@ -2785,23 +2323,60 @@
                             }
                         };
 
-                        pc.oniceconnectionstatechange = () => {
-                            if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+                        const handleHostIceState = () => {
+                            const meta = hostViewerMeta[viewerId];
+                            if (!meta || hostPeerConnections[viewerId] !== pc) return;
+                            const iceState = pc.iceConnectionState;
+                            const connState = pc.connectionState;
+                            if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') {
+                                if (meta.iceTimer) { clearTimeout(meta.iceTimer); meta.iceTimer = null; }
+                                meta.disconnectedAt = 0;
+                                meta.iceRetries = 0;
+                                meta.lastActivityAt = Date.now();
                                 applySenderQualityTuning(pc, viewerRole);
+                            } else if (iceState === 'failed' || connState === 'failed') {
+                                if (meta.iceTimer) { clearTimeout(meta.iceTimer); meta.iceTimer = null; }
+                                const delay = 1500 * (2 ** meta.iceRetries);
+                                meta.iceTimer = setTimeout(() => {
+                                    meta.iceTimer = null;
+                                    restartHostPeerIce(viewerId);
+                                }, delay);
+                            } else if (iceState === 'disconnected' || connState === 'disconnected') {
+                                if (!meta.disconnectedAt) meta.disconnectedAt = Date.now();
+                                if (!meta.iceTimer) {
+                                    meta.iceTimer = setTimeout(() => {
+                                        meta.iceTimer = null;
+                                        if (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'disconnected') {
+                                            restartHostPeerIce(viewerId);
+                                        }
+                                    }, 5000);
+                                }
                             }
                         };
+                        pc.oniceconnectionstatechange = handleHostIceState;
+                        pc.onconnectionstatechange = handleHostIceState;
 
                         try {
                             const offer = await pc.createOffer();
-                            const tunedSdp = applySdpBitrateHints(offer.sdp, selectedResolution, viewerRole);
+                            const offerTargets = getVideoEncodingTargets(selectedResolution, viewerRole, selectedFps);
+                            const tunedSdp = applySdpBitrateHints(offer.sdp, {
+                                res: selectedResolution,
+                                viewerRole,
+                                fps: selectedFps
+                            });
                             try {
                                 await pc.setLocalDescription({ type: offer.type, sdp: tunedSdp });
                             } catch (_) {
                                 await pc.setLocalDescription(offer);
                             }
+                            if (hostViewerMeta[viewerId]) {
+                                hostViewerMeta[viewerId].negotiatedMaxKbps = Math.round(offerTargets.maxBitrate / 1000);
+                            }
                             await applySenderQualityTuning(pc, viewerRole);
+                            const initialEpoch = Date.now();
+                            if (hostViewerMeta[viewerId]) hostViewerMeta[viewerId].currentOfferEpoch = initialEpoch;
                             await updateDoc(viewerDocRef, {
-                                offer: { type: offer.type, sdp: pc.localDescription?.sdp || tunedSdp },
+                                offer: { type: offer.type, sdp: pc.localDescription?.sdp || tunedSdp, offerEpoch: initialEpoch },
                                 hostCandidates: [],
                                 status: 'offered'
                             });
@@ -2812,13 +2387,28 @@
 
                     const pc = hostPeerConnections[viewerId];
                     if (!pc) return;
+                    const meta = hostViewerMeta[viewerId];
+                    if (meta) {
+                        meta.lastActivityAt = Number(vData.updatedAt || Date.now());
+                    }
 
-                    if (vData.answer && pc.signalingState === 'have-local-offer') {
+                    if (
+                        vData.answer &&
+                        vData.answer.sdp &&
+                        (!meta || vData.answer.sdp !== meta.lastAppliedAnswerSdp) &&
+                        !(meta && meta.currentOfferEpoch && vData.answer.offerEpoch && vData.answer.offerEpoch !== meta.currentOfferEpoch) &&
+                        pc.signalingState === 'have-local-offer'
+                    ) {
                         const viewerRole = vData.role || (viewerId.startsWith('dir_') ? 'director' : 'program');
+                        const prevAppliedAnswerSdp = meta ? meta.lastAppliedAnswerSdp : null;
+                        if (meta) meta.lastAppliedAnswerSdp = vData.answer.sdp;
                         try {
                             await pc.setRemoteDescription(new RTCSessionDescription(vData.answer));
                             await applySenderQualityTuning(pc, viewerRole);
                         } catch (e) {
+                            if (meta && meta.lastAppliedAnswerSdp === vData.answer.sdp) {
+                                meta.lastAppliedAnswerSdp = prevAppliedAnswerSdp;
+                            }
                             console.warn("Host setRemoteDescription error:", e);
                         }
                     }
@@ -2876,29 +2466,58 @@
             }
         };
 
+        async function syncCameraMetadataAndRenegotiateUpgrades() {
+            if (matchId && sessionKey && assignedCamId) {
+                updateDoc(doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", assignedCamId), {
+                    resolution: selectedResolution,
+                    fps: selectedFps,
+                    updatedAt: Date.now()
+                }).catch(() => {});
+            }
+            for (const [viewerId, pc] of Object.entries(hostPeerConnections)) {
+                const viewerRole = viewerId.startsWith('dir_') ? 'director' : 'program';
+                await applySenderQualityTuning(pc, viewerRole);
+                const meta = hostViewerMeta[viewerId];
+                const newMaxKbps = Math.round(getVideoEncodingTargets(selectedResolution, viewerRole, selectedFps).maxBitrate / 1000);
+                const isConnected = pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected';
+                if (meta && meta.negotiatedMaxKbps > 0 && newMaxKbps > meta.negotiatedMaxKbps && pc.signalingState === 'stable' && isConnected) {
+                    await restartHostPeerIce(viewerId, { resetRetries: true });
+                }
+            }
+        }
+
         async function applyLiveCameraConstraintsAndBitrate() {
             const statusLabel = document.getElementById('cam-status-text');
             let width = 1280, height = 720;
             if (selectedResolution === '1080p') { width = 1920; height = 1080; }
             if (selectedResolution === '480p') { width = 854; height = 480; }
             const vTrack = localCameraStream?.getVideoTracks()?.[0];
-            if (vTrack && typeof vTrack.applyConstraints === 'function') {
-                try {
-                    await vTrack.applyConstraints({
-                        width: { ideal: width },
-                        height: { ideal: height },
-                        frameRate: { ideal: selectedFps, max: selectedFps }
-                    });
+            if (vTrack && vTrack.readyState !== 'ended' && typeof vTrack.applyConstraints === 'function') {
+                const steps = [
+                    { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: selectedFps, max: selectedFps } },
+                    { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: selectedFps } },
+                    { width: { ideal: width }, height: { ideal: height } }
+                ];
+                let applied = false;
+                for (const c of steps) {
+                    try {
+                        await vTrack.applyConstraints(c);
+                        applied = true;
+                        break;
+                    } catch (_) {}
+                }
+                if (applied) {
                     syncCameraViewfinderFit();
-                    for (const [viewerId, pc] of Object.entries(hostPeerConnections)) {
-                        const viewerRole = viewerId.startsWith('dir_') ? 'director' : 'program';
-                        await applySenderQualityTuning(pc, viewerRole);
-                    }
+                    await syncCameraMetadataAndRenegotiateUpgrades();
                     if (statusLabel) statusLabel.innerText = `${selectedResolution} • ${selectedFps}fps`;
                     return true;
-                } catch (_) {}
+                }
             }
-            return await startLocalCamera();
+            const ok = await startLocalCamera();
+            if (ok) {
+                await syncCameraMetadataAndRenegotiateUpgrades();
+            }
+            return ok;
         }
 
         window.changeResolution = async (res) => {
@@ -2915,83 +2534,94 @@
         };
 
         /* ====================================================
-           4. DIRECTOR STUDIO, PENDING LOBBY, PER-VIEWER WEBRTC & AUDIO MIXER
+           4. PROGRAM VIEWER WEBRTC & AUDIO MIXER
            ==================================================== */
-        function generateRandomSessionKey() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-            const arr = new Uint8Array(24);
-            crypto.getRandomValues(arr);
-            return Array.from(arr, b => chars[b % chars.length]).join('');
-        }
-
-        async function ensureDirectorSessionKey(forceRotate = false) {
-            if (!matchId) return '';
-            const privRef = doc(db, "matches", matchId, "private", "broadcast");
-            if (!forceRotate) {
-                if (sessionKey) return sessionKey;
-                try {
-                    const snap = await getDoc(privRef);
-                    if (snap.exists() && snap.data().cameraKey) {
-                        sessionKey = snap.data().cameraKey;
-                        return sessionKey;
-                    }
-                } catch (e) {
-                    console.warn("Could not read private/broadcast:", e);
-                }
-            }
-            sessionKey = generateRandomSessionKey();
-            await setDoc(privRef, {
-                cameraKey: sessionKey,
-                rotatedAt: Date.now(),
-                rotatedBy: currentUser?.email || 'organizer'
-            }, { merge: true });
-            return sessionKey;
-        }
-
-        async function initDirectorStudio() {
-            if (!matchId) return;
-            await requestScreenWakeLock();
-            await ensureDirectorSessionKey(false);
-            subscribeToBroadcastSession(true);
-        }
-
         function initProgramView() {
             if (!matchId) return;
             if (!sessionKey) {
                 showToast("Program view waiting for ?key= session parameter...");
                 return;
             }
-            subscribeToBroadcastSession(false);
+            subscribeToBroadcastSession();
         }
 
         function teardownSessionSubscriptions() {
+            if (programUnloadHandler) {
+                window.removeEventListener('beforeunload', programUnloadHandler);
+                window.removeEventListener('pagehide', programUnloadHandler);
+                programUnloadHandler = null;
+            }
+            if (staleCamInterval) { clearInterval(staleCamInterval); staleCamInterval = null; }
             if (streamsCollUnsub) { streamsCollUnsub(); streamsCollUnsub = null; }
             if (directorStateUnsub) { directorStateUnsub(); directorStateUnsub = null; }
-            Object.keys(viewerPeerConnections).forEach(disconnectViewerFromCamera);
+            Object.keys(viewerPeerConnections).forEach((camId) => disconnectViewerFromCamera(camId));
+            Object.keys(viewerIceRecoveryTimers).forEach((camId) => {
+                clearTimeout(viewerIceRecoveryTimers[camId]);
+                delete viewerIceRecoveryTimers[camId];
+            });
+            viewerIceRetryCounts = {};
+            camUpdatedTracker = {};
             onlineCameras = {};
-            pendingCameras = {};
             activeCamId = '';
-            previewCamId = '';
         }
 
-        function subscribeToBroadcastSession(isDirector) {
+        function isCameraDocStale(camId, data, now = Date.now()) {
+            if (!data) return true;
+            const ts = Number(data.updatedAt || data.createdAt || 0);
+            if (!ts) return false;
+            const prev = camUpdatedTracker[camId];
+            if (!prev || prev.remoteUpdatedAt !== ts) {
+                camUpdatedTracker[camId] = { remoteUpdatedAt: ts, localSeenAt: now };
+            }
+            const remoteAge = now - ts;
+            const localAge = now - camUpdatedTracker[camId].localSeenAt;
+            if (remoteAge <= CAM_STALE_MS && localAge <= CAM_STALE_MS) return false;
+            const pc = viewerPeerConnections[camId];
+            const iceOk = pc && (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed');
+            if (iceOk && remoteAge <= CAM_HARD_STALE_MS && localAge <= CAM_HARD_STALE_MS) return false;
+            return true;
+        }
+
+        function sweepStaleCameras() {
+            const now = Date.now();
+            Object.entries(onlineCameras).forEach(([camId, data]) => {
+                if (isCameraDocStale(camId, data, now)) {
+                    delete onlineCameras[camId];
+                    delete camUpdatedTracker[camId];
+                    disconnectViewerFromCamera(camId);
+                }
+            });
+        }
+
+        function subscribeToBroadcastSession() {
             if (!matchId || !sessionKey) return;
             teardownSessionSubscriptions();
+
+            if (!programUnloadHandler) {
+                programUnloadHandler = () => {
+                    Object.values(viewerDocRefs).forEach((ref) => {
+                        if (ref) deleteDoc(ref).catch(() => {});
+                    });
+                };
+                window.addEventListener('beforeunload', programUnloadHandler);
+                window.addEventListener('pagehide', programUnloadHandler);
+            }
 
             const camsColl = collection(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams");
             streamsCollUnsub = onSnapshot(camsColl, (snapshot) => {
                 const nextOnline = {};
-                const nextPending = {};
+                const now = Date.now();
+                const seenIds = new Set();
 
                 snapshot.forEach(docSnap => {
                     const camId = docSnap.id;
+                    seenIds.add(camId);
                     const data = docSnap.data();
-                    if (data.status !== 'online' || data.kicked || data.approvalStatus === 'rejected') {
+                    if (data.status !== 'online' || data.kicked || data.approvalStatus === 'rejected' || isCameraDocStale(camId, data, now)) {
                         disconnectViewerFromCamera(camId);
                         return;
                     }
                     if (data.approvalStatus === 'pending') {
-                        nextPending[camId] = data;
                         disconnectViewerFromCamera(camId);
                     } else if (data.approvalStatus === 'approved') {
                         nextOnline[camId] = data;
@@ -2999,12 +2629,16 @@
                     }
                 });
 
+                Object.keys(camUpdatedTracker).forEach((id) => {
+                    if (!seenIds.has(id)) delete camUpdatedTracker[id];
+                });
                 onlineCameras = nextOnline;
-                pendingCameras = nextPending;
             }, (err) => {
                 console.warn("Broadcast session stream error:", err.message);
                 showToast("Session key invalid or rotated. Refresh with the latest Program link.");
             });
+
+            staleCamInterval = setInterval(sweepStaleCameras, 15000);
 
             directorStateUnsub = onSnapshot(doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "meta", "director_state"), (snap) => {
                 if (!snap.exists()) return;
@@ -3032,6 +2666,28 @@
             });
         }
 
+        function scheduleViewerIceReconnect(camId, delayMs) {
+            if (viewerIceRecoveryTimers[camId]) return;
+            const attempt = viewerIceRetryCounts[camId] || 0;
+            if (attempt >= 5) return;
+            viewerIceRecoveryTimers[camId] = setTimeout(() => {
+                delete viewerIceRecoveryTimers[camId];
+                const camData = onlineCameras[camId];
+                if (!camData || camData.approvalStatus !== 'approved') return;
+                const pc = viewerPeerConnections[camId];
+                const iceState = pc?.iceConnectionState || '';
+                const connState = pc?.connectionState || '';
+                if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') return;
+                viewerIceRetryCounts[camId] = attempt + 1;
+                disconnectViewerFromCamera(camId, { preserveRetryCount: true });
+                setTimeout(() => {
+                    if (onlineCameras[camId]?.approvalStatus === 'approved') {
+                        connectViewerToCamera(camId);
+                    }
+                }, 400);
+            }, delayMs);
+        }
+
         async function connectViewerToCamera(camId) {
             if (viewerPeerConnections[camId]) return;
             const pc = new RTCPeerConnection(rtcConfig);
@@ -3057,41 +2713,90 @@
                 }
             };
 
+            const handleViewerIceChange = () => {
+                if (viewerPeerConnections[camId] !== pc) return;
+                const iceState = pc.iceConnectionState;
+                const connState = pc.connectionState;
+                if (iceState === 'connected' || iceState === 'completed' || connState === 'connected') {
+                    if (viewerIceRecoveryTimers[camId]) {
+                        clearTimeout(viewerIceRecoveryTimers[camId]);
+                        delete viewerIceRecoveryTimers[camId];
+                    }
+                    viewerIceRetryCounts[camId] = 0;
+                } else if (iceState === 'failed' || connState === 'failed') {
+                    const attempt = viewerIceRetryCounts[camId] || 0;
+                    scheduleViewerIceReconnect(camId, Math.min(8000, 1000 * (2 ** attempt)));
+                } else if (iceState === 'disconnected' || connState === 'disconnected') {
+                    scheduleViewerIceReconnect(camId, 7000);
+                }
+            };
+            pc.oniceconnectionstatechange = handleViewerIceChange;
+            pc.onconnectionstatechange = handleViewerIceChange;
+
             const viewerDocRef = doc(db, "matches", matchId, "broadcast_sessions", sessionKey, "cams", camId, "viewers", myViewerId);
+            viewerDocRefs[camId] = viewerDocRef;
+
             pc.onicecandidate = (event) => {
                 if (event.candidate) {
                     updateDoc(viewerDocRef, {
-                        viewerCandidates: arrayUnion(event.candidate.toJSON())
+                        viewerCandidates: arrayUnion(event.candidate.toJSON()),
+                        updatedAt: Date.now()
                     }).catch(() => {});
                 }
             };
 
-            await setDoc(viewerDocRef, {
-                viewerId: myViewerId,
-                role: currentMode,
-                request: true,
-                viewerCandidates: [],
-                createdAt: Date.now()
-            });
+            try {
+                const nowTs = Date.now();
+                await setDoc(viewerDocRef, {
+                    viewerId: myViewerId,
+                    role: currentMode,
+                    request: true,
+                    viewerCandidates: [],
+                    createdAt: nowTs,
+                    updatedAt: nowTs
+                });
+            } catch (err) {
+                console.warn(`Viewer doc create failed for ${camId}:`, err);
+                disconnectViewerFromCamera(camId);
+                return;
+            }
+
+            if (viewerPeerConnections[camId] !== pc) {
+                deleteDoc(viewerDocRef).catch(() => {});
+                return;
+            }
+
+            viewerHeartbeats[camId] = setInterval(() => {
+                updateDoc(viewerDocRef, { updatedAt: Date.now() }).catch(() => {});
+            }, VIEWER_HEARTBEAT_MS);
 
             viewerUnsubs[camId] = onSnapshot(viewerDocRef, async (snap) => {
                 if (!snap.exists()) return;
                 const data = snap.data();
 
-                if (data.offer && pc.signalingState === 'stable' && !pc.currentRemoteDescription) {
+                if (data.offer && data.offer.sdp && pc.signalingState === 'stable' && data.offer.sdp !== lastOfferSdpByCam[camId]) {
+                    lastOfferSdpByCam[camId] = data.offer.sdp;
+                    viewerHandledHostCandidates[camId]?.clear();
                     try {
                         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
                         const answer = await pc.createAnswer();
-                        const tunedAnsSdp = applySdpBitrateHints(answer.sdp, '1080p', currentMode, 8000);
+                        const camMeta = onlineCameras[camId] || {};
+                        const tunedAnsSdp = applySdpBitrateHints(answer.sdp || '', {
+                            res: camMeta.resolution || '720p',
+                            viewerRole: 'program',
+                            fps: camMeta.fps || 30
+                        });
                         try {
                             await pc.setLocalDescription({ type: answer.type, sdp: tunedAnsSdp });
                         } catch (_) {
                             await pc.setLocalDescription(answer);
                         }
                         await updateDoc(viewerDocRef, {
-                            answer: { type: answer.type, sdp: pc.localDescription?.sdp || tunedAnsSdp }
+                            answer: { type: answer.type, sdp: pc.localDescription?.sdp || tunedAnsSdp, offerEpoch: data.offer.offerEpoch || 0 },
+                            updatedAt: Date.now()
                         });
                     } catch (e) {
+                        delete lastOfferSdpByCam[camId];
                         console.warn(`Viewer answer error for ${camId}:`, e);
                     }
                 }
@@ -3107,18 +2812,34 @@
                     }
                 }
             });
-
-            window.addEventListener('beforeunload', () => {
-                deleteDoc(viewerDocRef).catch(() => {});
-            });
         }
 
-        function disconnectViewerFromCamera(camId) {
+        function disconnectViewerFromCamera(camId, { preserveRetryCount = false } = {}) {
+            if (viewerIceRecoveryTimers[camId]) {
+                clearTimeout(viewerIceRecoveryTimers[camId]);
+                delete viewerIceRecoveryTimers[camId];
+            }
+            if (!preserveRetryCount) {
+                delete viewerIceRetryCounts[camId];
+            }
+            if (viewerHeartbeats[camId]) {
+                clearInterval(viewerHeartbeats[camId]);
+                delete viewerHeartbeats[camId];
+            }
             if (viewerUnsubs[camId]) { viewerUnsubs[camId](); delete viewerUnsubs[camId]; }
             if (viewerPeerConnections[camId]) {
-                try { viewerPeerConnections[camId].close(); } catch (_) {}
+                try {
+                    viewerPeerConnections[camId].oniceconnectionstatechange = null;
+                    viewerPeerConnections[camId].onconnectionstatechange = null;
+                    viewerPeerConnections[camId].close();
+                } catch (_) {}
                 delete viewerPeerConnections[camId];
             }
+            if (viewerDocRefs[camId]) {
+                deleteDoc(viewerDocRefs[camId]).catch(() => {});
+                delete viewerDocRefs[camId];
+            }
+            delete lastOfferSdpByCam[camId];
             delete viewerHandledHostCandidates[camId];
             delete remoteCameraStreams[camId];
             if (audioSources[camId]) {
@@ -3128,8 +2849,6 @@
             }
             const el = document.getElementById(`webrtc-vid-${camId}`);
             if (el) el.remove();
-            const tile = document.getElementById(`cam-tile-${camId}`);
-            if (tile) tile.remove();
             if (activeCamId === camId) activeCamId = '';
         }
 
@@ -3189,84 +2908,9 @@
             });
         }
 
-        window.setAudioMode = async (mode) => {
-            ensureAudioContext();
-            audioMode = mode;
-            document.getElementById('audio-mode-follow')?.classList.toggle('selected', mode === 'follow');
-            document.getElementById('audio-mode-mic')?.classList.toggle('selected', mode === 'director_mic');
-            document.getElementById('audio-mode-mute')?.classList.toggle('selected', mode === 'mute');
-            if (mode !== 'locked') {
-                const sel = document.getElementById('audio-lock-select');
-                if (sel) sel.value = '';
-            }
-            if (mode === 'director_mic' && !directorMicStream) {
-                try {
-                    directorMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    attachStreamToAudioMixer('_director_mic', directorMicStream);
-                } catch (err) {
-                    showToast("Director mic permission denied.");
-                    audioMode = 'follow';
-                }
-            }
-            updateAudioGains();
-            showToast(`Audio source: ${mode.replace('_', ' ')}`);
-        };
-
-        window.lockAudioToCamera = (camId) => {
-            if (!camId) return setAudioMode('follow');
-            ensureAudioContext();
-            audioMode = 'locked';
-            lockedAudioCamId = camId;
-            document.getElementById('audio-mode-follow')?.classList.remove('selected');
-            document.getElementById('audio-mode-mic')?.classList.remove('selected');
-            document.getElementById('audio-mode-mute')?.classList.remove('selected');
-            updateAudioGains();
-            showToast(`Audio locked to ${onlineCameras[camId]?.name || camId}`);
-        };
-
-        function updateAudioLockOptions() {
-            const sel = document.getElementById('audio-lock-select');
-            if (!sel) return;
-            const prev = sel.value;
-            sel.innerHTML = '<option value="">📌 Lock to Cam...</option>';
-            Object.entries(onlineCameras).forEach(([id, data]) => {
-                sel.add(new Option(`📌 ${data.name || id}`, id));
-            });
-            if (prev && onlineCameras[prev]) sel.value = prev;
-        }
-
-        function updateAudioVuMeter() {
-            const bars = document.querySelectorAll('#audio-vu-meter .vu-bar');
-            if (!bars || bars.length === 0) return;
-            if (!audioAnalyser || !audioFrequencyData) {
-                bars.forEach(b => b.classList.remove('lit'));
-                return;
-            }
-            audioAnalyser.getByteFrequencyData(audioFrequencyData);
-            let sum = 0;
-            for (let i = 0; i < audioFrequencyData.length; i++) sum += audioFrequencyData[i];
-            const avg = sum / (audioFrequencyData.length * 255);
-            const litCount = Math.round(avg * bars.length * 2.2);
-            bars.forEach((b, i) => b.classList.toggle('lit', i < litCount));
-        }
-
         /* ====================================================
-           6. CANVAS COMPOSITOR ENGINE (MOBILE-FIRST 720p / 1080p)
+           6. CANVAS COMPOSITOR ENGINE (PROGRAM MODE 720p / 1080p)
            ==================================================== */
-        window.setDirectorResolution = (res) => {
-            if (res === '1080p') {
-                canvasW = 1920; canvasH = 1080;
-            } else {
-                canvasW = 1280; canvasH = 720;
-            }
-            streamCanvas.width = canvasW;
-            streamCanvas.height = canvasH;
-            if (directorPreviewCanvas) {
-                directorPreviewCanvas.width = canvasW;
-                directorPreviewCanvas.height = canvasH;
-            }
-            showToast(`Program output resolution: ${res}`);
-        };
 
         function captureStingerSnapshot() {
             try {
@@ -3578,11 +3222,8 @@
             return drawProgramCachedFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7');
         }
 
-        function renderCompositorLoop(now) {
-            if (currentMode === 'camera') return;
-            requestAnimationFrame(renderCompositorLoop);
-            if (now - lastDrawTime < targetFpsInterval) return;
-            lastDrawTime = now;
+        function renderCompositorFrame(now) {
+            if (currentMode !== 'program') return;
 
             streamCtx.save();
             streamCtx.imageSmoothingEnabled = true;
@@ -3730,111 +3371,31 @@
             const m = currentMatch;
             if (!m) return;
 
-            ctx.save();
             const pos = positions[currentPosIndex];
-            const wingW = 152;
-            const centerTopW = 114;
-            const centerBotW = 138;
-            const barH = 44;
-            const totalW = wingW * 2 + centerTopW;
-            let cx = 76 + totalW / 2;
-            let y = 62;
-
-            if (pos === 'top-center') {
-                cx = 960;
-                y = 62;
-            } else if (pos === 'bottom') {
-                cx = 960;
-                y = 1080 - 94;
-            }
-
-            const topTabW = 122;
-            const topTabH = 22;
-
             const mins = Math.floor(matchSeconds / 60);
             const secs = matchSeconds % 60;
             const clockStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
             const addedTime = m.status === '1H' ? m.addedTime?.firstHalf : (m.status === '2H' ? m.addedTime?.secondHalf : null);
 
-            ctx.fillStyle = '#e2e8f0';
-            ctx.beginPath();
-            ctx.roundRect(cx - topTabW / 2, y - topTabH, topTabW, topTabH + 2, [8, 8, 0, 0]);
-            ctx.fill();
-
-            ctx.font = '800 13px "JetBrains Mono", monospace';
-            ctx.fillStyle = '#0f172a';
-            ctx.textAlign = 'center';
-            ctx.fillText(addedTime && addedTime > 0 ? `${clockStr} +${addedTime}'` : clockStr, cx, y - 6);
-
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-            ctx.shadowBlur = 18;
-            ctx.shadowOffsetY = 6;
-
-            // Left white wing
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.moveTo(cx - centerTopW / 2 - wingW, y + 4);
-            ctx.lineTo(cx - centerTopW / 2, y + 4);
-            ctx.lineTo(cx - centerBotW / 2, y + barH);
-            ctx.lineTo(cx - centerBotW / 2 - wingW + 10, y + barH);
-            ctx.quadraticCurveTo(cx - centerBotW / 2 - wingW, y + barH, cx - centerBotW / 2 - wingW, y + barH - 10);
-            ctx.closePath();
-            ctx.fill();
-
-            // Right white wing
-            ctx.beginPath();
-            ctx.moveTo(cx + centerTopW / 2, y + 4);
-            ctx.lineTo(cx + centerTopW / 2 + wingW, y + 4);
-            ctx.lineTo(cx + centerBotW / 2 + wingW, y + barH - 10);
-            ctx.quadraticCurveTo(cx + centerBotW / 2 + wingW, y + barH, cx + centerBotW / 2 + wingW - 10, y + barH);
-            ctx.lineTo(cx + centerBotW / 2, y + barH);
-            ctx.closePath();
-            ctx.fill();
-
-            // Center dark navy-teal trapezoid
-            ctx.fillStyle = '#0b3550';
-            ctx.beginPath();
-            ctx.moveTo(cx - centerTopW / 2, y);
-            ctx.lineTo(cx + centerTopW / 2, y);
-            ctx.lineTo(cx + centerBotW / 2, y + barH);
-            ctx.lineTo(cx - centerBotW / 2, y + barH);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.shadowColor = 'transparent';
-
-            const codeA = getShortCode(m.teamA || 'Team A');
-            const codeB = getShortCode(m.teamB || 'Team B');
-            const sA = m.scoreA !== undefined ? m.scoreA : 0;
-            const sB = m.scoreB !== undefined ? m.scoreB : 0;
-
-            ctx.font = '900 18px "Cabinet Grotesk", Inter, sans-serif';
-            ctx.fillStyle = '#0f172a';
-            ctx.textAlign = 'center';
-            ctx.fillText(codeA, cx - centerBotW / 2 - (wingW - 36) / 2, y + 30);
-            ctx.fillText(codeB, cx + centerBotW / 2 + (wingW - 36) / 2, y + 30);
-
-            ctx.font = '900 24px "Cabinet Grotesk", Inter, sans-serif';
-            ctx.fillStyle = '#ffffff';
-            ctx.textAlign = 'center';
-            ctx.fillText(`${sA} - ${sB}`, cx, y + 31);
-
-            const leftCrestX = cx - centerTopW / 2 - wingW;
-            const rightCrestX = cx + centerTopW / 2 + wingW;
-            const crestY = y + barH / 2 + 2;
-            const logoA = getCachedLogoImg(m.teamA?.logo || 'logo.png');
-            const logoB = getCachedLogoImg(m.teamB?.logo || 'logo.png');
-            drawContainedLogo(ctx, logoA, leftCrestX, crestY, 54, 54);
-            drawContainedLogo(ctx, logoB, rightCrestX, crestY, 54, 54);
-
-            ctx.restore();
+            scorebugCache.draw(ctx, {
+                pos,
+                codeA: getShortCode(m.teamA || 'Team A'),
+                codeB: getShortCode(m.teamB || 'Team B'),
+                sA: m.scoreA !== undefined ? m.scoreA : 0,
+                sB: m.scoreB !== undefined ? m.scoreB : 0,
+                rA: m.stats?.A?.reds?.length || 0,
+                rB: m.stats?.B?.reds?.length || 0,
+                clockStr,
+                addedTime,
+                logoA: getCachedLogoImg(m.teamA?.logo || 'logo.png'),
+                logoB: getCachedLogoImg(m.teamB?.logo || 'logo.png')
+            });
         }
 
         function drawLiveCornerBug(ctx) {
             const m = currentMatch;
             if (!m) return;
 
-            ctx.save();
             const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
             const statusText = isLive
                 ? 'LIVE'
@@ -3842,45 +3403,7 @@
                     ? 'FULL TIME'
                     : (m.status === 'HT' || m.status === 'ET HT' ? 'HALF TIME' : 'PRE-MATCH'));
 
-            ctx.font = '900 32px Impact, "Arial Narrow", "Inter", sans-serif';
-            const textW = ctx.measureText(statusText).width;
-            const h = 44;
-            const r = 10;
-            const dotR = 10;
-            const padLeft = isLive ? 13 : 16;
-            const dotSpace = isLive ? (dotR * 2 + 10) : 0;
-            const padRight = 15;
-            const totalW = Math.round(padLeft + dotSpace + textW + padRight);
-            const x = 1920 - 48 - totalW;
-            const y = 1080 - 40 - h;
-
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-            ctx.shadowBlur = 14;
-            ctx.shadowOffsetY = 4;
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.roundRect(x, y, totalW, h, r);
-            ctx.fill();
-
-            ctx.shadowColor = 'transparent';
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 3.5;
-            ctx.beginPath();
-            ctx.roundRect(x, y, totalW, h, r);
-            ctx.stroke();
-
-            ctx.fillStyle = '#000000';
-            if (isLive) {
-                ctx.beginPath();
-                ctx.arc(x + padLeft + dotR, y + h / 2, dotR, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(statusText, x + padLeft + dotSpace, y + h / 2 + 1);
-
-            ctx.restore();
+            cornerBugCache.draw(ctx, { statusText, isLive });
         }
 
         function drawAlerts(ctx) {
