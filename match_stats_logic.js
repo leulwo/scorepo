@@ -1,0 +1,376 @@
+export const DEFAULT_STAT_KEYS = ['goals', 'shots', 'shotsOnTarget', 'fouls', 'corners', 'yellows', 'reds'];
+export const EXTENDED_STAT_KEYS = ['offsides', 'chances', 'bigChances', 'touchesBox', 'passes', 'tackles', 'blocks', 'throws'];
+
+const NUMERIC_STAT_KEYS = new Set(['shots', 'shotsOnTarget', 'corners', 'throws']);
+
+function normName(name) {
+    return String(name || '').trim().toLowerCase();
+}
+
+export function isOwnGoalEvent(ev) {
+    if (!ev) return false;
+    if (typeof ev === 'object' && ev.isOg === true) return true;
+    const name = typeof ev === 'string' ? ev : ev.name;
+    return String(name || '').includes('(OG)');
+}
+
+export function getEventName(ev) {
+    return typeof ev === 'string' ? ev : String(ev?.name || '');
+}
+
+export function ensureTeamStatsShape(matchData, team) {
+    matchData.stats = matchData.stats || { A: {}, B: {} };
+    matchData.stats[team] = matchData.stats[team] || {};
+    const s = matchData.stats[team];
+
+    s.scorers = Array.isArray(s.scorers) ? s.scorers : [];
+    s.goals = s.scorers;
+    s.shots = Math.max(0, parseInt(s.shots, 10) || 0);
+    s.shotsOnTarget = Math.max(0, parseInt(s.shotsOnTarget, 10) || 0);
+    s.corners = Math.max(0, parseInt(s.corners, 10) || 0);
+    s.yellows = Array.isArray(s.yellows) ? s.yellows : [];
+    s.reds = Array.isArray(s.reds) ? s.reds : [];
+
+    if (!Array.isArray(s.fouls)) {
+        const count = Math.max(0, parseInt(s.fouls, 10) || 0);
+        s.fouls = Array.from({ length: count }, () => ({ name: 'Anonymous', minute: 1 }));
+    }
+
+    if (Array.isArray(s.throws)) {
+        s.throws = s.throws.length;
+    } else {
+        s.throws = Math.max(0, parseInt(s.throws, 10) || 0);
+    }
+
+    for (const k of EXTENDED_STAT_KEYS) {
+        if (k === 'throws') continue;
+        if (!Array.isArray(s[k])) s[k] = [];
+    }
+
+    return s;
+}
+
+export function countNonOgGoals(teamStats) {
+    const scorers = Array.isArray(teamStats?.scorers) ? teamStats.scorers : [];
+    return scorers.filter((ev) => !isOwnGoalEvent(ev)).length;
+}
+
+function calcGoalRatingDelta(ratings, playerName, isAssist = false) {
+    const obj = ratings?.[playerName] || { sum: 0, votes: 0, modifier: 0 };
+    const current = (obj.votes > 0 ? (obj.sum / obj.votes) : 6.0) + (obj.modifier || 0);
+    if (isAssist) {
+        return current < 7 ? 0.5 : (current < 8 ? 0.25 : (current < 9 ? 0.125 : 0.05));
+    }
+    return current < 7 ? 1.0 : (current < 8 ? 0.5 : (current < 9 ? 0.25 : 0.1));
+}
+
+function hasNamedPlayer(arr, playerName) {
+    const target = normName(playerName);
+    if (!target || target === 'anonymous' || target === 'unknown') return false;
+    return arr.some((ev) => normName(getEventName(ev)) === target);
+}
+
+function countNamedPlayer(arr, playerName) {
+    const target = normName(playerName);
+    if (!target || target === 'anonymous' || target === 'unknown') return 0;
+    return arr.filter((ev) => normName(getEventName(ev)) === target).length;
+}
+
+function removeLastMatching(arr, predicate) {
+    for (let i = arr.length - 1; i >= 0; i--) {
+        if (predicate(arr[i])) {
+            return arr.splice(i, 1)[0];
+        }
+    }
+    return null;
+}
+
+export function applyStatIncrement(matchData, team, key, opts = {}) {
+    const s = ensureTeamStatsShape(matchData, team);
+    const playerName = String(opts.playerName || '').trim();
+    const minute = opts.minute ?? '';
+    const isOg = Boolean(opts.isOg);
+    const assist = isOg ? 'None' : (String(opts.assist || 'None').trim() || 'None');
+    const extendedEnabled = Boolean(opts.extendedEnabled);
+    const ratings = opts.ratings || matchData.ratings || {};
+    const isNamed = Boolean(playerName && normName(playerName) !== 'anonymous' && normName(playerName) !== 'unknown' && normName(playerName) !== 'goal');
+
+    const cascaded = [];
+    const ratingDeltas = [];
+    let secondYellowRed = false;
+
+    if (key === 'goals') {
+        const displayName = playerName || 'Goal';
+        const finalName = isOg ? `${displayName} (OG)` : displayName;
+        const autoChance = Boolean(!isOg && extendedEnabled && assist && assist !== 'None');
+        s.scorers.push({
+            name: finalName,
+            minute,
+            assist,
+            isOg,
+            autoShots: !isOg,
+            autoChance
+        });
+        s.goals = s.scorers;
+        matchData[`score${team}`] = s.scorers.length;
+
+        if (!isOg) {
+            s.shotsOnTarget += 1;
+            s.shots = Math.max(s.shots + 1, s.shotsOnTarget);
+            cascaded.push('+1 Shot on Target', '+1 Shot');
+
+            if (autoChance) {
+                s.chances.push({ name: assist, minute, autoFrom: 'goalAssist' });
+                cascaded.push(`+1 Chance (${assist})`);
+            }
+            if (isNamed) {
+                ratingDeltas.push({ player: playerName, delta: calcGoalRatingDelta(ratings, playerName, false) });
+                if (assist && assist !== 'None') {
+                    ratingDeltas.push({ player: assist, delta: calcGoalRatingDelta(ratings, assist, true) });
+                }
+            }
+        } else if (isNamed) {
+            ratingDeltas.push({ player: playerName, delta: -1.0 });
+        }
+
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+    }
+
+    if (key === 'shotsOnTarget') {
+        s.shotsOnTarget += 1;
+        s.shots = Math.max(s.shots + 1, s.shotsOnTarget);
+        cascaded.push('+1 Shot');
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+    }
+
+    if (key === 'shots') {
+        s.shots += 1;
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+    }
+
+    if (key === 'yellows') {
+        if (isNamed && hasNamedPlayer(s.reds, playerName)) {
+            return { ok: false, warning: `${playerName} has already been sent off.`, cascaded, ratingDeltas, secondYellowRed };
+        }
+        const prevYellows = isNamed ? countNamedPlayer(s.yellows, playerName) : 0;
+        const isSecond = isNamed && prevYellows >= 1;
+        s.yellows.push({
+            name: playerName || 'Anonymous',
+            minute,
+            ...(isSecond ? { secondYellow: true } : {})
+        });
+        if (isNamed) ratingDeltas.push({ player: playerName, delta: -0.5 });
+
+        if (isSecond) {
+            s.reds.push({
+                name: playerName,
+                minute,
+                reason: '2nd Yellow',
+                autoFromYellow: true
+            });
+            ratingDeltas.push({ player: playerName, delta: -1.5 });
+            secondYellowRed = true;
+            cascaded.push('2nd Yellow → Red Card');
+        }
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+    }
+
+    if (key === 'reds') {
+        if (isNamed && hasNamedPlayer(s.reds, playerName)) {
+            return { ok: false, warning: `${playerName} already has a red card.`, cascaded, ratingDeltas, secondYellowRed };
+        }
+        s.reds.push({ name: playerName || 'Anonymous', minute });
+        if (isNamed) ratingDeltas.push({ player: playerName, delta: -1.5 });
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+    }
+
+    if (key === 'bigChances') {
+        const who = playerName || 'Anonymous';
+        s.bigChances.push({ name: who, minute });
+        s.chances.push({ name: who, minute, autoFrom: 'bigChances' });
+        cascaded.push('+1 Chance');
+        if (isNamed) ratingDeltas.push({ player: playerName, delta: 0.1 });
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+    }
+
+    if (NUMERIC_STAT_KEYS.has(key)) {
+        s[key] = (parseInt(s[key], 10) || 0) + 1;
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+    }
+
+    // Remaining array stats (fouls, offsides, chances, touchesBox, passes, tackles, blocks)
+    if (!Array.isArray(s[key])) s[key] = [];
+    s[key].push({ name: playerName || 'Anonymous', minute });
+    if (isNamed) {
+        if (key === 'fouls') ratingDeltas.push({ player: playerName, delta: -0.1 });
+        else if (EXTENDED_STAT_KEYS.includes(key)) ratingDeltas.push({ player: playerName, delta: 0.1 });
+    }
+    return { ok: true, cascaded, ratingDeltas, secondYellowRed };
+}
+
+export function applyStatDecrementOrRecall(matchData, team, key, opts = {}) {
+    const s = ensureTeamStatsShape(matchData, team);
+    const ratings = opts.ratings || matchData.ratings || {};
+    const cascaded = [];
+    const ratingDeltas = [];
+
+    if (key === 'goals') {
+        if (s.scorers.length === 0) return { ok: false, warning: 'No goals to remove.', cascaded, ratingDeltas };
+        const idx = (opts.idx !== undefined && opts.idx >= 0 && opts.idx < s.scorers.length) ? opts.idx : (s.scorers.length - 1);
+        const removed = s.scorers.splice(idx, 1)[0];
+        s.goals = s.scorers;
+        matchData[`score${team}`] = s.scorers.length;
+
+        const isOg = isOwnGoalEvent(removed);
+        const rawName = getEventName(removed);
+        const baseName = isOg ? rawName.replace(/\s*\(OG\)\s*$/i, '').trim() : rawName.trim();
+        const isNamed = Boolean(baseName && normName(baseName) !== 'goal' && normName(baseName) !== 'anonymous' && normName(baseName) !== 'unknown');
+
+        if (!isOg) {
+            const minSot = countNonOgGoals(s);
+            if (s.shotsOnTarget > minSot) {
+                s.shotsOnTarget -= 1;
+                cascaded.push('-1 Shot on Target');
+            }
+            if (s.shots > s.shotsOnTarget) {
+                s.shots -= 1;
+                cascaded.push('-1 Shot');
+            }
+            if (removed?.autoChance && removed.assist && removed.assist !== 'None') {
+                const removedChance = removeLastMatching(
+                    s.chances,
+                    (c) => c?.autoFrom === 'goalAssist' && normName(getEventName(c)) === normName(removed.assist)
+                );
+                if (removedChance) cascaded.push('-1 Chance');
+            }
+            if (isNamed) {
+                ratingDeltas.push({ player: baseName, delta: -calcGoalRatingDelta(ratings, baseName, false) });
+                if (removed?.assist && removed.assist !== 'None') {
+                    ratingDeltas.push({ player: removed.assist, delta: -calcGoalRatingDelta(ratings, removed.assist, true) });
+                }
+            }
+        } else if (isNamed) {
+            ratingDeltas.push({ player: baseName, delta: 1.0 });
+        }
+
+        return { ok: true, removed, cascaded, ratingDeltas };
+    }
+
+    if (key === 'shotsOnTarget') {
+        const minSot = countNonOgGoals(s);
+        if (s.shotsOnTarget <= 0) return { ok: true, cascaded, ratingDeltas };
+        if (s.shotsOnTarget <= minSot) {
+            return {
+                ok: false,
+                warning: `Shots on target cannot be lower than non-OG goals (${minSot}). Recall a goal instead.`,
+                cascaded,
+                ratingDeltas
+            };
+        }
+        s.shotsOnTarget -= 1;
+        if (s.shots > s.shotsOnTarget) {
+            s.shots -= 1;
+            cascaded.push('-1 Shot');
+        }
+        return { ok: true, cascaded, ratingDeltas };
+    }
+
+    if (key === 'shots') {
+        if (s.shots <= 0) return { ok: true, cascaded, ratingDeltas };
+        if (s.shots <= s.shotsOnTarget) {
+            return {
+                ok: false,
+                warning: `Total shots cannot be lower than shots on target (${s.shotsOnTarget}).`,
+                cascaded,
+                ratingDeltas
+            };
+        }
+        s.shots -= 1;
+        return { ok: true, cascaded, ratingDeltas };
+    }
+
+    if (key === 'yellows') {
+        if (s.yellows.length === 0) return { ok: false, warning: 'No yellows to remove.', cascaded, ratingDeltas };
+        const idx = (opts.idx !== undefined && opts.idx >= 0 && opts.idx < s.yellows.length) ? opts.idx : (s.yellows.length - 1);
+        const removed = s.yellows.splice(idx, 1)[0];
+        const playerName = getEventName(removed).trim();
+        const isNamed = Boolean(playerName && normName(playerName) !== 'anonymous' && normName(playerName) !== 'unknown');
+        if (isNamed) ratingDeltas.push({ player: playerName, delta: 0.5 });
+
+        if (isNamed && countNamedPlayer(s.yellows, playerName) < 2) {
+            const linkedRed = removeLastMatching(
+                s.reds,
+                (r) => r?.autoFromYellow && normName(getEventName(r)) === normName(playerName)
+            );
+            if (linkedRed) {
+                ratingDeltas.push({ player: playerName, delta: 1.5 });
+                cascaded.push('Auto Red Card removed');
+            }
+        }
+        return { ok: true, removed, cascaded, ratingDeltas };
+    }
+
+    if (key === 'reds') {
+        if (s.reds.length === 0) return { ok: false, warning: 'No reds to remove.', cascaded, ratingDeltas };
+        const idx = (opts.idx !== undefined && opts.idx >= 0 && opts.idx < s.reds.length) ? opts.idx : (s.reds.length - 1);
+        const removed = s.reds.splice(idx, 1)[0];
+        const playerName = getEventName(removed).trim();
+        if (playerName && normName(playerName) !== 'anonymous') {
+            ratingDeltas.push({ player: playerName, delta: 1.5 });
+        }
+        return { ok: true, removed, cascaded, ratingDeltas };
+    }
+
+    if (key === 'bigChances') {
+        if (s.bigChances.length === 0) return { ok: false, warning: 'No big chances to remove.', cascaded, ratingDeltas };
+        const idx = (opts.idx !== undefined && opts.idx >= 0 && opts.idx < s.bigChances.length) ? opts.idx : (s.bigChances.length - 1);
+        const removed = s.bigChances.splice(idx, 1)[0];
+        const playerName = getEventName(removed).trim();
+        if (playerName && normName(playerName) !== 'anonymous') {
+            ratingDeltas.push({ player: playerName, delta: -0.1 });
+        }
+        const linkedChance = removeLastMatching(
+            s.chances,
+            (c) => c?.autoFrom === 'bigChances' && normName(getEventName(c)) === normName(playerName)
+        ) || (s.chances.length > s.bigChances.length ? s.chances.pop() : null);
+        if (linkedChance) cascaded.push('-1 Chance');
+        return { ok: true, removed, cascaded, ratingDeltas };
+    }
+
+    if (key === 'chances') {
+        if (s.chances.length === 0) return { ok: false, warning: 'No chances to remove.', cascaded, ratingDeltas };
+        if (s.chances.length <= s.bigChances.length) {
+            return {
+                ok: false,
+                warning: `Chances cannot be lower than Big Chances (${s.bigChances.length}). Recall a Big Chance instead.`,
+                cascaded,
+                ratingDeltas
+            };
+        }
+        const idx = (opts.idx !== undefined && opts.idx >= 0 && opts.idx < s.chances.length) ? opts.idx : (s.chances.length - 1);
+        const removed = s.chances.splice(idx, 1)[0];
+        const playerName = getEventName(removed).trim();
+        if (playerName && normName(playerName) !== 'anonymous') {
+            ratingDeltas.push({ player: playerName, delta: -0.1 });
+        }
+        return { ok: true, removed, cascaded, ratingDeltas };
+    }
+
+    if (NUMERIC_STAT_KEYS.has(key)) {
+        if ((parseInt(s[key], 10) || 0) > 0) s[key] = (parseInt(s[key], 10) || 0) - 1;
+        return { ok: true, cascaded, ratingDeltas };
+    }
+
+    if (Array.isArray(s[key]) && s[key].length > 0) {
+        const idx = (opts.idx !== undefined && opts.idx >= 0 && opts.idx < s[key].length) ? opts.idx : (s[key].length - 1);
+        const removed = s[key].splice(idx, 1)[0];
+        const playerName = getEventName(removed).trim();
+        if (playerName && normName(playerName) !== 'anonymous') {
+            if (key === 'fouls') ratingDeltas.push({ player: playerName, delta: 0.1 });
+            else if (EXTENDED_STAT_KEYS.includes(key)) ratingDeltas.push({ player: playerName, delta: -0.1 });
+        }
+        return { ok: true, removed, cascaded, ratingDeltas };
+    }
+
+    return { ok: true, cascaded, ratingDeltas };
+}
