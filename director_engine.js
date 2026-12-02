@@ -12,7 +12,8 @@ import {
     applySdpBitrateHints,
     createFramePacer,
     createScorebugCache,
-    createCornerBugCache
+    createCornerBugCache,
+    drawProAlertBug
 } from "./compositor_core.js";
 
 const RTC_CONFIG = {
@@ -1558,6 +1559,16 @@ export function createDirectorEngine({
         }
     }
 
+    function syncAudioModeToProgram() {
+        const matchId = getMatchId();
+        if (!matchId || !sessionKey || !isAuthorizedOrganizer()) return;
+        setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
+            audioMode,
+            lockedAudioCamId: lockedAudioCamId || '',
+            updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+    }
+
     async function setAudioMode(mode) {
         ensureAudioContext();
         audioMode = mode;
@@ -1571,6 +1582,7 @@ export function createDirectorEngine({
         };
         syncMixUi();
         if (mode !== 'locked') {
+            lockedAudioCamId = '';
             const sel = document.getElementById('audio-lock-select');
             if (sel) sel.value = '';
         }
@@ -1585,6 +1597,7 @@ export function createDirectorEngine({
             }
         }
         updateAudioGains();
+        syncAudioModeToProgram();
         const label = audioMode === 'mix' ? 'Cam + Mic Mix' : audioMode.replace('_', ' ');
         showToast(`Audio source: ${label}`, 'success');
     }
@@ -1601,6 +1614,7 @@ export function createDirectorEngine({
         const sliders = document.getElementById('audio-mix-sliders');
         if (sliders) sliders.style.display = 'none';
         updateAudioGains();
+        syncAudioModeToProgram();
         showToast(`Audio locked to ${onlineCameras[camId]?.name || camId}`, 'success');
     }
 
@@ -1945,7 +1959,10 @@ export function createDirectorEngine({
         const mins = Math.floor(totalSeconds / 60);
         const secs = totalSeconds % 60;
         const clockStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-        const addedTime = m.status === '1H' ? m.addedTime?.firstHalf : (m.status === '2H' ? m.addedTime?.secondHalf : null);
+        const addedTime = m.status === '1H' ? m.addedTime?.firstHalf
+            : m.status === '2H' ? m.addedTime?.secondHalf
+            : m.status === 'ET1' ? m.addedTime?.etFirstHalf
+            : m.status === 'ET2' ? m.addedTime?.etSecondHalf : null;
 
         scorebugCache.draw(ctx, {
             pos,
@@ -1978,68 +1995,7 @@ export function createDirectorEngine({
         activeAlerts = activeAlerts.filter((a) => (now - a.startTime) <= a.duration);
 
         activeAlerts.forEach((alert) => {
-            const elapsed = now - alert.startTime;
-            let alpha = 1.0;
-            let offsetY = 0;
-            if (elapsed < 350) {
-                const p = elapsed / 350;
-                alpha = p;
-                offsetY = (1 - p) * 24;
-            } else if (elapsed > alert.duration - 350) {
-                const p = (alert.duration - elapsed) / 350;
-                alpha = Math.max(0, p);
-                offsetY = (1 - p) * 18;
-            }
-
-            ctx.save();
-            ctx.globalAlpha = alpha;
-
-            const bx = 60;
-            const by = 1080 - 134 + offsetY;
-            const bw = 480;
-            const bh = 78;
-
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath();
-            ctx.roundRect(bx, by, bw, bh, 12);
-            ctx.fill();
-
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            let accentColor = '#22c55e';
-            let tag = 'GL';
-            let typeTitle = 'GOAL';
-            if (alert.type === 'yellow') { accentColor = '#f59e0b'; tag = 'YC'; typeTitle = 'YELLOW CARD'; }
-            if (alert.type === 'red') { accentColor = '#ef4444'; tag = 'RC'; typeTitle = 'RED CARD'; }
-            if (alert.type === 'sub') { accentColor = '#06b6d4'; tag = 'SUB'; typeTitle = 'SUBSTITUTION'; }
-            if (alert.type === 'custom') { accentColor = '#3b82f6'; tag = 'TV'; typeTitle = 'MATCH ALERT'; }
-
-            ctx.fillStyle = accentColor;
-            ctx.beginPath();
-            ctx.roundRect(bx, by, 8, bh, [12, 0, 0, 12]);
-            ctx.fill();
-
-            ctx.fillStyle = accentColor;
-            ctx.font = '900 16px Inter, system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(tag, bx + 42, by + 45);
-
-            ctx.textAlign = 'left';
-            ctx.font = '800 12px Inter, system-ui, sans-serif';
-            ctx.fillStyle = accentColor;
-            ctx.fillText(`${typeTitle}${alert.minute ? ' • ' + alert.minute : ''}`, bx + 78, by + 27);
-
-            ctx.font = '800 19px Inter, system-ui, sans-serif';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(String(alert.detail || '').slice(0, 34), bx + 78, by + 51);
-
-            ctx.font = '600 12px Inter, system-ui, sans-serif';
-            ctx.fillStyle = '#94a3b8';
-            ctx.fillText(String(alert.teamName || '').slice(0, 42), bx + 78, by + 68);
-
-            ctx.restore();
+            drawProAlertBug(ctx, alert, { now, getImage: getCachedLogoImage });
         });
     }
 
@@ -2205,13 +2161,19 @@ export function createDirectorEngine({
         return emitLiveAlert('custom', m?.tournamentName || 'Match Official', message, `${mins}'`, { isAuto: false });
     }
 
-    function triggerLocalAlert(type, teamName, detail, minute = '') {
+    function triggerLocalAlert(type, teamName, detail, minute = '', meta = {}) {
         const alertObj = {
             id: 'alert_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
             type,
             teamName,
             detail,
             minute,
+            playerName: meta.playerName || detail || '',
+            playerPhoto: meta.playerPhoto || '',
+            teamLogo: meta.teamLogo || '',
+            teamColor: meta.teamColor || '',
+            scoreText: meta.scoreText || '',
+            subDetail: meta.subDetail || '',
             startTime: performance.now(),
             duration: 7500
         };
@@ -2226,16 +2188,24 @@ export function createDirectorEngine({
         await ensureSessionKey(false);
         if (!sessionKey) return false;
 
+        const safePhoto = (typeof opts.playerPhoto === 'string' && opts.playerPhoto.length <= 120000) ? opts.playerPhoto : '';
+        const safeLogo = (typeof opts.teamLogo === 'string' && opts.teamLogo.length <= 120000) ? opts.teamLogo : '';
         const payload = {
             id: 'al_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             type: String(type || 'custom'),
             teamName: String(teamName || 'Live Match').trim(),
             detail: String(detail || 'Match Event').trim(),
-            minute: String(minute || '')
+            minute: String(minute || ''),
+            playerName: String(opts.playerName || detail || '').trim(),
+            playerPhoto: safePhoto,
+            teamLogo: safeLogo,
+            teamColor: String(opts.teamColor || '').trim(),
+            scoreText: String(opts.scoreText || '').trim(),
+            subDetail: String(opts.subDetail || '').trim()
         };
 
         lastShownAlertId = payload.id;
-        triggerLocalAlert(payload.type, payload.teamName, payload.detail, payload.minute);
+        triggerLocalAlert(payload.type, payload.teamName, payload.detail, payload.minute, payload);
 
         try {
             await setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {

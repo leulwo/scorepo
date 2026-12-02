@@ -633,3 +633,227 @@ export function createCornerBugCache({
         }
     };
 }
+
+function getAlertTheme(type, teamColor) {
+    const cleanTeam = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(teamColor || '').trim())
+        ? String(teamColor).trim()
+        : '';
+    const isNearWhite = cleanTeam.toLowerCase() === '#ffffff' || cleanTeam.toLowerCase() === '#fff';
+    const barColor = (!isNearWhite && cleanTeam) ? cleanTeam : '';
+    if (type === 'goal') {
+        return { title: 'GOAL', accent: '#22c55e', bar: barColor || '#15803d', tagBg: '#16a34a', tagText: '#ffffff', cardColor: null };
+    }
+    if (type === 'yellow') {
+        return { title: 'YELLOW CARD', accent: '#facc15', bar: barColor || '#b45309', tagBg: '#facc15', tagText: '#111827', cardColor: '#facc15' };
+    }
+    if (type === 'red') {
+        return { title: 'RED CARD', accent: '#ef4444', bar: barColor || '#991b1b', tagBg: '#dc2626', tagText: '#ffffff', cardColor: '#ef4444' };
+    }
+    if (type === 'sub') {
+        return { title: 'SUBSTITUTION', accent: '#38bdf8', bar: barColor || '#0369a1', tagBg: '#0284c7', tagText: '#ffffff', cardColor: null };
+    }
+    return { title: 'MATCH ALERT', accent: '#3b82f6', bar: barColor || '#1d4ed8', tagBg: '#2563eb', tagText: '#ffffff', cardColor: null };
+}
+
+function drawSlantedRect(ctx, x, y, w, h, slant = 16) {
+    ctx.beginPath();
+    ctx.moveTo(x + slant, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w - slant, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+}
+
+export function drawProAlertBug(ctx, alert, { now = performance.now(), getImage = null } = {}) {
+    if (!ctx || !alert) return false;
+    const elapsed = now - alert.startTime;
+    const duration = Number(alert.duration) || 7500;
+    if (elapsed < 0 || elapsed > duration) return false;
+
+    const easeOut = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+    let alpha = 1;
+    let slideX = 0;
+    if (elapsed < 420) {
+        const p = easeOut(elapsed / 420);
+        alpha = p;
+        slideX = (1 - p) * -140;
+    } else if (elapsed > duration - 360) {
+        const p = Math.max(0, (duration - elapsed) / 360);
+        alpha = p;
+        slideX = (1 - p) * -90;
+    }
+
+    const theme = getAlertTheme(alert.type, alert.teamColor);
+    const playerName = String(alert.playerName || alert.detail || '').trim();
+    const teamName = String(alert.teamName || '').trim();
+    const subLine = alert.subDetail ? `${teamName ? teamName + ' • ' : ''}${alert.subDetail}` : teamName;
+    const scoreText = alert.type === 'goal' && alert.scoreText ? String(alert.scoreText).trim() : '';
+    const minStr = alert.minute ? String(alert.minute).trim() : '';
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    const baseX = 58 + slideX;
+    const baseY = 1080 - 152;
+    const avatarR = 44;
+    const avatarCx = baseX + avatarR + 6;
+    const avatarCy = baseY + 54;
+    const barLeft = baseX + 54;
+    const topH = 30;
+    const bodyH = 68;
+    const slant = 14;
+
+    ctx.font = '900 25px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    const nameW = Math.min(420, Math.ceil(ctx.measureText(playerName.slice(0, 32)).width));
+    ctx.font = '700 14px Inter, system-ui, sans-serif';
+    const subW = Math.min(420, Math.ceil(ctx.measureText(subLine.slice(0, 44)).width));
+    ctx.font = '900 22px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    const scoreW = scoreText ? Math.ceil(ctx.measureText(scoreText).width) + 34 : 0;
+    const contentW = Math.max(240, Math.max(nameW, subW + 26));
+    const bodyW = 68 + contentW + (scoreW ? scoreW + 18 : 26);
+
+    // Soft broadcast shadow behind main slanted bar
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = '#09111f';
+    drawSlantedRect(ctx, barLeft, baseY + topH - 2, bodyW, bodyH, slant);
+    ctx.fill();
+    ctx.restore();
+
+    // Slanted body metallic sheen & border
+    const bodyGrad = ctx.createLinearGradient(barLeft, baseY + topH, barLeft + bodyW, baseY + topH + bodyH);
+    bodyGrad.addColorStop(0, '#0f1b2e');
+    bodyGrad.addColorStop(1, '#070d18');
+    ctx.fillStyle = bodyGrad;
+    drawSlantedRect(ctx, barLeft, baseY + topH - 2, bodyW, bodyH, slant);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    // Slanted team-colour stripe along bottom edge
+    ctx.fillStyle = theme.bar;
+    drawSlantedRect(ctx, barLeft + 2, baseY + topH + bodyH - 6, bodyW - 4, 5, 4);
+    ctx.fill();
+
+    // Slanted top tag bar
+    const tagLabel = minStr ? `${theme.title}  •  ${minStr}` : theme.title;
+    ctx.font = '900 14px Inter, system-ui, sans-serif';
+    const tagTextW = Math.ceil(ctx.measureText(tagLabel).width);
+    const cardIconW = theme.cardColor ? 22 : 0;
+    const tagW = 54 + cardIconW + tagTextW + 24;
+    ctx.fillStyle = theme.tagBg;
+    drawSlantedRect(ctx, barLeft + 8, baseY, tagW, topH, 10);
+    ctx.fill();
+
+    let tagCursorX = barLeft + 54;
+    if (theme.cardColor) {
+        ctx.save();
+        ctx.translate(tagCursorX + 6, baseY + topH / 2);
+        ctx.rotate(-0.16);
+        ctx.fillStyle = theme.cardColor;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-5, -8, 11, 16, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        tagCursorX += cardIconW;
+    }
+    ctx.fillStyle = theme.tagText;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tagLabel, tagCursorX, baseY + topH / 2 + 1);
+
+    // Player Name & Team Crest + Team Name
+    const textX = barLeft + 58;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 25px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(playerName.slice(0, 32), textX, baseY + topH + 22);
+
+    let subCursorX = textX;
+    const logoEntry = alert.teamLogo && getImage ? getImage(alert.teamLogo) : null;
+    if (logoEntry && logoEntry.loaded && !logoEntry.failed) {
+        drawContainedLogo(ctx, logoEntry, subCursorX + 10, baseY + topH + 48, 18, 18);
+        subCursorX += 24;
+    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 14px Inter, system-ui, sans-serif';
+    ctx.fillText(subLine.slice(0, 44), subCursorX, baseY + topH + 49);
+
+    // Live Score Pill on right for Goals
+    if (scoreText) {
+        const pillW = scoreW;
+        const pillH = 40;
+        const pillX = barLeft + bodyW - pillW - 18;
+        const pillY = baseY + topH + (bodyH - pillH) / 2 - 2;
+        ctx.fillStyle = theme.bar;
+        drawSlantedRect(ctx, pillX, pillY, pillW, pillH, 9);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 21px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(scoreText, pillX + pillW / 2, pillY + pillH / 2 + 1);
+    }
+
+    // Circular Player Portrait (or Team Crest / Initials fallback) overlapping left edge
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = '#0b1220';
+    ctx.beginPath();
+    ctx.arc(avatarCx, avatarCy, avatarR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const photoEntry = alert.playerPhoto && getImage ? getImage(alert.playerPhoto) : null;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(avatarCx, avatarCy, avatarR - 3, 0, Math.PI * 2);
+    ctx.clip();
+    if (photoEntry && photoEntry.loaded && !photoEntry.failed) {
+        const img = photoEntry.img;
+        const nw = img.naturalWidth || img.width || 1;
+        const nh = img.naturalHeight || img.height || 1;
+        const diam = (avatarR - 3) * 2;
+        const scale = Math.max(diam / nw, diam / nh);
+        const dw = nw * scale;
+        const dh = nh * scale;
+        try {
+            ctx.drawImage(img, avatarCx - dw / 2, avatarCy - dh / 2, dw, dh);
+        } catch {}
+    } else if (logoEntry && logoEntry.loaded && !logoEntry.failed) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(avatarCx - avatarR, avatarCy - avatarR, avatarR * 2, avatarR * 2);
+        drawContainedLogo(ctx, logoEntry, avatarCx, avatarCy, avatarR * 1.35, avatarR * 1.35);
+    } else {
+        const g = ctx.createLinearGradient(avatarCx - avatarR, avatarCy - avatarR, avatarCx + avatarR, avatarCy + avatarR);
+        g.addColorStop(0, theme.bar);
+        g.addColorStop(1, '#0f172a');
+        ctx.fillStyle = g;
+        ctx.fillRect(avatarCx - avatarR, avatarCy - avatarR, avatarR * 2, avatarR * 2);
+        const initials = playerName.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'TV';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 26px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(initials, avatarCx, avatarCy + 1);
+    }
+    ctx.restore();
+
+    // Crisp outer team-colour ring around avatar
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(avatarCx, avatarCy, avatarR - 1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+    return true;
+}

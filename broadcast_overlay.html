@@ -370,63 +370,117 @@
         .event-banner {
             display: flex;
             align-items: center;
-            gap: 14px;
-            background: linear-gradient(135deg, rgba(8, 12, 18, 0.98), rgba(20, 29, 46, 0.95));
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 12px;
-            padding: 12px 20px;
-            min-width: 320px;
-            max-width: 480px;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65), 0 0 30px rgba(0, 255, 135, 0.15);
-            backdrop-filter: blur(16px);
-            animation: banner-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             position: relative;
-            overflow: hidden;
-        }
-
-        .event-banner.event-goal {
-            border-left: 6px solid var(--primary);
-            box-shadow: 0 20px 45px rgba(0,0,0,0.65), 0 0 35px rgba(0, 255, 135, 0.35);
-        }
-
-        .event-banner.event-yellow {
-            border-left: 6px solid var(--yellow);
-            box-shadow: 0 20px 45px rgba(0,0,0,0.65), 0 0 30px rgba(245, 158, 11, 0.3);
-        }
-
-        .event-banner.event-red {
-            border-left: 6px solid var(--red);
-            box-shadow: 0 20px 45px rgba(0,0,0,0.65), 0 0 30px rgba(239, 68, 68, 0.4);
-        }
-
-        .event-banner.event-sub {
-            border-left: 6px solid #38bdf8;
+            padding-left: 44px;
+            min-width: 340px;
+            max-width: 580px;
+            animation: banner-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.62));
         }
 
         .event-banner.fade-out {
-            animation: banner-exit 0.45s ease-in forwards;
+            animation: banner-exit 0.38s ease-in forwards;
         }
 
         @keyframes banner-enter {
-            0% { opacity: 0; transform: translateY(40px) scale(0.92); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% { opacity: 0; transform: translateX(-120px); }
+            100% { opacity: 1; transform: translateX(0); }
         }
 
         @keyframes banner-exit {
-            0% { opacity: 1; transform: translateY(0) scale(1); }
-            100% { opacity: 0; transform: translateY(25px) scale(0.95); }
+            0% { opacity: 1; transform: translateX(0); }
+            100% { opacity: 0; transform: translateX(-90px); }
         }
 
-        .event-badge-icon {
-            width: 40px;
-            height: 40px;
+        .event-avatar-ring {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 78px;
+            height: 78px;
             border-radius: 50%;
+            background: #0b1220;
+            border: 4px solid var(--bug-accent, #22c55e);
+            overflow: hidden;
+            z-index: 3;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
-            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+        }
+
+        .event-avatar-ring img.is-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .event-avatar-ring img.is-crest {
+            width: 68%;
+            height: 68%;
+            object-fit: contain;
+        }
+
+        .event-avatar-initials {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--bug-bar, #15803d), #0f172a);
+            color: #ffffff;
+            font-family: 'Cabinet Grotesk', 'Inter', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+        }
+
+        .event-bug-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1;
+        }
+
+        .event-top-strip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bug-tag-bg, #16a34a);
+            color: var(--bug-tag-text, #ffffff);
+            padding: 4px 20px 4px 46px;
+            margin-left: 4px;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+        }
+
+        .event-card-icon {
+            width: 10px;
+            height: 14px;
+            border-radius: 2px;
+            border: 1.5px solid #ffffff;
+            transform: rotate(-10deg);
+            display: inline-block;
             flex-shrink: 0;
+        }
+
+        .event-card-icon.is-yellow { background: #facc15; }
+        .event-card-icon.is-red { background: #ef4444; }
+
+        .event-body-bar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: linear-gradient(135deg, #0f1b2e, #070d18);
+            border-bottom: 4px solid var(--bug-bar, #15803d);
+            padding: 10px 24px 10px 48px;
+            margin-top: -2px;
+            min-width: 300px;
+            clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
         }
 
         .event-body {
@@ -434,33 +488,47 @@
             display: flex;
             flex-direction: column;
             gap: 2px;
+            min-width: 0;
         }
-
-        .event-type-label {
-            font-size: 11px;
-            font-weight: 900;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-
-        .event-banner.event-goal .event-type-label { color: var(--primary); }
-        .event-banner.event-yellow .event-type-label { color: var(--yellow); }
-        .event-banner.event-red .event-type-label { color: var(--red); }
-        .event-banner.event-sub .event-type-label { color: #38bdf8; }
 
         .event-main-text {
-            font-size: 16px;
-            font-weight: 800;
+            font-family: 'Cabinet Grotesk', 'Inter', sans-serif;
+            font-size: 21px;
+            font-weight: 900;
             color: #ffffff;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            line-height: 1.1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .event-sub-text {
             font-size: 12px;
-            color: #94a3b8;
-            font-weight: 500;
+            color: #cbd5e1;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .event-sub-crest {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .event-score-pill {
+            background: var(--bug-bar, #15803d);
+            color: #ffffff;
+            font-family: 'Cabinet Grotesk', 'Inter', sans-serif;
+            font-size: 18px;
+            font-weight: 900;
+            padding: 6px 16px;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
         }
 
         /* ----------------------------------------------------
@@ -1088,7 +1156,8 @@
             applySdpBitrateHints,
             createFramePacer,
             createScorebugCache,
-            createCornerBugCache
+            createCornerBugCache,
+            drawProAlertBug
         } from "./compositor_core.js";
 
         // Firebase Configuration
@@ -1211,8 +1280,10 @@
         // Web Audio API Mixer State
         let audioCtx = null;
         let audioDest = null;
+        let audioMasterGain = null;
         let audioAnalyser = null;
         let audioFrequencyData = null;
+        let audioUnlockBound = false;
         let audioSources = {}; // id -> { src, gain }
         let audioMode = 'follow'; // 'follow', 'locked', 'director_mic', 'mute'
         let lockedAudioCamId = '';
@@ -1512,7 +1583,10 @@
                 document.getElementById('sb-reds-b').innerHTML = Array(rB).fill('<span class="sb-red-card"></span>').join('');
             }
 
-            const addedTime = m.status === '1H' ? m.addedTime?.firstHalf : (m.status === '2H' ? m.addedTime?.secondHalf : null);
+            const addedTime = m.status === '1H' ? m.addedTime?.firstHalf
+                : m.status === '2H' ? m.addedTime?.secondHalf
+                : m.status === 'ET1' ? m.addedTime?.etFirstHalf
+                : m.status === 'ET2' ? m.addedTime?.etSecondHalf : null;
             const addedEl = document.getElementById('sb-added-time');
             if (addedEl) {
                 if (addedTime && addedTime > 0) {
@@ -1601,14 +1675,27 @@
         /* ====================================================
            2. TV ALERT GENERATION (DOM & CANVAS — ORGANIZER CONTROLLED)
            ==================================================== */
-        function triggerAlert(type, teamName, detail, minute = '') {
+        function triggerAlert(type, teamName, detail, minute = '', meta = {}) {
             const alertId = 'alert_' + Date.now();
+            const playerName = String(meta.playerName || detail || '').trim();
+            const playerPhoto = String(meta.playerPhoto || '').trim();
+            const teamLogo = String(meta.teamLogo || '').trim();
+            const teamColor = String(meta.teamColor || '').trim();
+            const scoreText = String(meta.scoreText || '').trim();
+            const subDetail = String(meta.subDetail || '').trim();
+
             const alertObj = {
                 id: alertId,
-                type: type,
-                teamName: teamName,
-                detail: detail,
-                minute: minute,
+                type,
+                teamName,
+                detail,
+                minute,
+                playerName,
+                playerPhoto,
+                teamLogo,
+                teamColor,
+                scoreText,
+                subDetail,
                 startTime: performance.now(),
                 duration: 7500
             };
@@ -1621,19 +1708,53 @@
                 alertEl.id = alertId;
                 alertEl.className = `event-banner event-${type}`;
 
-                let icon = '⚽';
-                let label = 'GOAL!';
-                if (type === 'yellow') { icon = '🟨'; label = 'YELLOW CARD'; }
-                if (type === 'red') { icon = '🟥'; label = 'RED CARD'; }
-                if (type === 'sub') { icon = '🔄'; label = 'SUBSTITUTION'; }
-                if (type === 'custom') { icon = '📢'; label = 'MATCH ALERT'; }
+                const cleanTeamColor = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(teamColor) && teamColor.toLowerCase() !== '#ffffff' && teamColor.toLowerCase() !== '#fff'
+                    ? teamColor : '';
+                let label = 'GOAL';
+                let accent = '#22c55e';
+                let bar = cleanTeamColor || '#15803d';
+                let tagBg = '#16a34a';
+                let tagText = '#ffffff';
+                let cardHtml = '';
+                if (type === 'yellow') {
+                    label = 'YELLOW CARD'; accent = '#facc15'; bar = cleanTeamColor || '#b45309'; tagBg = '#facc15'; tagText = '#111827';
+                    cardHtml = '<span class="event-card-icon is-yellow"></span>';
+                } else if (type === 'red') {
+                    label = 'RED CARD'; accent = '#ef4444'; bar = cleanTeamColor || '#991b1b'; tagBg = '#dc2626'; tagText = '#ffffff';
+                    cardHtml = '<span class="event-card-icon is-red"></span>';
+                } else if (type === 'sub') {
+                    label = 'SUBSTITUTION'; accent = '#38bdf8'; bar = cleanTeamColor || '#0369a1'; tagBg = '#0284c7'; tagText = '#ffffff';
+                } else if (type === 'custom') {
+                    label = 'MATCH ALERT'; accent = '#3b82f6'; bar = cleanTeamColor || '#1d4ed8'; tagBg = '#2563eb'; tagText = '#ffffff';
+                }
+
+                alertEl.style.setProperty('--bug-accent', accent);
+                alertEl.style.setProperty('--bug-bar', bar);
+                alertEl.style.setProperty('--bug-tag-bg', tagBg);
+                alertEl.style.setProperty('--bug-tag-text', tagText);
+
+                const initials = playerName.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'TV';
+                const avatarInner = playerPhoto
+                    ? `<img class="is-photo" src="${escapeHtml(playerPhoto)}" alt="">`
+                    : (teamLogo
+                        ? `<img class="is-crest" src="${escapeHtml(teamLogo)}" alt="">`
+                        : `<div class="event-avatar-initials">${escapeHtml(initials)}</div>`);
+
+                const subText = subDetail ? `${teamName ? teamName + ' • ' : ''}${subDetail}` : teamName;
+                const crestHtml = teamLogo ? `<img class="event-sub-crest" src="${escapeHtml(teamLogo)}" alt="">` : '';
+                const scoreHtml = (type === 'goal' && scoreText) ? `<div class="event-score-pill">${escapeHtml(scoreText)}</div>` : '';
 
                 alertEl.innerHTML = `
-                    <div class="event-badge-icon">${icon}</div>
-                    <div class="event-body">
-                        <div class="event-type-label">${label} ${minute ? `• ${escapeHtml(minute)}` : ''}</div>
-                        <div class="event-main-text">${escapeHtml(detail)}</div>
-                        <div class="event-sub-text">${escapeHtml(teamName)}</div>
+                    <div class="event-avatar-ring">${avatarInner}</div>
+                    <div class="event-bug-stack">
+                        <div class="event-top-strip">${cardHtml}<span>${label}${minute ? ` • ${escapeHtml(minute)}` : ''}</span></div>
+                        <div class="event-body-bar">
+                            <div class="event-body">
+                                <div class="event-main-text">${escapeHtml(playerName || detail)}</div>
+                                <div class="event-sub-text">${crestHtml}<span>${escapeHtml(subText)}</span></div>
+                            </div>
+                            ${scoreHtml}
+                        </div>
                     </div>
                 `;
 
@@ -1641,8 +1762,8 @@
 
                 setTimeout(() => {
                     alertEl.classList.add('fade-out');
-                    setTimeout(() => alertEl.remove(), 450);
-                }, 7200);
+                    setTimeout(() => alertEl.remove(), 420);
+                }, 7100);
             }
 
             setTimeout(() => {
@@ -2657,9 +2778,17 @@
                     varOnAirState.lastImgDrawn = null;
                     setActiveCamera(d.activeCamId);
                 }
+                if (typeof d.audioMode === 'string' && d.audioMode !== audioMode) {
+                    audioMode = d.audioMode;
+                    lockedAudioCamId = d.lockedAudioCamId || '';
+                    updateAudioGains();
+                } else if (typeof d.lockedAudioCamId === 'string' && d.lockedAudioCamId !== lockedAudioCamId) {
+                    lockedAudioCamId = d.lockedAudioCamId;
+                    updateAudioGains();
+                }
                 if (d.liveAlert && d.liveAlert.id && d.liveAlert.id !== lastShownAlertId) {
                     lastShownAlertId = d.liveAlert.id;
-                    triggerAlert(d.liveAlert.type, d.liveAlert.teamName, d.liveAlert.detail, d.liveAlert.minute);
+                    triggerAlert(d.liveAlert.type, d.liveAlert.teamName, d.liveAlert.detail, d.liveAlert.minute, d.liveAlert);
                 }
             }, (err) => {
                 console.warn("Director state listener error:", err.message);
@@ -2871,9 +3000,30 @@
                 if (!AC) return;
                 audioCtx = new AC();
                 audioDest = audioCtx.createMediaStreamDestination();
+                audioMasterGain = audioCtx.createGain();
+                audioMasterGain.gain.value = 1;
                 audioAnalyser = audioCtx.createAnalyser();
                 audioAnalyser.fftSize = 64;
                 audioFrequencyData = new Uint8Array(audioAnalyser.frequencyBinCount);
+                audioMasterGain.connect(audioDest);
+                audioMasterGain.connect(audioAnalyser);
+                if (currentMode === 'program') {
+                    // Route mixed audio to page output so OBS Browser Source captures it
+                    audioMasterGain.connect(audioCtx.destination);
+                }
+            }
+            if (!audioUnlockBound) {
+                audioUnlockBound = true;
+                const tryResume = () => {
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                };
+                window.addEventListener('pointerdown', tryResume, { passive: true });
+                window.addEventListener('keydown', tryResume, { passive: true });
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) tryResume();
+                });
             }
             if (audioCtx && audioCtx.state === 'suspended') {
                 audioCtx.resume().catch(() => {});
@@ -2883,14 +3033,13 @@
         function attachStreamToAudioMixer(id, stream) {
             if (!stream || stream.getAudioTracks().length === 0) return;
             ensureAudioContext();
-            if (!audioCtx || audioSources[id]) return;
+            if (!audioCtx || !audioMasterGain || audioSources[id]) return;
             try {
                 const src = audioCtx.createMediaStreamSource(stream);
                 const gain = audioCtx.createGain();
                 gain.gain.value = 0;
                 src.connect(gain);
-                gain.connect(audioDest);
-                gain.connect(audioAnalyser);
+                gain.connect(audioMasterGain);
                 audioSources[id] = { src, gain };
                 updateAudioGains();
             } catch (_) {}
@@ -2898,12 +3047,19 @@
 
         function updateAudioGains() {
             if (!audioCtx) return;
-            const effectiveActiveCam = varOnAirState.active ? (varOnAirState.returnCamId || activeCamId) : activeCamId;
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            const sourceIds = Object.keys(audioSources);
+            const effectiveActiveCam = varOnAirState.active
+                ? (varOnAirState.returnCamId || activeCamId)
+                : (activeCamId || (sourceIds.length === 1 ? sourceIds[0] : ''));
             Object.entries(audioSources).forEach(([id, node]) => {
                 let targetGain = 0;
-                if (audioMode === 'follow' && id === effectiveActiveCam) targetGain = 1;
+                if (audioMode === 'mute') targetGain = 0;
                 else if (audioMode === 'locked' && id === lockedAudioCamId) targetGain = 1;
                 else if (audioMode === 'director_mic' && id === '_director_mic') targetGain = 1;
+                else if ((audioMode === 'follow' || audioMode === 'mix') && id === effectiveActiveCam) targetGain = 1;
                 node.gain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.05);
             });
         }
@@ -3375,7 +3531,10 @@
             const mins = Math.floor(matchSeconds / 60);
             const secs = matchSeconds % 60;
             const clockStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            const addedTime = m.status === '1H' ? m.addedTime?.firstHalf : (m.status === '2H' ? m.addedTime?.secondHalf : null);
+            const addedTime = m.status === '1H' ? m.addedTime?.firstHalf
+                : m.status === '2H' ? m.addedTime?.secondHalf
+                : m.status === 'ET1' ? m.addedTime?.etFirstHalf
+                : m.status === 'ET2' ? m.addedTime?.etSecondHalf : null;
 
             scorebugCache.draw(ctx, {
                 pos,
@@ -3410,74 +3569,9 @@
             if (activeAlerts.length === 0) return;
 
             const now = performance.now();
+            activeAlerts = activeAlerts.filter((a) => (now - a.startTime) <= a.duration);
             activeAlerts.forEach((alert) => {
-                const elapsed = now - alert.startTime;
-                if (elapsed > alert.duration) return;
-
-                let alpha = 1.0;
-                let offsetY = 0;
-                if (elapsed < 400) {
-                    const p = elapsed / 400;
-                    alpha = p;
-                    offsetY = (1 - p) * 30;
-                } else if (elapsed > alert.duration - 400) {
-                    const p = (alert.duration - elapsed) / 400;
-                    alpha = p;
-                    offsetY = (1 - p) * 20;
-                }
-
-                ctx.save();
-                ctx.globalAlpha = alpha;
-
-                const bx = 60;
-                const by = 1080 - 130 + offsetY;
-                const bw = 460;
-                const bh = 76;
-
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-                ctx.shadowBlur = 30;
-                ctx.shadowOffsetY = 12;
-
-                ctx.fillStyle = 'rgba(8, 12, 20, 0.96)';
-                ctx.beginPath();
-                ctx.roundRect(bx, by, bw, bh, 14);
-                ctx.fill();
-
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                let accentColor = '#00ff87';
-                let icon = '⚽';
-                let typeTitle = 'GOAL!';
-                if (alert.type === 'yellow') { accentColor = '#f59e0b'; icon = '🟨'; typeTitle = 'YELLOW CARD'; }
-                if (alert.type === 'red') { accentColor = '#ef4444'; icon = '🟥'; typeTitle = 'RED CARD'; }
-                if (alert.type === 'sub') { accentColor = '#38bdf8'; icon = '🔄'; typeTitle = 'SUBSTITUTION'; }
-                if (alert.type === 'custom') { accentColor = '#a855f7'; icon = '📢'; typeTitle = 'MATCH ALERT'; }
-
-                ctx.fillStyle = accentColor;
-                ctx.beginPath();
-                ctx.roundRect(bx, by, 7, bh, [14, 0, 0, 14]);
-                ctx.fill();
-
-                ctx.font = '24px "Inter", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(icon, bx + 36, by + 46);
-
-                ctx.textAlign = 'left';
-                ctx.font = '900 11px "Inter", sans-serif';
-                ctx.fillStyle = accentColor;
-                ctx.fillText(`${typeTitle} ${alert.minute ? '• ' + alert.minute : ''}`, bx + 68, by + 28);
-
-                ctx.font = '800 18px "Inter", sans-serif';
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText(alert.detail, bx + 68, by + 50);
-
-                ctx.font = '500 12px "Inter", sans-serif';
-                ctx.fillStyle = '#94a3b8';
-                ctx.fillText(alert.teamName, bx + 68, by + 66);
-
-                ctx.restore();
+                drawProAlertBug(ctx, alert, { now, getImage: getCachedLogoImg });
             });
         }
 

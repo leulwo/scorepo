@@ -950,6 +950,94 @@
             border-radius: 50%;
         }
         .quick-stats-switch input:checked + .quick-stats-slider:before { transform: translateX(26px); }
+
+        /* Non-blocking Added Time Prompt Panel (visible over Match Tracker & Broadcast Studio) */
+        .added-time-dock {
+            position: fixed;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            z-index: 1200;
+            width: min(640px, 94vw);
+            background: rgba(11, 17, 29, 0.97);
+            border: 2px solid #f59e0b;
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(245, 158, 11, 0.25);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+            backdrop-filter: blur(12px);
+        }
+        .added-time-dock.is-visible { display: flex; }
+        .added-time-dock-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .added-time-dock-title {
+            font-size: 14px;
+            font-weight: 900;
+            color: #fef3c7;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .added-time-dock-badge {
+            background: #f59e0b;
+            color: #111827;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .added-time-quick-grid {
+            display: grid;
+            grid-template-columns: repeat(9, minmax(0, 1fr));
+            gap: 6px;
+        }
+        @media (max-width: 560px) {
+            .added-time-quick-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        }
+        .added-time-chip {
+            margin: 0 !important;
+            padding: 9px 4px !important;
+            border-radius: 8px !important;
+            border: 1px solid #334155 !important;
+            background: #1e293b !important;
+            color: #f8fafc !important;
+            font-size: 13px !important;
+            font-weight: 900 !important;
+            cursor: pointer;
+            transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+        }
+        .added-time-chip:hover {
+            background: #22c55e !important;
+            border-color: #22c55e !important;
+            color: #052e16 !important;
+        }
+        .added-time-chip.is-zero {
+            background: #0f172a !important;
+            color: #94a3b8 !important;
+        }
+        .added-time-custom-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .added-time-custom-row input {
+            width: 110px !important;
+            margin: 0 !important;
+            padding: 7px 10px !important;
+            font-size: 13px !important;
+            font-weight: 700;
+        }
     </style>
 </head>
 <body>
@@ -1355,6 +1443,34 @@
     <div id="broadcast-media-stage" aria-hidden="true" style="position:fixed; left:0; top:0; width:2px; height:2px; opacity:0.01; pointer-events:none; overflow:hidden; z-index:-1;">
         <canvas id="director-stream-canvas" width="1280" height="720" style="width:2px; height:2px; display:block;"></canvas>
         <div id="webrtc-video-pool" style="width:2px; height:2px; overflow:hidden;"></div>
+    </div>
+
+    <!-- Non-blocking Added Time Dock (appears automatically right after regulation time finishes) -->
+    <div id="added-time-prompt-panel" class="added-time-dock" role="region" aria-label="Set Added Time">
+        <div class="added-time-dock-head">
+            <div class="added-time-dock-title">
+                <span class="added-time-dock-badge">Added Time</span>
+                <span id="added-time-prompt-label">Regular time ended — set added minutes</span>
+            </div>
+            <span id="added-time-prompt-clock" style="font-size:12px; font-family:monospace; color:#94a3b8;">45:00</span>
+        </div>
+        <div class="added-time-quick-grid">
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(1)">+1</button>
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(2)">+2</button>
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(3)">+3</button>
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(4)">+4</button>
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(5)">+5</button>
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(6)">+6</button>
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(7)">+7</button>
+            <button type="button" class="added-time-chip" onclick="applyAddedTimeQuick(8)">+8</button>
+            <button type="button" class="added-time-chip is-zero" onclick="applyAddedTimeQuick(0)" title="No added time">+0</button>
+        </div>
+        <div class="added-time-custom-row">
+            <span style="font-size:12px; color:#94a3b8; font-weight:700;">Custom:</span>
+            <input type="number" id="added-time-custom-input" min="0" max="30" placeholder="e.g. 10">
+            <button type="button" class="ctrl-btn ctrl-btn-primary" style="width:auto; margin:0; padding:7px 14px;" onclick="applyAddedTimeCustom()">Set</button>
+            <span style="font-size:11px; color:#64748b; margin-left:auto;">Updates scorebug immediately</span>
+        </div>
     </div>
 
     <!-- Modals -->
@@ -2829,7 +2945,8 @@
                             matchData.scoreA = matchData.scoreA || 0; matchData.scoreB = matchData.scoreB || 0;
                             if(!matchData.penalties) matchData.penalties = {A:0, B:0};
                             if(!matchData.penaltyEvents) matchData.penaltyEvents = {A:[], B:[]};
-                            if(!matchData.addedTime) matchData.addedTime = { firstHalf: 0, secondHalf: 0 };
+                            if(!matchData.addedTime) matchData.addedTime = {};
+                            if(!matchData.addedTimeConfirmed) matchData.addedTimeConfirmed = {};
                             if(!matchData.penaltyOrder) matchData.penaltyOrder = {A:[], B:[]};
                             if(!matchData.subsEvents) matchData.subsEvents = {A:[], B:[]};
                             matchData.stats = matchData.stats || {A:{}, B:{}};
@@ -2884,6 +3001,7 @@
                             updatePenaltyOrderSummary();
                             document.getElementById('half-duration-display').innerText = `${getMatchSettings().halfDuration || 45} minutes per half`;
                             updateAddedTimeSummary();
+                            checkAddedTimePrompt();
                             updatePenaltyButton();
 
                             buildStatsUI('A'); buildStatsUI('B'); updateStatDisplays();
@@ -2900,7 +3018,8 @@
                             matchData.penalties = latest.penalties || matchData.penalties;
                             matchData.penaltyEvents = latest.penaltyEvents || matchData.penaltyEvents;
                             matchData.penaltyOrder = latest.penaltyOrder || matchData.penaltyOrder;
-                            matchData.addedTime = latest.addedTime || matchData.addedTime;
+                            matchData.addedTime = latest.addedTime || matchData.addedTime || {};
+                            matchData.addedTimeConfirmed = latest.addedTimeConfirmed || matchData.addedTimeConfirmed || {};
                             matchData.commentary = latest.commentary || matchData.commentary;
                             matchData.subsEvents = latest.subsEvents || matchData.subsEvents;
 
@@ -2965,6 +3084,7 @@
 
                             updatePenaltyOrderSummary();
                             updateAddedTimeSummary();
+                            checkAddedTimePrompt();
                             updatePenaltyButton();
                             updateStatDisplays();
                             syncPhaseButtonLabel();
@@ -3078,69 +3198,129 @@
             }
             try {
                 matchData.addedTime = matchData.addedTime || {};
+                matchData.addedTimeConfirmed = matchData.addedTimeConfirmed || {};
                 const val1 = document.getElementById('added-1h').value;
                 const val2 = document.getElementById('added-2h').value;
                 const valEt1 = document.getElementById('added-et1') ? document.getElementById('added-et1').value : '';
                 const valEt2 = document.getElementById('added-et2') ? document.getElementById('added-et2').value : '';
                 
-                if(val1 !== '') matchData.addedTime.firstHalf = Math.max(0, parseInt(val1) || 0);
-                if(val2 !== '') matchData.addedTime.secondHalf = Math.max(0, parseInt(val2) || 0);
-                if(valEt1 !== '') matchData.addedTime.etFirstHalf = Math.max(0, parseInt(valEt1) || 0);
-                if(valEt2 !== '') matchData.addedTime.etSecondHalf = Math.max(0, parseInt(valEt2) || 0);
+                if(val1 !== '') { matchData.addedTime.firstHalf = Math.max(0, parseInt(val1) || 0); matchData.addedTimeConfirmed.firstHalf = true; }
+                if(val2 !== '') { matchData.addedTime.secondHalf = Math.max(0, parseInt(val2) || 0); matchData.addedTimeConfirmed.secondHalf = true; }
+                if(valEt1 !== '') { matchData.addedTime.etFirstHalf = Math.max(0, parseInt(valEt1) || 0); matchData.addedTimeConfirmed.etFirstHalf = true; }
+                if(valEt2 !== '') { matchData.addedTime.etSecondHalf = Math.max(0, parseInt(valEt2) || 0); matchData.addedTimeConfirmed.etSecondHalf = true; }
 
                 updateAddedTimeSummary();
-                await updateDoc(doc(db, "matches", matchId), { addedTime: matchData.addedTime });
+                checkAddedTimePrompt();
+                await updateDoc(doc(db, "matches", matchId), {
+                    addedTime: matchData.addedTime,
+                    addedTimeConfirmed: matchData.addedTimeConfirmed
+                });
                 showSuccess('Added time saved.');
             } catch(e) { showError('Failed to save added time.'); }
         };
 
-        let isPromptingAddedTime = false;
-        function checkAddedTimePrompt() {
-            if (!matchData || isPromptingAddedTime || !isClockRunning) return;
+        let activeAddedTimePromptKey = '';
+        let savingAddedTimeQuick = false;
+
+        function getActiveAddedTimeTarget() {
+            if (!matchData) return null;
             const halfSeconds = getHalfDurationSeconds();
             const fullSeconds = halfSeconds * 2;
             const extraHalfSeconds = getExtraHalfSeconds();
-            
-            let target = 0; let key = ''; let label = '';
-            if (matchData.status === '1H') { target = halfSeconds; key = 'firstHalf'; label = '1st Half'; }
-            else if (matchData.status === '2H') { target = fullSeconds; key = 'secondHalf'; label = '2nd Half'; }
-            else if (matchData.status === 'ET1') { target = fullSeconds + extraHalfSeconds; key = 'etFirstHalf'; label = 'ET 1st Half'; }
-            else if (matchData.status === 'ET2') { target = fullSeconds + extraHalfSeconds * 2; key = 'etSecondHalf'; label = 'ET 2nd Half'; }
-            
-            if (target > 0 && matchSeconds >= target) {
-                if (!matchData.addedTime) matchData.addedTime = {};
-                if (matchData.addedTime[key] === undefined) {
-                    isPromptingAddedTime = true;
-                    setTimeout(async () => {
-                        let ans = await uiPrompt(`Regular time for ${label} is over! How many minutes of added time?`, "0", { title: 'Added Time', inputType: 'number', confirmText: 'Set Added Time' });
-                        if(ans !== null) {
-                            let mins = parseInt(ans);
-                            if(!isNaN(mins)) {
-                                matchData.addedTime[key] = mins;
-                                updateAddedTimeSummary();
-                                try {
-                                    let updates = { addedTime: matchData.addedTime };
-                                    if(mins > 0) {
-                                        if(!matchData.commentary) matchData.commentary = [];
-                                        matchData.commentary.push({ minute: Math.max(1, Math.ceil(matchSeconds/60)), text: `Added ${mins} minutes of time` });
-                                        updates.commentary = matchData.commentary;
-                                    }
-                                    await updateDoc(doc(db, "matches", matchId), updates);
-                                    if(mins > 0) showSuccess(`Added ${mins} minutes posted to commentary.`);
-                                } catch(e) { console.error(e); }
-                            } else {
-                                matchData.addedTime[key] = 0;
-                                try { await updateDoc(doc(db, "matches", matchId), { addedTime: matchData.addedTime }); } catch(e){}
-                            }
-                        } else {
-                            matchData.addedTime[key] = 0;
-                            try { await updateDoc(doc(db, "matches", matchId), { addedTime: matchData.addedTime }); } catch(e){}
-                        }
-                        isPromptingAddedTime = false;
-                    }, 500);
-                }
-            }
+            if (matchData.status === '1H') return { target: halfSeconds, key: 'firstHalf', label: '1st Half' };
+            if (matchData.status === '2H') return { target: fullSeconds, key: 'secondHalf', label: '2nd Half' };
+            if (matchData.status === 'ET1') return { target: fullSeconds + extraHalfSeconds, key: 'etFirstHalf', label: 'ET 1st Half' };
+            if (matchData.status === 'ET2') return { target: fullSeconds + extraHalfSeconds * 2, key: 'etSecondHalf', label: 'ET 2nd Half' };
+            return null;
         }
+
+        function isAddedTimeConfirmed(key) {
+            if (!matchData || !key) return false;
+            if (matchData.addedTimeConfirmed && matchData.addedTimeConfirmed[key] === true) return true;
+            const existing = Number(matchData.addedTime?.[key]);
+            return Number.isFinite(existing) && existing > 0;
+        }
+
+        function hideAddedTimePanel() {
+            const panel = document.getElementById('added-time-prompt-panel');
+            if (panel) panel.classList.remove('is-visible');
+            activeAddedTimePromptKey = '';
+        }
+
+        function checkAddedTimePrompt() {
+            const panel = document.getElementById('added-time-prompt-panel');
+            if (!panel || !matchData || !hasMatchWriteAccess()) {
+                hideAddedTimePanel();
+                return;
+            }
+            const info = getActiveAddedTimeTarget();
+            if (!info || matchSeconds < info.target || isAddedTimeConfirmed(info.key)) {
+                hideAddedTimePanel();
+                return;
+            }
+            activeAddedTimePromptKey = info.key;
+            const lbl = document.getElementById('added-time-prompt-label');
+            if (lbl) lbl.innerText = `${info.label} regular time ended — set added minutes`;
+            const clk = document.getElementById('added-time-prompt-clock');
+            if (clk) clk.innerText = formatClock();
+            panel.classList.add('is-visible');
+        }
+
+        window.applyAddedTimeQuick = async (minutes) => {
+            if (savingAddedTimeQuick) return;
+            if (!hasMatchWriteAccess()) return showWarning("Permission denied: You do not have write access for this match.");
+            const info = getActiveAddedTimeTarget();
+            const key = activeAddedTimePromptKey || info?.key;
+            if (!key) return hideAddedTimePanel();
+            const mins = Math.max(0, Math.min(30, parseInt(minutes, 10) || 0));
+            savingAddedTimeQuick = true;
+            try {
+                matchData.addedTime = matchData.addedTime || {};
+                matchData.addedTimeConfirmed = matchData.addedTimeConfirmed || {};
+                matchData.addedTime[key] = mins;
+                matchData.addedTimeConfirmed[key] = true;
+                updateAddedTimeSummary();
+                hideAddedTimePanel();
+
+                const updates = {
+                    addedTime: matchData.addedTime,
+                    addedTimeConfirmed: matchData.addedTimeConfirmed
+                };
+                if (mins > 0) {
+                    if (!matchData.commentary) matchData.commentary = [];
+                    matchData.commentary.push({
+                        minute: Math.max(1, Math.ceil(matchSeconds / 60)),
+                        text: `Added ${mins} minute${mins === 1 ? '' : 's'} of time`
+                    });
+                    updates.commentary = matchData.commentary;
+                }
+                await updateDoc(doc(db, "matches", matchId), updates);
+                showSuccess(mins > 0 ? `+${mins}' added time live on scorebug.` : 'No added time set.');
+            } catch (e) {
+                console.error(e);
+                showError('Failed to save added time.');
+            } finally {
+                savingAddedTimeQuick = false;
+                const customInput = document.getElementById('added-time-custom-input');
+                if (customInput) customInput.value = '';
+            }
+        };
+
+        window.applyAddedTimeCustom = () => {
+            const input = document.getElementById('added-time-custom-input');
+            const raw = input?.value?.trim();
+            if (raw === '' || raw === undefined) {
+                showWarning('Enter a number of minutes first.');
+                input?.focus();
+                return;
+            }
+            const mins = parseInt(raw, 10);
+            if (Number.isNaN(mins) || mins < 0) {
+                showWarning('Enter 0 or more minutes.');
+                return;
+            }
+            window.applyAddedTimeQuick(mins);
+        };
         
         window.openPossessionTracker = () => {
             window.open(`possession.html?id=${matchId}`, '_blank', 'noopener');
@@ -3410,6 +3590,34 @@
             document.getElementById('sub-modal').style.display = 'flex';
         }
 
+        function buildAlertMeta(team, playerName = '', extra = {}) {
+            const cleanName = String(playerName || '').replace(/\s*\(OG\)\s*$/i, '').trim().toLowerCase();
+            const pool = [
+                ...(matchData?.[`squad${team}`] || []),
+                ...(matchData?.[`lineup${team}`]?.starters || []),
+                ...(matchData?.[`lineup${team}`]?.subs || [])
+            ];
+            const playerObj = cleanName
+                ? pool.find((item) => String(item?.name || '').trim().toLowerCase() === cleanName)
+                : null;
+            const kitColor = teamKitMeta?.[team]?.jerseyColor || '';
+            const teamColor = (kitColor && kitColor.toLowerCase() !== '#ffffff')
+                ? kitColor
+                : (team === 'B' ? '#2563eb' : '#16a34a');
+            const shortA = (matchData?.teamA?.shortName || String(matchData?.teamA?.name || 'HOME').slice(0, 3)).toUpperCase();
+            const shortB = (matchData?.teamB?.shortName || String(matchData?.teamB?.name || 'AWAY').slice(0, 3)).toUpperCase();
+            const scoreText = `${shortA} ${matchData?.scoreA ?? 0} - ${matchData?.scoreB ?? 0} ${shortB}`;
+            return {
+                isAuto: true,
+                playerName: playerName || extra.playerName || '',
+                playerPhoto: playerObj?.image || '',
+                teamLogo: matchData?.[`team${team}`]?.logo || '',
+                teamColor,
+                scoreText: extra.includeScore ? scoreText : '',
+                subDetail: extra.subDetail || ''
+            };
+        }
+
         window.confirmSub = async () => {
             if (!hasMatchWriteAccess()) {
                 return showWarning("Permission denied: You do not have write access for this match.");
@@ -3424,7 +3632,13 @@
                 await updateDoc(doc(db, "matches", matchId), { subsEvents: matchData.subsEvents });
                 if (hasOrganizerBroadcastAccess()) {
                     const teamName = matchData?.['team' + currentSubTeam]?.name || ('Team ' + currentSubTeam);
-                    directorEngine.emitLiveAlert('sub', teamName, `${pIn} IN (${pOut} OUT)`, `${min}'`, { isAuto: true });
+                    directorEngine.emitLiveAlert(
+                        'sub',
+                        teamName,
+                        pIn,
+                        `${min}'`,
+                        buildAlertMeta(currentSubTeam, pIn, { subDetail: `IN  •  OUT: ${pOut}` })
+                    );
                 }
                 document.getElementById('sub-modal').style.display = 'none';
                 showSuccess("Sub recorded.");
@@ -3879,8 +4093,14 @@
                     const alertType = key === 'goals' ? 'goal' : (key === 'yellows' ? 'yellow' : 'red');
                     const teamName = matchData?.['team' + team]?.name || ('Team ' + team);
                     const minLabel = `${Math.max(1, Math.ceil(matchSeconds / 60))}'`;
-                    const detailText = key === 'goals' ? 'GOAL!' : (key === 'yellows' ? 'Yellow Card' : 'Red Card');
-                    directorEngine.emitLiveAlert(alertType, teamName, detailText, minLabel, { isAuto: true });
+                    const detailText = key === 'goals' ? teamName : (key === 'yellows' ? 'Yellow Card' : 'Red Card');
+                    directorEngine.emitLiveAlert(
+                        alertType,
+                        teamName,
+                        detailText,
+                        minLabel,
+                        buildAlertMeta(team, '', { playerName: detailText, includeScore: key === 'goals' })
+                    );
                 }
             } catch(e) { showError("Failed to update stat: " + e.message); }
         }
@@ -3946,8 +4166,16 @@
                     const teamName = matchData?.['team' + team]?.name || ('Team ' + team);
                     const minLabel = m ? `${m}'` : `${Math.max(1, Math.ceil(matchSeconds / 60))}'`;
                     const isOg = key === 'goals' && document.getElementById('ev-og') && document.getElementById('ev-og').checked;
+                    const astVal = (key === 'goals' && !isOg) ? (document.getElementById('ev-assist')?.value || '') : '';
                     const detailText = key === 'goals' ? (isOg ? `${p} (OG)` : p) : p;
-                    directorEngine.emitLiveAlert(alertType, teamName, detailText, minLabel, { isAuto: true });
+                    const subDetail = (astVal && astVal !== 'None') ? `Assist: ${astVal}` : '';
+                    const photoTeam = isOg ? (team === 'A' ? 'B' : 'A') : team;
+                    const meta = buildAlertMeta(team, p, { includeScore: key === 'goals', subDetail });
+                    if (isOg && !meta.playerPhoto) {
+                        const oppMeta = buildAlertMeta(photoTeam, p);
+                        meta.playerPhoto = oppMeta.playerPhoto;
+                    }
+                    directorEngine.emitLiveAlert(alertType, teamName, detailText, minLabel, meta);
                 }
             } catch(e) { showError("Failed to save event: " + e.message); }
         }
