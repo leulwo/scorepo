@@ -9,7 +9,9 @@
     <script src="qrcode.min.js"></script>
     <script>
         (function () {
-            const saved = localStorage.getItem('scoreapp-theme') || 'dark';
+            let saved = localStorage.getItem('scoreapp-theme') || 'light';
+            if (saved === 'system') saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            if (!['dark', 'light', 'amoled'].includes(saved)) saved = 'light';
             document.documentElement.setAttribute('data-theme', saved);
         })();
     </script>

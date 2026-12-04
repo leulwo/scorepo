@@ -246,9 +246,9 @@
 
     <script>
         const applySavedTheme = () => {
-            let t = localStorage.getItem('scoreapp-theme') || 'dark';
+            let t = localStorage.getItem('scoreapp-theme') || 'light';
             if (t === 'system') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            if (!['dark', 'light', 'amoled'].includes(t)) t = 'dark';
+            if (!['dark', 'light', 'amoled'].includes(t)) t = 'light';
             document.documentElement.setAttribute('data-theme', t);
         };
         applySavedTheme();

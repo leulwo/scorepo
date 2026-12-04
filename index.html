@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
@@ -115,7 +115,7 @@
     </style>
 </head>
 
-<body data-theme="dark">
+<body data-theme="light">
     <div id="app-toast-stack" class="app-toast-stack"></div>
     <div id="offline-banner" class="offline-banner">Offline mode: showing cached scores when available.</div>
 
@@ -895,7 +895,7 @@
 
             <div class="settings-section">
                 <div class="settings-section-title">Appearance</div>
-                <div class="theme-option selected" onclick="setTheme('dark')" id="theme-dark">
+                <div class="theme-option" onclick="setTheme('dark')" id="theme-dark">
                     <div class="theme-dot" style="background:#0f171b;"></div>
                     <div class="theme-meta">
                         <div class="theme-name">Dark</div>
@@ -903,7 +903,7 @@
                     </div>
                     <span class="theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
                 </div>
-                <div class="theme-option" onclick="setTheme('light')" id="theme-light">
+                <div class="theme-option selected" onclick="setTheme('light')" id="theme-light">
                     <div class="theme-dot" style="background:#f8fafc;"></div>
                     <div class="theme-meta">
                         <div class="theme-name">Light</div>
@@ -2961,12 +2961,12 @@
 
         // --- NEW THEME & NAV SYSTEM ---
         window.setTheme = (theme) => {
-            const requested = theme || 'system';
+            const requested = theme || 'light';
             let resolved = requested;
             if (resolved === 'system') {
                 resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             }
-            if (!['dark', 'light', 'amoled'].includes(resolved)) resolved = 'dark';
+            if (!['dark', 'light', 'amoled'].includes(resolved)) resolved = 'light';
 
             document.documentElement.setAttribute('data-theme', resolved);
             document.body.setAttribute('data-theme', resolved);
@@ -2986,15 +2986,15 @@
         };
 
         window.toggleDarkMode = () => {
-            const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+            const cur = document.documentElement.getAttribute('data-theme') || 'light';
             window.setTheme(cur === 'light' ? 'dark' : 'light');
         };
 
-        let savedTheme = localStorage.getItem('scoreapp-theme') || 'system';
+        let savedTheme = localStorage.getItem('scoreapp-theme') || 'light';
         setTheme(savedTheme);
 
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-            if (localStorage.getItem('scoreapp-theme') === 'system' || !localStorage.getItem('scoreapp-theme')) {
+            if (localStorage.getItem('scoreapp-theme') === 'system') {
                 setTheme('system');
             }
         });
@@ -3183,7 +3183,7 @@
                 || (typeof Notification !== 'undefined' && (Notification.permission === 'granted' || Notification.permission === 'denied'));
             const notifBanner = document.getElementById('notif-prompt-banner');
             if (notifBanner) notifBanner.style.display = notifPromptDismissed ? 'none' : 'flex';
-            let savedAppTheme = localStorage.getItem('scoreapp-theme') || 'system';
+            let savedAppTheme = localStorage.getItem('scoreapp-theme') || 'light';
             setTheme(savedAppTheme);
             const onboarding = document.getElementById('onboarding-card');
             if (onboarding) onboarding.style.display = 'none';
