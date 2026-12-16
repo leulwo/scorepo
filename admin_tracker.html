@@ -1295,6 +1295,19 @@
                             <canvas id="director-preview-canvas" width="1280" height="720"></canvas>
                         </div>
 
+                        <div class="mixer-box" style="margin-bottom:12px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                                <span class="mixer-label" style="margin:0;">On-Air Lineup Graphics</span>
+                                <span id="lineup-onair-pill" style="font-size:11px; font-weight:800; color:var(--text-sub); letter-spacing:0.5px;">OFF AIR</span>
+                            </div>
+                            <div class="director-action-row">
+                                <button type="button" id="btn-lineup-a" class="ctrl-btn" onclick="toggleBroadcastLineup('A')" title="Show or hide Team A starting XI on the live broadcast">Lineup A</button>
+                                <button type="button" id="btn-lineup-b" class="ctrl-btn" onclick="toggleBroadcastLineup('B')" title="Show or hide Team B starting XI on the live broadcast">Lineup B</button>
+                                <button type="button" id="btn-lineup-seq" class="ctrl-btn ctrl-btn-info" onclick="startBroadcastLineupSequence()" title="Auto-sequence: Team A (15s) then Team B (15s), then auto-hide">Auto A → B (15s)</button>
+                                <button type="button" id="btn-lineup-hide" class="ctrl-btn ctrl-btn-danger" onclick="hideBroadcastLineup()" style="display:none;">Hide Lineup</button>
+                            </div>
+                        </div>
+
                         <div class="director-controls-grid">
                             <div class="mixer-box">
                                 <span class="mixer-label">Switcher &amp; Sources</span>
@@ -1685,6 +1698,11 @@
                         <!-- Available players here -->
                     </div>
                 </div>
+
+                <div style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <label for="le-coach-input" style="font-size:12px; font-weight:700; color:var(--text-sub); white-space:nowrap;">Head Coach (Optional):</label>
+                    <input type="text" id="le-coach-input" placeholder="e.g. Coach Abebe (hidden on broadcast if blank)" style="flex:1; min-width:200px; margin:0; padding:7px 10px; font-size:13px;">
+                </div>
             </div>
 
             <div style="display:flex; gap:10px;">
@@ -1847,14 +1865,55 @@
             getMatchId: () => matchId,
             getMatchData: () => matchData,
             getTournamentLogo: () => matchTournamentData?.logo || matchData?.tournamentLogo || '',
+            getTeamKitMeta: () => teamKitMeta,
             getMatchSeconds: () => matchSeconds,
             isAuthorizedOrganizer: () => hasOrganizerBroadcastAccess(),
             getCurrentUserEmail: () => currentUser?.email || '',
             showToast: (msg, type = 'success') => showToast(msg, type),
             uiConfirm,
             uiPrompt,
-            onSessionReady: () => syncLinksPaneValues()
+            onSessionReady: () => syncLinksPaneValues(),
+            onLineupOverlayChange: (st) => syncLineupBroadcastButtons(st)
         });
+
+        function syncLineupBroadcastButtons(st = { active: false, side: null, mode: 'manual', remainingSec: 0 }) {
+            const btnA = document.getElementById('btn-lineup-a');
+            const btnB = document.getElementById('btn-lineup-b');
+            const btnSeq = document.getElementById('btn-lineup-seq');
+            const btnHide = document.getElementById('btn-lineup-hide');
+            const pill = document.getElementById('lineup-onair-pill');
+            const nameA = (matchData?.teamA?.shortName || matchData?.teamA?.name || 'Team A').slice(0, 12);
+            const nameB = (matchData?.teamB?.shortName || matchData?.teamB?.name || 'Team B').slice(0, 12);
+            if (btnA) {
+                btnA.innerText = `Lineup ${nameA}`;
+                btnA.classList.toggle('is-active', Boolean(st.active && st.side === 'A'));
+            }
+            if (btnB) {
+                btnB.innerText = `Lineup ${nameB}`;
+                btnB.classList.toggle('is-active', Boolean(st.active && st.side === 'B'));
+            }
+            if (btnSeq) {
+                btnSeq.classList.toggle('is-active', Boolean(st.active && st.mode === 'sequence'));
+                btnSeq.innerText = (st.active && st.mode === 'sequence')
+                    ? `Auto (${st.side}: ${st.remainingSec}s)`
+                    : 'Auto A → B (15s)';
+            }
+            if (btnHide) {
+                btnHide.style.display = st.active ? 'inline-flex' : 'none';
+            }
+            if (pill) {
+                if (st.active) {
+                    const activeLabel = st.side === 'B' ? nameB : nameA;
+                    pill.innerText = st.mode === 'sequence'
+                        ? `● ON AIR: ${activeLabel.toUpperCase()} (${st.remainingSec}s)`
+                        : `● ON AIR: ${activeLabel.toUpperCase()}`;
+                    pill.style.color = '#ef4444';
+                } else {
+                    pill.innerText = 'OFF AIR';
+                    pill.style.color = 'var(--text-sub)';
+                }
+            }
+        }
 
         function formatPhaseLabel(status) {
             const map = {
@@ -1899,6 +1958,16 @@
         window.openProgramFullscreen = () => directorEngine.openProgramFullscreen();
         window.toggleAutoAlerts = () => directorEngine.toggleAutoAlerts();
         window.sendCustomAlert = () => directorEngine.sendCustomAlert();
+        window.toggleBroadcastLineup = (side) => {
+            const cur = directorEngine.getLineupOverlayState();
+            if (cur.active && cur.side === side && cur.mode === 'manual') {
+                directorEngine.hideLineupOverlay(true);
+            } else {
+                directorEngine.showLineupOverlay(side, { mode: 'manual', broadcast: true });
+            }
+        };
+        window.startBroadcastLineupSequence = () => directorEngine.startLineupSequence(15000);
+        window.hideBroadcastLineup = () => directorEngine.hideLineupOverlay(true);
         window.toggleDirectorRecording = () => directorEngine.toggleDirectorRecording();
         window.openStaffLinksTab = () => window.setControlView('links');
 
@@ -2817,6 +2886,7 @@
             starters: Array.isArray(lineup?.starters) ? lineup.starters.map(clonePlayer) : [],
             subs: Array.isArray(lineup?.subs) ? lineup.subs.map(clonePlayer) : [],
             formation: lineup?.formation || '',
+            coach: String(lineup?.coach || '').trim(),
             confirmed: !!lineup?.confirmed
         });
         const teamKitMeta = { A: {}, B: {} };
@@ -3007,6 +3077,7 @@
                             document.getElementById('scoreA-name').innerHTML = `${matchData.teamA.name} ${rAHtml}`; document.getElementById('scoreA-logo').src = matchData.teamA.logo;
                             document.getElementById('scoreB-name').innerHTML = `${rBHtml} ${matchData.teamB.name}`; document.getElementById('scoreB-logo').src = matchData.teamB.logo;
                             document.getElementById('posA').value = matchData.stats.A.possession; document.getElementById('posB').value = matchData.stats.B.possession;
+                            syncLineupBroadcastButtons(directorEngine.getLineupOverlayState());
                             updatePenaltyOrderSummary();
                             document.getElementById('half-duration-display').innerText = `${getMatchSettings().halfDuration || 45} minutes per half`;
                             updateAddedTimeSummary();
@@ -3403,6 +3474,7 @@
                 let starters = JSON.parse(JSON.stringify(rawLineup.starters || []));
                 let subs = JSON.parse(JSON.stringify(rawLineup.subs || []));
                 let formation = rawLineup.formation || teamKitMeta[team]?.formation || '';
+                let coach = String(rawLineup.coach || '').trim();
                 if (!rawLineup.confirmed && starters.length === 0) {
                     const fullSquad = getAvailableSquad(team);
                     const seeded = seedDefaultStartersFromSquad(fullSquad, ppt, formation, clonePlayer);
@@ -3412,7 +3484,7 @@
                         subs = fullSquad.filter((p) => !sNames.has(p.name));
                     }
                 }
-                return { starters, subs, formation };
+                return { starters, subs, formation, coach };
             };
             tempLineup = {
                 A: buildTeamState('A'),
@@ -3427,6 +3499,10 @@
             if (selEl && selEl.options.length > 0 && tempLineup[currentLeTeam]) {
                 tempLineup[currentLeTeam].formation = selEl.value;
             }
+            const coachInput = document.getElementById('le-coach-input');
+            if (coachInput && tempLineup[currentLeTeam]) {
+                tempLineup[currentLeTeam].coach = coachInput.value.trim();
+            }
             currentLeTeam = team;
             document.getElementById('btn-le-toggleA').style.background = team === 'A' ? 'var(--accent)' : '#334155';
             document.getElementById('btn-le-toggleB').style.background = team === 'B' ? 'var(--accent)' : '#334155';
@@ -3434,6 +3510,7 @@
 
             const ppt = getRequiredStarters();
             populateFormationSelect(selEl, ppt, tempLineup[team]?.formation || matchData[`lineup${team}`].formation || '');
+            if (coachInput) coachInput.value = tempLineup[team]?.coach || '';
             renderPitchLineup();
         };
 
@@ -3550,16 +3627,22 @@
                 }
                 const activeFormVal = document.getElementById('le-formation-select')?.value ?? '';
                 tempLineup[currentLeTeam].formation = activeFormVal;
+                const coachInput = document.getElementById('le-coach-input');
+                if (coachInput && tempLineup[currentLeTeam]) {
+                    tempLineup[currentLeTeam].coach = coachInput.value.trim();
+                }
                 
                 matchData.lineupA = { 
                     ...normalizeLineup(tempLineup.A), 
                     confirmed: true, 
-                    formation: tempLineup.A.formation || ''
+                    formation: tempLineup.A.formation || '',
+                    coach: String(tempLineup.A.coach || '').trim()
                 };
                 matchData.lineupB = { 
                     ...normalizeLineup(tempLineup.B), 
                     confirmed: true,
-                    formation: tempLineup.B.formation || ''
+                    formation: tempLineup.B.formation || '',
+                    coach: String(tempLineup.B.coach || '').trim()
                 };
                 
                 await updateDoc(doc(db, "matches", matchId), {

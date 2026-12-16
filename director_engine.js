@@ -13,7 +13,9 @@ import {
     createFramePacer,
     createScorebugCache,
     createCornerBugCache,
-    drawProAlertBug
+    drawProAlertBug,
+    buildBroadcastLineupPayload,
+    drawBroadcastLineup
 } from "./compositor_core.js";
 
 const RTC_CONFIG = {
@@ -80,13 +82,15 @@ export function createDirectorEngine({
     getMatchId,
     getMatchData,
     getTournamentLogo,
+    getTeamKitMeta,
     getMatchSeconds,
     isAuthorizedOrganizer,
     getCurrentUserEmail,
     showToast,
     uiConfirm,
     uiPrompt,
-    onSessionReady
+    onSessionReady,
+    onLineupOverlayChange
 }) {
     const myViewerId = 'dir_' + Math.random().toString(36).slice(2, 10);
 
@@ -181,6 +185,21 @@ export function createDirectorEngine({
     let autoAlertsEnabled = localStorage.getItem(AUTO_ALERTS_KEY) !== 'false';
     let activeAlerts = [];
     let lastShownAlertId = null;
+
+    // Broadcast Lineup Overlay State
+    let lineupOverlayState = {
+        active: false,
+        id: null,
+        side: null, // 'A' | 'B'
+        mode: 'manual', // 'manual' | 'sequence'
+        startedAt: 0,
+        closingAt: 0,
+        seqDurationMs: 15000,
+        seqStepEndsAt: 0,
+        payload: null
+    };
+    let lineupSeqTimer = null;
+    let lineupUiTickTimer = null;
 
     const VAR_CAM_ID = 'cam_var_replay';
     const VAR_REVIEW_CAM_ID = 'cam_var_review';
@@ -964,6 +983,18 @@ export function createDirectorEngine({
             }
             if (d.liveAlert?.id) {
                 lastShownAlertId = d.liveAlert.id;
+            }
+            if (d.lineupOverlay && d.lineupOverlay.id && d.lineupOverlay.id !== lineupOverlayState.id) {
+                if (d.lineupOverlay.active) {
+                    showLineupOverlay(d.lineupOverlay.side || 'A', {
+                        mode: d.lineupOverlay.mode || 'manual',
+                        seqDurationMs: d.lineupOverlay.seqDurationMs || 15000,
+                        broadcast: false,
+                        incomingId: d.lineupOverlay.id
+                    });
+                } else if (lineupOverlayState.active) {
+                    hideLineupOverlay(false);
+                }
             }
         }, (err) => {
             console.warn('Director state listener error:', err.message);
@@ -1999,6 +2030,187 @@ export function createDirectorEngine({
         });
     }
 
+    function clearLineupTimers() {
+        if (lineupSeqTimer) {
+            clearTimeout(lineupSeqTimer);
+            lineupSeqTimer = null;
+        }
+        if (lineupUiTickTimer) {
+            clearInterval(lineupUiTickTimer);
+            lineupUiTickTimer = null;
+        }
+    }
+
+    function notifyLineupOverlayUi() {
+        if (typeof onLineupOverlayChange === 'function') {
+            onLineupOverlayChange(getLineupOverlayState());
+        }
+    }
+
+    function getLineupOverlayState() {
+        const remainingSec = (lineupOverlayState.active && lineupOverlayState.mode === 'sequence' && lineupOverlayState.seqStepEndsAt > 0)
+            ? Math.max(0, Math.ceil((lineupOverlayState.seqStepEndsAt - Date.now()) / 1000))
+            : 0;
+        return {
+            active: Boolean(lineupOverlayState.active),
+            side: lineupOverlayState.side,
+            mode: lineupOverlayState.mode,
+            remainingSec
+        };
+    }
+
+    function syncLineupOverlayState(syncObj) {
+        try {
+            broadcastChannel?.postMessage({ type: 'LINEUP_OVERLAY_STATE', lineupOverlay: syncObj });
+        } catch (_) {}
+
+        const matchId = getMatchId();
+        if (!matchId || !isAuthorizedOrganizer()) return;
+
+        if (sessionKey) {
+            setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
+                lineupOverlay: syncObj,
+                updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+        }
+        updateDoc(doc(db, 'matches', matchId), {
+            broadcastLineup: syncObj
+        }).catch(() => {});
+    }
+
+    function showLineupOverlay(side = 'A', { mode = 'manual', seqDurationMs = 15000, broadcast = true, incomingId = null } = {}) {
+        const m = getMatchData();
+        if (!m) {
+            if (broadcast) showToast('Match data not loaded yet.', 'warning');
+            return false;
+        }
+        const teamKey = side === 'B' ? 'B' : 'A';
+        const kitAll = typeof getTeamKitMeta === 'function' ? (getTeamKitMeta() || {}) : {};
+        const payload = buildBroadcastLineupPayload(m, teamKey, {
+            kitMeta: kitAll[teamKey] || {},
+            tournamentLogo: typeof getTournamentLogo === 'function' ? getTournamentLogo() : (m.tournamentLogo || 'logo.png'),
+            tournamentName: m.tournamentName || 'ScorePo TV'
+        });
+
+        if (!payload || !payload.starters || payload.starters.length === 0) {
+            if (broadcast) {
+                showToast(`No starters set for ${payload?.teamName || ('Team ' + teamKey)}. Open Edit Lineups first.`, 'warning');
+            }
+            return false;
+        }
+
+        clearLineupTimers();
+        const id = incomingId || `lu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const durMs = Math.max(5000, Number(seqDurationMs) || 15000);
+
+        lineupOverlayState = {
+            active: true,
+            id,
+            side: teamKey,
+            mode,
+            startedAt: performance.now(),
+            closingAt: 0,
+            seqDurationMs: durMs,
+            seqStepEndsAt: mode === 'sequence' ? (Date.now() + durMs) : 0,
+            payload
+        };
+
+        if (broadcast) {
+            syncLineupOverlayState({
+                active: true,
+                id,
+                side: teamKey,
+                mode,
+                seqDurationMs: durMs,
+                primaryColor: payload.primaryColor || '',
+                secondaryColor: payload.secondaryColor || '',
+                coach: payload.coach || '',
+                updatedAt: Date.now()
+            });
+        }
+
+        notifyLineupOverlayUi();
+        return true;
+    }
+
+    function startLineupSequence(seqDurationMs = 15000) {
+        const durMs = Math.max(5000, Number(seqDurationMs) || 15000);
+        const startedA = showLineupOverlay('A', { mode: 'sequence', seqDurationMs: durMs, broadcast: true });
+        if (!startedA) {
+            // If Team A has no starters, try Team B directly
+            const startedB = showLineupOverlay('B', { mode: 'sequence', seqDurationMs: durMs, broadcast: true });
+            if (!startedB) return false;
+            lineupSeqTimer = setTimeout(() => hideLineupOverlay(true), durMs);
+            lineupUiTickTimer = setInterval(notifyLineupOverlayUi, 500);
+            return true;
+        }
+
+        showToast(`Lineup Sequence On Air: Team A (${Math.round(durMs / 1000)}s) → Team B (${Math.round(durMs / 1000)}s)`, 'info');
+        lineupUiTickTimer = setInterval(notifyLineupOverlayUi, 500);
+
+        lineupSeqTimer = setTimeout(() => {
+            const okB = showLineupOverlay('B', { mode: 'sequence', seqDurationMs: durMs, broadcast: true });
+            if (!okB) {
+                hideLineupOverlay(true);
+                return;
+            }
+            lineupUiTickTimer = setInterval(notifyLineupOverlayUi, 500);
+            lineupSeqTimer = setTimeout(() => {
+                hideLineupOverlay(true);
+            }, durMs);
+        }, durMs);
+        return true;
+    }
+
+    function hideLineupOverlay(broadcast = true) {
+        clearLineupTimers();
+        if (!lineupOverlayState.active && !lineupOverlayState.closingAt) {
+            notifyLineupOverlayUi();
+            return;
+        }
+        const closeId = `lu_off_${Date.now()}`;
+        lineupOverlayState.active = false;
+        lineupOverlayState.mode = 'manual';
+        lineupOverlayState.seqStepEndsAt = 0;
+        lineupOverlayState.closingAt = performance.now();
+        lineupOverlayState.id = closeId;
+
+        if (broadcast) {
+            syncLineupOverlayState({
+                active: false,
+                id: closeId,
+                side: null,
+                mode: 'manual',
+                updatedAt: Date.now()
+            });
+        }
+        notifyLineupOverlayUi();
+    }
+
+    function drawLineupOverlay(ctx, now) {
+        if (!lineupOverlayState.active && !lineupOverlayState.closingAt) {
+            return { visible: false, hideScorebug: false };
+        }
+        if (!lineupOverlayState.payload) {
+            lineupOverlayState.active = false;
+            lineupOverlayState.closingAt = 0;
+            return { visible: false, hideScorebug: false };
+        }
+        const res = drawBroadcastLineup(ctx, {
+            ...lineupOverlayState.payload,
+            active: lineupOverlayState.active,
+            startedAt: lineupOverlayState.startedAt,
+            closingAt: lineupOverlayState.closingAt
+        }, { now, getImage: getCachedLogoImage });
+
+        if (!res.visible && lineupOverlayState.closingAt) {
+            lineupOverlayState.closingAt = 0;
+            lineupOverlayState.side = null;
+            lineupOverlayState.payload = null;
+        }
+        return res;
+    }
+
     function renderCompositorFrame(now) {
         if (!started) return;
 
@@ -2015,7 +2227,10 @@ export function createDirectorEngine({
         streamCtx.fillRect(0, 0, 1920, 1080);
 
         drawActiveVideo(streamCtx);
-        drawScorebug(streamCtx);
+        const lineupRes = drawLineupOverlay(streamCtx, now);
+        if (!lineupRes.hideScorebug) {
+            drawScorebug(streamCtx);
+        }
         drawLiveCornerBug(streamCtx);
         drawAlerts(streamCtx);
         drawBroadcastStinger(streamCtx, now);
@@ -2540,6 +2755,7 @@ export function createDirectorEngine({
             clearTimeout(varFirestoreSyncTimer);
             varFirestoreSyncTimer = null;
         }
+        clearLineupTimers();
         if (pageUnloadHandler) {
             window.removeEventListener('beforeunload', pageUnloadHandler);
             window.removeEventListener('pagehide', pageUnloadHandler);
@@ -2615,6 +2831,10 @@ export function createDirectorEngine({
         toggleAutoAlerts,
         emitLiveAlert,
         sendCustomAlert,
+        showLineupOverlay,
+        startLineupSequence,
+        hideLineupOverlay,
+        getLineupOverlayState,
         toggleDirectorRecording
     };
 }

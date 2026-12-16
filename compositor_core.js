@@ -857,3 +857,613 @@ export function drawProAlertBug(ctx, alert, { now = performance.now(), getImage 
     ctx.restore();
     return true;
 }
+
+// ============================================================================
+// BROADCAST LINEUP GRAPHIC (1920x1080 TV OVERLAY OVER LIVE VIDEO)
+// ============================================================================
+
+function sanitizeBroadcastHex(hex, fallback) {
+    const raw = String(hex || '').trim();
+    if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return fallback;
+    if (raw.length === 4) {
+        return `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}`.toLowerCase();
+    }
+    return raw.toLowerCase();
+}
+
+function isNeutralBroadcastHex(hex) {
+    const clean = sanitizeBroadcastHex(hex, '');
+    if (!clean) return true;
+    const r = parseInt(clean.slice(1, 3), 16);
+    const g = parseInt(clean.slice(3, 5), 16);
+    const b = parseInt(clean.slice(5, 7), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b);
+    return lum > 228 || lum < 24;
+}
+
+function getLineupAccentPalette(primaryColor, secondaryColor) {
+    const pClean = sanitizeBroadcastHex(primaryColor, '');
+    const sClean = sanitizeBroadcastHex(secondaryColor, '');
+    const primary = (!isNeutralBroadcastHex(pClean) && pClean) ? pClean : '#16a34a';
+    const secondary = (!isNeutralBroadcastHex(sClean) && sClean && sClean !== primary)
+        ? sClean
+        : (primary === '#16a34a' ? '#0ea5e9' : '#22c55e');
+    const avatarRing = pClean || primary;
+    return { primary, secondary, avatarRing, tertiary: '#f59e0b' };
+}
+
+function formatBroadcastPlayerLabel(fullName) {
+    const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'PLAYER';
+    if (parts.length === 1) return parts[0].toUpperCase();
+    const first = parts[0];
+    const last = parts[parts.length - 1];
+    const combined = `${first[0]}. ${last}`;
+    if (combined.length <= 15) return combined.toUpperCase();
+    return last.slice(0, 15).toUpperCase();
+}
+
+function getPlayerInitials(fullName) {
+    const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'XI';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function inferTacticalLineTier(player) {
+    const pos = String(player?.pos || '').trim().toUpperCase();
+    const y = Number(player?.y);
+    if (pos === 'GK' || (Number.isFinite(y) && y >= 82)) return 0; // GK
+    if (Number.isFinite(y) && y >= 60) return 1; // DEF
+    if (Number.isFinite(y) && y >= 34) return 2; // MID
+    return 3; // FWD
+}
+
+/**
+ * Builds a self-contained, serializable broadcast lineup payload from matchData.
+ * Used by both director_engine.js (canvas) and broadcast_overlay.html (canvas + DOM).
+ */
+export function buildBroadcastLineupPayload(matchData, side = 'A', opts = {}) {
+    if (!matchData) return null;
+    const teamKey = side === 'B' ? 'B' : 'A';
+    const teamObj = teamKey === 'A' ? (matchData.teamA || {}) : (matchData.teamB || {});
+    const lineupObj = teamKey === 'A' ? (matchData.lineupA || {}) : (matchData.lineupB || {});
+    const squadPool = Array.isArray(matchData[`squad${teamKey}`]) ? matchData[`squad${teamKey}`] : [];
+    const rosterMap = new Map();
+    squadPool.forEach((p) => {
+        if (p?.name) rosterMap.set(String(p.name).trim().toLowerCase(), p);
+    });
+
+    const rawStarters = Array.isArray(lineupObj.starters) && lineupObj.starters.length > 0
+        ? lineupObj.starters
+        : squadPool.filter((p) => p?.starter === true);
+    const rawSubs = Array.isArray(lineupObj.subs) && lineupObj.subs.length > 0
+        ? lineupObj.subs
+        : squadPool.filter((p) => !rawStarters.some((s) => String(s?.name || '').trim().toLowerCase() === String(p?.name || '').trim().toLowerCase()));
+
+    const enrich = (p, idx, isStarter) => {
+        const key = String(p?.name || '').trim().toLowerCase();
+        const fallback = rosterMap.get(key) || {};
+        const xVal = Number(p?.x);
+        const yVal = Number(p?.y);
+        return {
+            name: String(p?.name || fallback.name || `Player ${idx + 1}`).trim(),
+            pos: String(p?.pos || fallback.pos || (isStarter ? 'CM' : 'SUB')).trim().toUpperCase(),
+            isCap: Boolean(p?.isCap ?? fallback.isCap),
+            image: p?.image || fallback.image || null,
+            x: Number.isFinite(xVal) ? Math.max(6, Math.min(94, xVal)) : 50,
+            y: Number.isFinite(yVal) ? Math.max(8, Math.min(94, yVal)) : (isStarter ? 50 : 90)
+        };
+    };
+
+    const starters = rawStarters.map((p, idx) => enrich(p, idx, true));
+    const subs = rawSubs.map((p, idx) => enrich(p, idx, false));
+
+    const formation = String(lineupObj.formation || teamObj.formation || '').trim() || 'STARTING XI';
+    const coach = String(lineupObj.coach || teamObj.coach || '').trim();
+    const kitMeta = opts.kitMeta || {};
+
+    return {
+        side: teamKey,
+        teamName: String(teamObj.name || (teamKey === 'A' ? 'Team A' : 'Team B')).trim(),
+        shortName: String(teamObj.shortName || teamObj.abbr || '').trim().toUpperCase(),
+        teamLogo: teamObj.logo || 'logo.png',
+        primaryColor: kitMeta.jerseyColor || teamObj.jerseyColor || '',
+        secondaryColor: kitMeta.jerseyColorSecondary || teamObj.jerseyColorSecondary || '',
+        formation,
+        coach,
+        tournamentName: String(matchData.tournamentName || opts.tournamentName || 'ScorePo TV').trim(),
+        tournamentLogo: opts.tournamentLogo || matchData.tournamentLogo || 'logo.png',
+        starters,
+        subs
+    };
+}
+
+/**
+ * Draws the semi-transparent FIFA/World Cup-style broadcast lineup graphic onto a 1920x1080 canvas.
+ * Returns { visible, hideScorebug } so the compositor can fade the scorebug cleanly.
+ */
+export function drawBroadcastLineup(ctx, state, { now = performance.now(), getImage = null } = {}) {
+    if (!ctx || !state || (!state.active && !state.closingAt)) {
+        return { visible: false, hideScorebug: false };
+    }
+
+    const ENTER_MS = 520;
+    const EXIT_MS = 380;
+    const elapsed = Math.max(0, now - (state.startedAt || now));
+    let globalAlpha = 1;
+    let frameScale = 1;
+
+    if (state.closingAt) {
+        const exitElapsed = Math.max(0, now - state.closingAt);
+        if (exitElapsed >= EXIT_MS) {
+            return { visible: false, hideScorebug: false };
+        }
+        const t = exitElapsed / EXIT_MS;
+        globalAlpha = 1 - (t * t);
+        frameScale = 1 - 0.025 * t;
+    } else if (elapsed < ENTER_MS) {
+        const t = elapsed / ENTER_MS;
+        const ease = 1 - Math.pow(1 - t, 3);
+        globalAlpha = ease;
+        frameScale = 0.965 + 0.035 * ease;
+    }
+
+    const palette = getLineupAccentPalette(state.primaryColor, state.secondaryColor);
+    const frameX = 88;
+    const frameY = 64;
+    const frameW = 1744;
+    const frameH = 952;
+    const frameR = 24;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, globalAlpha));
+    ctx.translate(1920 / 2, 1080 / 2);
+    ctx.scale(frameScale, frameScale);
+    ctx.translate(-1920 / 2, -1080 / 2);
+
+    // 1. Soft broadcast drop shadow + outer multi-color accent frame
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 36;
+    ctx.shadowOffsetY = 14;
+    const outerGrad = ctx.createLinearGradient(frameX, frameY, frameX + frameW, frameY + frameH);
+    outerGrad.addColorStop(0, palette.primary);
+    outerGrad.addColorStop(0.5, palette.secondary);
+    outerGrad.addColorStop(1, palette.tertiary);
+    ctx.fillStyle = outerGrad;
+    ctx.beginPath();
+    ctx.roundRect(frameX - 7, frameY - 7, frameW + 14, frameH + 14, frameR + 5);
+    ctx.fill();
+    ctx.restore();
+
+    // Clip interior of the broadcast card
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(frameX, frameY, frameW, frameH, frameR);
+    ctx.clip();
+
+    // Subtle dark-glass base tint over live stadium video (keeps camera clearly visible!)
+    const glassGrad = ctx.createLinearGradient(frameX, frameY, frameX, frameY + frameH);
+    glassGrad.addColorStop(0, 'rgba(6, 12, 20, 0.44)');
+    glassGrad.addColorStop(0.5, 'rgba(7, 26, 18, 0.34)');
+    glassGrad.addColorStop(1, 'rgba(6, 12, 20, 0.50)');
+    ctx.fillStyle = glassGrad;
+    ctx.fillRect(frameX, frameY, frameW, frameH);
+
+    // 2. Top Header Bar
+    const headerH = 96;
+    const hdrGrad = ctx.createLinearGradient(frameX, frameY, frameX + frameW, frameY);
+    hdrGrad.addColorStop(0, 'rgba(9, 13, 22, 0.94)');
+    hdrGrad.addColorStop(0.5, 'rgba(13, 20, 34, 0.92)');
+    hdrGrad.addColorStop(1, 'rgba(9, 13, 22, 0.94)');
+    ctx.fillStyle = hdrGrad;
+    ctx.fillRect(frameX, frameY, frameW, headerH);
+
+    // Thin accent stripe under header
+    const hdrLineGrad = ctx.createLinearGradient(frameX, frameY + headerH, frameX + frameW, frameY + headerH);
+    hdrLineGrad.addColorStop(0, palette.primary);
+    hdrLineGrad.addColorStop(0.55, palette.secondary);
+    hdrLineGrad.addColorStop(1, palette.tertiary);
+    ctx.fillStyle = hdrLineGrad;
+    ctx.fillRect(frameX, frameY + headerH - 4, frameW, 4);
+
+    // Left Tournament Crest Box
+    const tourneyBoxW = 92;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    ctx.fillRect(frameX, frameY, tourneyBoxW, headerH - 4);
+    const tourneyLogoEntry = state.tournamentLogo && getImage ? getImage(state.tournamentLogo) : null;
+    if (tourneyLogoEntry && tourneyLogoEntry.loaded && !tourneyLogoEntry.failed) {
+        drawContainedLogo(ctx, tourneyLogoEntry, frameX + tourneyBoxW / 2, frameY + (headerH - 4) / 2, 62, 62);
+    }
+
+    // Center Team Crest + Bold Uppercase Team Name
+    const teamTitle = String(state.teamName || 'TEAM').toUpperCase();
+    ctx.font = '900 44px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    const titleMetrics = ctx.measureText(teamTitle);
+    const crestSize = 58;
+    const titleGap = 18;
+    const lockupW = crestSize + titleGap + Math.min(titleMetrics.width, 860);
+    const lockupStartX = frameX + (frameW - lockupW) / 2;
+
+    const teamLogoEntry = state.teamLogo && getImage ? getImage(state.teamLogo) : null;
+    if (teamLogoEntry && teamLogoEntry.loaded && !teamLogoEntry.failed) {
+        drawContainedLogo(ctx, teamLogoEntry, lockupStartX + crestSize / 2, frameY + headerH / 2 - 1, crestSize, crestSize);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(teamTitle, lockupStartX + crestSize + titleGap, frameY + headerH / 2 + 1, 860);
+
+    // Right Formation Block
+    const formText = String(state.formation || 'STARTING XI').toUpperCase();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+    ctx.font = '800 14px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.fillText('FORMATION', frameX + frameW - 32, frameY + 29);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 34px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.fillText(formText, frameX + frameW - 32, frameY + 62);
+
+    // 3. Bottom Footer Bar (Tournament Name)
+    const footerH = 54;
+    const footerY = frameY + frameH - footerH;
+    const footGrad = ctx.createLinearGradient(frameX, footerY, frameX + frameW, footerY);
+    footGrad.addColorStop(0, palette.primary);
+    footGrad.addColorStop(0.25, '#0b1220');
+    footGrad.addColorStop(0.75, '#0b1220');
+    footGrad.addColorStop(1, palette.secondary);
+    ctx.fillStyle = footGrad;
+    ctx.fillRect(frameX, footerY, frameW, footerH);
+
+    // Center highlighted tournament badge strip
+    const tourneyText = String(state.tournamentName || 'SCOREPO TV').toUpperCase();
+    ctx.font = '900 22px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tourneyText, frameX + frameW / 2, footerY + footerH / 2 + 1, frameW - 220);
+
+    // Body region between Header & Footer
+    const bodyY = frameY + headerH;
+    const bodyH = frameH - headerH - footerH;
+
+    // 4. Left Substitutes Panel (semi-transparent dark glass)
+    const subsPanelX = frameX + 14;
+    const subsPanelY = bodyY + 14;
+    const subsPanelW = 418;
+    const subsPanelH = bodyH - 28;
+
+    ctx.fillStyle = 'rgba(8, 13, 22, 0.80)';
+    ctx.beginPath();
+    ctx.roundRect(subsPanelX, subsPanelY, subsPanelW, subsPanelH, 16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Substitutes Heading
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 20px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SUBSTITUTES', subsPanelX + 22, subsPanelY + 32);
+
+    ctx.fillStyle = palette.primary;
+    ctx.fillRect(subsPanelX + 22, subsPanelY + 49, 64, 3.5);
+
+    const hasCoach = Boolean(state.coach && String(state.coach).trim());
+    const coachReserveH = hasCoach ? 82 : 16;
+    const subsListTop = subsPanelY + 66;
+    const subsListH = subsPanelH - 66 - coachReserveH;
+    const subs = Array.isArray(state.subs) ? state.subs : [];
+
+    if (subs.length === 0) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.font = '700 16px Inter, system-ui, sans-serif';
+        ctx.fillText('No substitutes listed', subsPanelX + 22, subsListTop + 26);
+    } else {
+        const maxRows = Math.min(subs.length, 15);
+        const rowH = Math.min(44, Math.max(29, Math.floor(subsListH / maxRows)));
+        const nameFontSize = rowH >= 38 ? 17 : rowH >= 33 ? 15 : 13.5;
+
+        for (let i = 0; i < maxRows; i++) {
+            const sub = subs[i];
+            const ry = subsListTop + i * rowH;
+            // Subtle zebra highlight
+            if (i % 2 === 0) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+                ctx.beginPath();
+                ctx.roundRect(subsPanelX + 12, ry + 2, subsPanelW - 24, rowH - 4, 7);
+                ctx.fill();
+            }
+
+            // Position Pill (GK highlighted in amber)
+            const posLabel = String(sub.pos || 'SUB').toUpperCase().slice(0, 4);
+            const isGk = posLabel === 'GK';
+            const pillW = 48;
+            const pillH = Math.min(24, rowH - 10);
+            const pillX = subsPanelX + 20;
+            const pillY = ry + (rowH - pillH) / 2;
+
+            ctx.fillStyle = isGk ? '#f59e0b' : 'rgba(255, 255, 255, 0.14)';
+            ctx.beginPath();
+            ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+            ctx.fill();
+
+            ctx.fillStyle = isGk ? '#090e17' : '#e2e8f0';
+            ctx.font = '900 11.5px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(posLabel, pillX + pillW / 2, ry + rowH / 2 + 0.5);
+
+            // Player Name
+            const displaySubName = String(sub.name || '').toUpperCase();
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = `800 ${nameFontSize}px "Cabinet Grotesk", Inter, system-ui, sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(displaySubName, pillX + pillW + 12, ry + rowH / 2 + 0.5, subsPanelW - pillW - 64);
+
+            if (sub.isCap) {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(subsPanelX + subsPanelW - 26, ry + rowH / 2, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#090e17';
+                ctx.font = '900 11px Inter, system-ui, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('C', subsPanelX + subsPanelW - 26, ry + rowH / 2 + 0.5);
+            }
+        }
+    }
+
+    // Optional Coach Footer (only shown if coach is set)
+    if (hasCoach) {
+        const coachY = subsPanelY + subsPanelH - 72;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(subsPanelX + 20, coachY);
+        ctx.lineTo(subsPanelX + subsPanelW - 20, coachY);
+        ctx.stroke();
+
+        ctx.fillStyle = palette.tertiary;
+        ctx.font = '900 12px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('HEAD COACH', subsPanelX + 22, coachY + 22);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 21px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+        ctx.fillText(String(state.coach).trim().toUpperCase(), subsPanelX + 22, coachY + 48, subsPanelW - 44);
+    }
+
+    // 5. Right Tactical Pitch Area (transparent glass over live video!)
+    const pitchX = subsPanelX + subsPanelW + 16;
+    const pitchY = bodyY + 14;
+    const pitchW = frameX + frameW - pitchX - 14;
+    const pitchH = bodyH - 28;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(pitchX, pitchY, pitchW, pitchH, 16);
+    ctx.clip();
+
+    // Subtle green-tinted broadcast scrim so white markings & names pop over bright stadium grass/stands
+    const pitchScrim = ctx.createRadialGradient(
+        pitchX + pitchW / 2, pitchY + pitchH * 0.55, 120,
+        pitchX + pitchW / 2, pitchY + pitchH * 0.5, pitchW * 0.72
+    );
+    pitchScrim.addColorStop(0, 'rgba(6, 36, 20, 0.22)');
+    pitchScrim.addColorStop(1, 'rgba(5, 18, 14, 0.48)');
+    ctx.fillStyle = pitchScrim;
+    ctx.fillRect(pitchX, pitchY, pitchW, pitchH);
+
+    // Crisp translucent white tactical pitch markings (GK at bottom, attacking upwards)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+    ctx.lineWidth = 2.5;
+    const mPad = 24;
+    const bx = pitchX + mPad;
+    const by = pitchY + mPad;
+    const bw = pitchW - mPad * 2;
+    const bh = pitchH - mPad * 2;
+
+    // Outer pitch boundary
+    ctx.strokeRect(bx, by, bw, bh);
+
+    // Top center circle arc (attacking half-line at top)
+    ctx.beginPath();
+    ctx.arc(bx + bw / 2, by, 108, 0, Math.PI);
+    ctx.stroke();
+
+    // Bottom 18-yard penalty box
+    const penW = bw * 0.54;
+    const penH = bh * 0.26;
+    ctx.strokeRect(bx + (bw - penW) / 2, by + bh - penH, penW, penH);
+
+    // Bottom 6-yard goal box
+    const sixW = bw * 0.26;
+    const sixH = bh * 0.10;
+    ctx.strokeRect(bx + (bw - sixW) / 2, by + bh - sixH, sixW, sixH);
+
+    // Penalty arc
+    ctx.beginPath();
+    ctx.arc(bx + bw / 2, by + bh - penH * 0.68, 86, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.stroke();
+
+    // 6. Starting XI Nodes with Staggered Line-by-Line Reveal (GK -> DEF -> MID -> FWD)
+    const starters = Array.isArray(state.starters) ? state.starters : [];
+    const safeLeft = pitchX + 116;
+    const safeRight = pitchX + pitchW - 116;
+    const safeTop = pitchY + 86;
+    const safeBottom = pitchY + pitchH - 72;
+
+    starters.forEach((player) => {
+        const tier = inferTacticalLineTier(player);
+        const revealDelay = 200 + tier * 150;
+        const revealDur = 340;
+        let pAlpha = 1;
+        let pOffsetY = 0;
+        let pScale = 1;
+
+        if (!state.closingAt) {
+            const pElapsed = elapsed - revealDelay;
+            if (pElapsed <= 0) return;
+            if (pElapsed < revealDur) {
+                const t = pElapsed / revealDur;
+                const ease = 1 - Math.pow(1 - t, 3);
+                pAlpha = ease;
+                pOffsetY = (1 - ease) * 26;
+                pScale = 0.88 + 0.12 * ease;
+            }
+        }
+
+        const nx = safeLeft + (Math.max(6, Math.min(94, Number(player.x) || 50)) / 100) * (safeRight - safeLeft);
+        const ny = safeTop + (Math.max(8, Math.min(94, Number(player.y) || 50)) / 100) * (safeBottom - safeTop);
+
+        ctx.save();
+        ctx.globalAlpha *= pAlpha;
+        ctx.translate(nx, ny + pOffsetY);
+        ctx.scale(pScale, pScale);
+
+        const avatarR = 37;
+        const avatarY = -18;
+
+        // Soft broadcast shadow behind portrait
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
+        ctx.fillStyle = '#0b1220';
+        ctx.beginPath();
+        ctx.arc(0, avatarY, avatarR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Portrait photo or team-colored monogram fallback
+        const photoEntry = player.image && getImage ? getImage(player.image) : null;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, avatarY, avatarR - 3, 0, Math.PI * 2);
+        ctx.clip();
+
+        if (photoEntry && photoEntry.loaded && !photoEntry.failed) {
+            const img = photoEntry.img;
+            const nw = img.naturalWidth || img.width || 1;
+            const nh = img.naturalHeight || img.height || 1;
+            const diam = (avatarR - 3) * 2;
+            const scale = Math.max(diam / nw, diam / nh);
+            const dw = nw * scale;
+            const dh = nh * scale;
+            // Slightly top-aligned crop so player faces stay centered
+            const cropY = avatarY - dh * 0.44;
+            try {
+                ctx.drawImage(img, -dw / 2, cropY, dw, dh);
+            } catch {}
+        } else {
+            const avGrad = ctx.createLinearGradient(-avatarR, avatarY - avatarR, avatarR, avatarY + avatarR);
+            avGrad.addColorStop(0, palette.primary);
+            avGrad.addColorStop(1, '#0f172a');
+            ctx.fillStyle = avGrad;
+            ctx.fillRect(-avatarR, avatarY - avatarR, avatarR * 2, avatarR * 2);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 24px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(getPlayerInitials(player.name), 0, avatarY + 1);
+        }
+        ctx.restore();
+
+        // Crisp jersey-colored portrait ring
+        ctx.strokeStyle = palette.avatarRing;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, avatarY, avatarR - 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Position tag pill on the left edge of portrait (just like shirt # in reference)
+        const posText = String(player.pos || '').toUpperCase().slice(0, 3);
+        if (posText) {
+            const isGk = posText === 'GK';
+            const tagW = 40;
+            const tagH = 22;
+            const tagX = -avatarR - 22;
+            const tagY = avatarY + 6;
+            ctx.fillStyle = isGk ? '#f59e0b' : 'rgba(9, 13, 22, 0.90)';
+            ctx.beginPath();
+            ctx.roundRect(tagX, tagY, tagW, tagH, 6);
+            ctx.fill();
+            ctx.strokeStyle = isGk ? '#fef08a' : palette.primary;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = isGk ? '#090e17' : '#ffffff';
+            ctx.font = '900 11.5px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(posText, tagX + tagW / 2, tagY + tagH / 2 + 0.5);
+        }
+
+        // Gold Captain badge on top-right of portrait
+        if (player.isCap) {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(avatarR - 4, avatarY - avatarR + 8, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#090e17';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#090e17';
+            ctx.font = '900 12px Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('C', avatarR - 4, avatarY - avatarR + 8.5);
+        }
+
+        // Crisp White Broadcast Nameplate Pill below portrait
+        const label = formatBroadcastPlayerLabel(player.name);
+        ctx.font = '900 16px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+        const textW = ctx.measureText(label).width;
+        const plateW = Math.max(114, Math.min(182, textW + 26));
+        const plateH = 30;
+        const plateX = -plateW / 2;
+        const plateY = 17;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.roundRect(plateX, plateY, plateW, plateH, 6);
+        ctx.fill();
+        ctx.restore();
+
+        // Thin team-accent bottom edge on nameplate
+        ctx.fillStyle = palette.primary;
+        ctx.fillRect(plateX + 6, plateY + plateH - 3.5, plateW - 12, 3.5);
+
+        ctx.fillStyle = '#090e17';
+        ctx.font = '900 16px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, plateY + plateH / 2 - 0.5, plateW - 14);
+
+        ctx.restore();
+    });
+
+    ctx.restore(); // pitch clip
+
+    // Subtle crisp border around tactical pitch pane
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(pitchX, pitchY, pitchW, pitchH, 16);
+    ctx.stroke();
+
+    ctx.restore(); // card clip
+    ctx.restore(); // global transform
+
+    return { visible: true, hideScorebug: true };
+}

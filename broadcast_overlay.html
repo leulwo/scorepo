@@ -531,6 +531,23 @@
             clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
         }
 
+        .scorebug-container.lineup-hidden {
+            opacity: 0 !important;
+            transform: translateY(-10px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s ease;
+        }
+
+        #lineup-overlay-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            z-index: 40;
+            display: none;
+        }
+
         /* ----------------------------------------------------
            OPERATOR HUD (FOR MODE=OVERLAY & MODE=CAMERA)
            ---------------------------------------------------- */
@@ -1006,6 +1023,9 @@
             </span>
         </div>
 
+        <!-- Broadcast Lineup Graphic Canvas (transparent glass over live OBS video) -->
+        <canvas id="lineup-overlay-canvas" width="1920" height="1080"></canvas>
+
         <!-- Lower Third Event Alerts (Goal, Cards, Subs) -->
         <div id="event-alerts" class="event-alert-container"></div>
     </div>
@@ -1073,6 +1093,9 @@
             <button class="hud-btn" onclick="triggerTestAlert('yellow')">🟨 Preview Yellow Card</button>
             <button class="hud-btn" onclick="triggerTestAlert('red')">🟥 Preview Red Card</button>
             <button class="hud-btn" onclick="triggerTestAlert('sub')">🔄 Preview Substitution</button>
+            <button class="hud-btn" onclick="previewLineupOverlay('A')">📋 Preview Lineup A</button>
+            <button class="hud-btn" onclick="previewLineupOverlay('B')">📋 Preview Lineup B</button>
+            <button class="hud-btn" onclick="hideLineupOverlayPreview()">✕ Hide Lineup</button>
         </div>
 
         <div class="hud-bar">
@@ -1157,7 +1180,9 @@
             createFramePacer,
             createScorebugCache,
             createCornerBugCache,
-            drawProAlertBug
+            drawProAlertBug,
+            buildBroadcastLineupPayload,
+            drawBroadcastLineup
         } from "./compositor_core.js";
 
         // Firebase Configuration
@@ -1358,6 +1383,8 @@
                     }
                 } else if (event.data?.type === 'VAR_REPLAY_STATE') {
                     applyVarReplayCommand(event.data.varReplay);
+                } else if (event.data?.type === 'LINEUP_OVERLAY_STATE') {
+                    applyLineupOverlayCommand(event.data.lineupOverlay);
                 }
             };
         }
@@ -1481,6 +1508,9 @@
                     }).catch(() => {});
                 }
                 updateScoreboard(data);
+                if (data.broadcastLineup && data.broadcastLineup.id && data.broadcastLineup.id !== lastLineupOverlayId) {
+                    applyLineupOverlayCommand(data.broadcastLineup);
+                }
 
                 if (currentMode === 'overlay') {
                     evaluateOverlayPermissions();
@@ -2790,6 +2820,9 @@
                     lastShownAlertId = d.liveAlert.id;
                     triggerAlert(d.liveAlert.type, d.liveAlert.teamName, d.liveAlert.detail, d.liveAlert.minute, d.liveAlert);
                 }
+                if (d.lineupOverlay && d.lineupOverlay.id && d.lineupOverlay.id !== lastLineupOverlayId) {
+                    applyLineupOverlayCommand(d.lineupOverlay);
+                }
             }, (err) => {
                 console.warn("Director state listener error:", err.message);
             });
@@ -3378,6 +3411,141 @@
             return drawProgramCachedFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7');
         }
 
+        // Broadcast Lineup Overlay State (shared by mode=program canvas & mode=overlay transparent canvas)
+        let lastLineupOverlayId = null;
+        let lineupOverlayState = {
+            active: false,
+            id: null,
+            side: null,
+            startedAt: 0,
+            closingAt: 0,
+            payload: null
+        };
+        let overlayLineupRafId = null;
+
+        function setDomScorebugLineupHidden(hidden) {
+            const sb = document.getElementById('scorebug');
+            if (sb) sb.classList.toggle('lineup-hidden', Boolean(hidden));
+        }
+
+        function startOverlayLineupLoop() {
+            if (currentMode !== 'overlay') return;
+            if (overlayLineupRafId) return;
+            const canvas = document.getElementById('lineup-overlay-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            canvas.style.display = 'block';
+
+            const tick = (now) => {
+                ctx.clearRect(0, 0, 1920, 1080);
+                if (!lineupOverlayState.payload || (!lineupOverlayState.active && !lineupOverlayState.closingAt)) {
+                    canvas.style.display = 'none';
+                    setDomScorebugLineupHidden(false);
+                    overlayLineupRafId = null;
+                    return;
+                }
+                const res = drawBroadcastLineup(ctx, {
+                    ...lineupOverlayState.payload,
+                    active: lineupOverlayState.active,
+                    startedAt: lineupOverlayState.startedAt,
+                    closingAt: lineupOverlayState.closingAt
+                }, { now, getImage: getCachedLogoImg });
+
+                setDomScorebugLineupHidden(res.hideScorebug);
+
+                if (!res.visible) {
+                    lineupOverlayState.closingAt = 0;
+                    lineupOverlayState.side = null;
+                    lineupOverlayState.payload = null;
+                    canvas.style.display = 'none';
+                    setDomScorebugLineupHidden(false);
+                    overlayLineupRafId = null;
+                    return;
+                }
+                overlayLineupRafId = requestAnimationFrame(tick);
+            };
+            overlayLineupRafId = requestAnimationFrame(tick);
+        }
+
+        function applyLineupOverlayCommand(cmd) {
+            if (!cmd) return;
+            if (cmd.id) lastLineupOverlayId = cmd.id;
+
+            if (!cmd.active) {
+                if (lineupOverlayState.active || lineupOverlayState.closingAt) {
+                    lineupOverlayState.active = false;
+                    lineupOverlayState.closingAt = performance.now();
+                    if (currentMode === 'overlay') startOverlayLineupLoop();
+                } else {
+                    setDomScorebugLineupHidden(false);
+                }
+                return;
+            }
+
+            if (!currentMatch) return;
+            const side = cmd.side === 'B' ? 'B' : 'A';
+            const payload = buildBroadcastLineupPayload(currentMatch, side, {
+                kitMeta: {
+                    jerseyColor: cmd.primaryColor || '',
+                    jerseyColorSecondary: cmd.secondaryColor || ''
+                },
+                tournamentLogo: cachedTournamentLogo || currentMatch.tournamentLogo || 'logo.png',
+                tournamentName: currentMatch.tournamentName || 'ScorePo TV'
+            });
+            if (!payload || !payload.starters || payload.starters.length === 0) return;
+            if (cmd.coach && !payload.coach) payload.coach = cmd.coach;
+
+            lineupOverlayState = {
+                active: true,
+                id: cmd.id || `lu_${Date.now()}`,
+                side,
+                startedAt: performance.now(),
+                closingAt: 0,
+                payload
+            };
+            if (currentMode === 'overlay') {
+                setDomScorebugLineupHidden(true);
+                startOverlayLineupLoop();
+            }
+        }
+
+        function drawProgramLineupOverlay(ctx, now) {
+            if (!lineupOverlayState.active && !lineupOverlayState.closingAt) {
+                return { visible: false, hideScorebug: false };
+            }
+            if (!lineupOverlayState.payload) {
+                lineupOverlayState.active = false;
+                lineupOverlayState.closingAt = 0;
+                return { visible: false, hideScorebug: false };
+            }
+            const res = drawBroadcastLineup(ctx, {
+                ...lineupOverlayState.payload,
+                active: lineupOverlayState.active,
+                startedAt: lineupOverlayState.startedAt,
+                closingAt: lineupOverlayState.closingAt
+            }, { now, getImage: getCachedLogoImg });
+
+            if (!res.visible && lineupOverlayState.closingAt) {
+                lineupOverlayState.closingAt = 0;
+                lineupOverlayState.side = null;
+                lineupOverlayState.payload = null;
+            }
+            return res;
+        }
+
+        window.previewLineupOverlay = (side = 'A') => {
+            if (!currentMatch) return showToast("Match not loaded yet.");
+            applyLineupOverlayCommand({
+                active: true,
+                id: `preview_${side}_${Date.now()}`,
+                side
+            });
+        };
+        window.hideLineupOverlayPreview = () => {
+            applyLineupOverlayCommand({ active: false, id: `preview_off_${Date.now()}` });
+        };
+
         function renderCompositorFrame(now) {
             if (currentMode !== 'program') return;
 
@@ -3390,7 +3558,10 @@
             streamCtx.fillRect(0, 0, 1920, 1080);
 
             drawActiveVideo(streamCtx);
-            drawScorebug(streamCtx);
+            const lineupRes = drawProgramLineupOverlay(streamCtx, now);
+            if (!lineupRes.hideScorebug) {
+                drawScorebug(streamCtx);
+            }
             drawLiveCornerBug(streamCtx);
             drawAlerts(streamCtx);
             drawBroadcastStinger(streamCtx, now);
