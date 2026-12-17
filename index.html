@@ -1380,6 +1380,7 @@
                 <input type="text" id="team-name" placeholder="Team Name (e.g. Salvador FC)" style="flex:1; min-width:0;" oninput="syncTeamAbbrHint()">
                 <input type="text" id="team-short-name" placeholder="Abbr (DOR)" maxlength="5" title="Short abbreviation shown on scorebug and broadcast graphics" style="width:128px; flex-shrink:0; text-transform:uppercase; font-weight:700; text-align:center;">
             </div>
+            <input type="text" id="team-coach" placeholder="Head Coach (Optional, e.g. Coach Abebe)" title="Displayed in team profile, match lineups, and live broadcast lineup graphic">
             <label style="display:block; text-align:left; font-size:12px; margin-bottom:5px;">Team Logo (Leave blank to
                 keep existing)</label>
             <input type="file" id="team-logo" accept="image/*">
@@ -2658,6 +2659,7 @@
                 starters,
                 subs,
                 formation: lineup?.formation || '',
+                coach: String(lineup?.coach || '').trim(),
                 confirmed: !!lineup?.confirmed
             };
         };
@@ -5756,11 +5758,13 @@
             teamPitchState = { starters: [], subs: [], formation: '' };
 
             const abbrEl = document.getElementById('team-short-name');
+            const coachEl = document.getElementById('team-coach');
             if (teamId) {
                 editingTeamId = teamId; let t = allTeams.find(x => x.id === teamId);
                 if (!t || !ensureTournamentAccess(t.tournamentId)) return;
                 document.getElementById('team-modal-title').innerText = "Edit Squad"; document.getElementById('team-name').value = t.name; document.getElementById('team-t-id').value = t.tournamentId;
                 if (abbrEl) abbrEl.value = t.shortName || t.abbr || '';
+                if (coachEl) coachEl.value = t.coach || '';
                 currentTeamKitImage = t.jerseyImage || null;
                 setJerseyColor('primary', t.jerseyColor || '#ffffff');
                 setJerseyColor('secondary', t.jerseyColorSecondary || '#111827');
@@ -5787,6 +5791,7 @@
                 if (sel.options.length === 0) return showWarning("You do not have an active tournament to register teams in.");
                 editingTeamId = null; document.getElementById('team-modal-title').innerText = "Register Squad"; document.getElementById('team-name').value = '';
                 if (abbrEl) abbrEl.value = '';
+                if (coachEl) coachEl.value = '';
                 currentTeamKitImage = null;
                 setJerseyColor('primary', '#ffffff');
                 setJerseyColor('secondary', '#111827');
@@ -5908,6 +5913,7 @@
                 const teamName = document.getElementById('team-name').value.trim();
                 if (!teamName) return showWarning("Team name is required.");
                 const teamShortName = (document.getElementById('team-short-name')?.value || '').trim().toUpperCase().slice(0, 5);
+                const teamCoach = (document.getElementById('team-coach')?.value || '').trim();
                 let roster = (await Promise.all(promises)).filter(p => p !== null);
                 const selectedTournament = allTournaments.find((item) => item.id === tournamentId);
                 const maxSquad = buildTournamentSettings(selectedTournament?.typeKey, selectedTournament?.settings).maxSquad || 20;
@@ -5928,6 +5934,7 @@
                     group: document.getElementById('team-group').value,
                     name: teamName,
                     shortName: teamShortName,
+                    coach: teamCoach,
                     roster: roster,
                     formation: document.getElementById('team-formation-select')?.value || teamPitchState.formation || '',
                     jerseyImage: currentTeamKitImage || null,
@@ -5947,11 +5954,13 @@
                         if (m.teamA?.id === targetTeamId) {
                             patch['teamA.name'] = teamName;
                             patch['teamA.shortName'] = teamShortName;
+                            patch['teamA.coach'] = teamCoach;
                             if (logoBase64) patch['teamA.logo'] = logoBase64;
                         }
                         if (m.teamB?.id === targetTeamId) {
                             patch['teamB.name'] = teamName;
                             patch['teamB.shortName'] = teamShortName;
+                            patch['teamB.coach'] = teamCoach;
                             if (logoBase64) patch['teamB.logo'] = logoBase64;
                         }
                         return Object.keys(patch).length > 0 ? updateDoc(doc(db, "matches", m.id), patch).catch(() => {}) : null;
@@ -6045,11 +6054,11 @@
                 const newMatchPayload = {
                     tournamentId: tourney.id, tournamentName: tourney.name, tournamentPhase: tourney.typeLabel, tournamentTypeKey: tournamentMeta.key, bracketSize: tourney.bracketSize || 4, playersPerTeam: ppt, isOfficial: isOfficial, bracketNode: isOfficial ? activeBracketNode : null,
                     matchLabel: isOfficial ? (document.getElementById('bm-label')?.value || '') : (document.getElementById('m-label')?.value || ''),
-                    teamA: { id: tA.id, name: tA.name, shortName: tA.shortName || tA.abbr || "", logo: tA.logo || "" }, teamB: { id: tB.id, name: tB.name, shortName: tB.shortName || tB.abbr || "", logo: tB.logo || "" },
+                    teamA: { id: tA.id, name: tA.name, shortName: tA.shortName || tA.abbr || "", coach: tA.coach || "", logo: tA.logo || "" }, teamB: { id: tB.id, name: tB.name, shortName: tB.shortName || tB.abbr || "", coach: tB.coach || "", logo: tB.logo || "" },
                     timeInfo: timeStr, matchDate: matchDate, status: "Pending", rawSeconds: 0, scoreA: 0, scoreB: 0, penalties: { A: 0, B: 0 }, commentary: [], subsEvents: { A: [], B: [] },
                     stats: { A: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] }, B: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] } },
                     squadA: cleanRosterA, squadB: cleanRosterB,
-                    lineupA: { starters: [], subs: [], formation: '', confirmed: false }, lineupB: { starters: [], subs: [], formation: '', confirmed: false },
+                    lineupA: { starters: [], subs: [], formation: '', coach: tA.coach || '', confirmed: false }, lineupB: { starters: [], subs: [], formation: '', coach: tB.coach || '', confirmed: false },
                     ratings: {}, motm: null, liveUrl: null, settingsSnapshot, penaltyOrder: { A: [], B: [] }, timestamp: new Date()
                 };
                 const matchRef = await addDoc(collection(db, "matches"), newMatchPayload);
@@ -7457,7 +7466,8 @@
             }
             const roster = Array.isArray(t.roster) ? t.roster : [];
             const teamLogo = t.logo || 'logo.png';
-            document.getElementById('tp-logo').src = teamLogo; document.getElementById('tp-name').innerText = t.name;
+            document.getElementById('tp-logo').src = teamLogo;
+            document.getElementById('tp-name').innerHTML = `${escapeHtml(t.name)}${t.coach ? `<div style="font-size:12px; font-weight:600; color:var(--text-secondary); margin-top:3px;">Coach: ${escapeHtml(t.coach)}</div>` : ''}`;
             const favBtn = document.getElementById('tp-favorite-btn');
             if (favBtn) {
                 favBtn.innerText = isFavoriteTeam(teamId) ? 'Saved Team' : 'Add Favorite';
@@ -7757,10 +7767,12 @@
                         return `<div class="empty-lineup">Lineup not confirmed yet.</div>`;
                     }
                     let teamData = allTeams.find(t => t.id === teamId);
+                    const coachName = String(lObj.coach || m?.[`team${side}`]?.coach || teamData?.coach || '').trim();
                     const hasKitVisual = Boolean(teamData?.jerseyImage || (teamData?.jerseyColor && teamData.jerseyColor.toLowerCase() !== '#ffffff'));
                     const kitBadge = hasKitVisual ? `<span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:7px; background:var(--bg-surface-2); border:1px solid var(--border); padding:2px;">${renderTeamKitHtml(teamData, 22)}</span>` : '';
-                    let formText = (lObj.formation || hasKitVisual)
-                        ? `<div style="display:flex; align-items:center; justify-content:center; gap:8px; color:var(--primary); font-weight:bold; margin-bottom:10px;">${kitBadge}${lObj.formation ? `<span>Formation: ${escapeHtml(lObj.formation)}</span>` : '<span>Matchday Kit</span>'}</div>`
+                    const coachBadge = coachName ? `<span style="font-size:12px; font-weight:700; color:var(--text-secondary); padding:3px 9px; border-radius:999px; background:var(--bg-surface-2); border:1px solid var(--border);">Coach: ${escapeHtml(coachName)}</span>` : '';
+                    let formText = (lObj.formation || hasKitVisual || coachName)
+                        ? `<div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; color:var(--primary); font-weight:bold; margin-bottom:10px;">${kitBadge}${lObj.formation ? `<span>Formation: ${escapeHtml(lObj.formation)}</span>` : (hasKitVisual ? '<span>Matchday Kit</span>' : '')}${coachBadge}</div>`
                         : '';
                     let html = `${formText}<div class="pitch-container" id="pitch-export-${side}" style="position:relative; overflow:hidden; aspect-ratio: 0.65;">`;
                     

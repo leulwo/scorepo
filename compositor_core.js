@@ -960,8 +960,8 @@ export function buildBroadcastLineupPayload(matchData, side = 'A', opts = {}) {
     const subs = rawSubs.map((p, idx) => enrich(p, idx, false));
 
     const formation = String(lineupObj.formation || teamObj.formation || '').trim() || 'STARTING XI';
-    const coach = String(lineupObj.coach || teamObj.coach || '').trim();
     const kitMeta = opts.kitMeta || {};
+    const coach = String(lineupObj.coach || teamObj.coach || kitMeta.coach || '').trim();
 
     return {
         side: teamKey,

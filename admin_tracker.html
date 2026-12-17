@@ -2910,6 +2910,7 @@
                         const td = teamDoc.data();
                         teamKitMeta[team] = {
                             formation: td.formation || '',
+                            coach: String(td.coach || '').trim(),
                             jerseyColor: td.jerseyColor || '',
                             jerseyColorSecondary: td.jerseyColorSecondary || '',
                             jerseyImage: td.jerseyImage || null
@@ -3474,7 +3475,7 @@
                 let starters = JSON.parse(JSON.stringify(rawLineup.starters || []));
                 let subs = JSON.parse(JSON.stringify(rawLineup.subs || []));
                 let formation = rawLineup.formation || teamKitMeta[team]?.formation || '';
-                let coach = String(rawLineup.coach || '').trim();
+                let coach = String(rawLineup.coach || matchData[`team${team}`]?.coach || teamKitMeta[team]?.coach || '').trim();
                 if (!rawLineup.confirmed && starters.length === 0) {
                     const fullSquad = getAvailableSquad(team);
                     const seeded = seedDefaultStartersFromSquad(fullSquad, ppt, formation, clonePlayer);
