@@ -1755,7 +1755,65 @@ export function createDirectorEngine({
         ctx.restore();
     }
 
-    function drawCachedReplayOrVarFrame(ctx, dataUrl, badgeText, badgeColor) {
+    function getLiveCameraVideoEl(preferredCamId = '') {
+        const candidates = [];
+        if (preferredCamId && !isSpecialClipCam(preferredCamId)) candidates.push(preferredCamId);
+        if (activeCamId && !isSpecialClipCam(activeCamId) && !candidates.includes(activeCamId)) candidates.push(activeCamId);
+        Object.keys(onlineCameras).forEach((id) => {
+            if (!isSpecialClipCam(id) && !candidates.includes(id)) candidates.push(id);
+        });
+        for (const id of candidates) {
+            const vid = document.getElementById(`webrtc-vid-${id}`);
+            if (vid && vid.readyState >= 2 && !vid.paused) return vid;
+        }
+        return null;
+    }
+
+    function drawVideoIntoBox(ctx, videoEl, bx, by, bw, bh) {
+        if (!videoEl) return false;
+        const vw = videoEl.videoWidth || 1280;
+        const vh = videoEl.videoHeight || 720;
+        const srcRatio = vw / vh;
+        const dstRatio = bw / bh;
+        let dw = bw, dh = bh, dx = bx, dy = by;
+        if (srcRatio > dstRatio) {
+            dh = bh;
+            dw = bh * srcRatio;
+            dx = bx + (bw - dw) / 2;
+        } else {
+            dw = bw;
+            dh = bw / srcRatio;
+            dy = by + (bh - dh) / 2;
+        }
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bx, by, bw, bh);
+        ctx.clip();
+        ctx.drawImage(videoEl, dx, dy, dw, dh);
+        ctx.restore();
+        return true;
+    }
+
+    function drawVarPillBadge(ctx, text, color, x, y, alignRight = false) {
+        ctx.save();
+        ctx.font = '900 16px Inter, system-ui, sans-serif';
+        const tw = ctx.measureText(text).width;
+        const bw = tw + 44;
+        const bx = alignRight ? (x - bw) : x;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(bx, y, bw, 36, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx + 18, y + 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.fillText(text, bx + 32, y + 24);
+        ctx.restore();
+    }
+
+    function drawCachedReplayOrVarFrame(ctx, dataUrl, badgeText, badgeColor, sideBySide = false) {
         if (!dataUrl && !varOnAirState.lastImgDrawn) return false;
         let cached = dataUrl ? varReplayImgCache.get(dataUrl) : null;
         if (dataUrl && !cached) {
@@ -1770,6 +1828,57 @@ export function createDirectorEngine({
         const imgToDraw = (cached && cached.complete) ? cached : varOnAirState.lastImgDrawn;
         ctx.fillStyle = '#06090e';
         ctx.fillRect(0, 0, 1920, 1080);
+
+        if (sideBySide) {
+            // LEFT PANE: Live Camera Feed (clean, no overlays)
+            const leftW = 957;
+            const rightX = 963;
+            const rightW = 957;
+            const liveVid = getLiveCameraVideoEl(varOnAirState.returnCamId);
+            if (liveVid) {
+                drawVideoIntoBox(ctx, liveVid, 0, 0, leftW, 1080);
+            } else {
+                ctx.fillStyle = '#0b1220';
+                ctx.fillRect(0, 0, leftW, 1080);
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+                ctx.font = '800 22px Inter, system-ui, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('LIVE CAMERA STANDBY', leftW / 2, 540);
+            }
+            drawVarPillBadge(ctx, 'LIVE STREAM', '#16a34a', 32, 36, false);
+
+            // RIGHT PANE: VAR Review Frame (with zoom & pan)
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(rightX, 0, rightW, 1080);
+            ctx.clip();
+            if (imgToDraw && imgToDraw.complete) {
+                varOnAirState.lastImgDrawn = imgToDraw;
+                const iw = imgToDraw.naturalWidth || 854;
+                const ih = imgToDraw.naturalHeight || 480;
+                const baseScale = Math.max(rightW / iw, 1080 / ih);
+                const z = varOnAirState.zoom || 1;
+                const dw = iw * baseScale * z;
+                const dh = ih * baseScale * z;
+                const maxX = Math.max(0, (dw - rightW) / 2);
+                const maxY = Math.max(0, (dh - 1080) / 2);
+                const px = Math.max(-maxX, Math.min(maxX, (varOnAirState.panX || 0) * (rightW / 960)));
+                const py = Math.max(-maxY, Math.min(maxY, (varOnAirState.panY || 0) * (1080 / 540)));
+                ctx.drawImage(imgToDraw, rightX + (rightW - dw) / 2 + px, (1080 - dh) / 2 + py, dw, dh);
+            }
+            ctx.restore();
+            drawVarPillBadge(ctx, badgeText, badgeColor, 1920 - 32, 36, true);
+
+            // Crisp Broadcast Split Divider
+            const divGrad = ctx.createLinearGradient(0, 0, 0, 1080);
+            divGrad.addColorStop(0, '#ef4444');
+            divGrad.addColorStop(0.5, '#f59e0b');
+            divGrad.addColorStop(1, '#ef4444');
+            ctx.fillStyle = divGrad;
+            ctx.fillRect(leftW, 0, 6, 1080);
+            return true;
+        }
+
         if (imgToDraw && imgToDraw.complete) {
             varOnAirState.lastImgDrawn = imgToDraw;
             const z = varOnAirState.zoom || 1;
@@ -1783,30 +1892,14 @@ export function createDirectorEngine({
             ctx.drawImage(imgToDraw, (1920 - dw) / 2 + px, (1080 - dh) / 2 + py, dw, dh);
         }
 
-        ctx.save();
-        ctx.font = '900 16px Inter, system-ui, sans-serif';
-        const tw = ctx.measureText(badgeText).width;
-        const bw = tw + 44;
-        const bx = 1920 - 60 - bw;
-        const by = 48;
-        ctx.fillStyle = badgeColor;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, bw, 36, 8);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(bx + 18, by + 18, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.textAlign = 'left';
-        ctx.fillText(badgeText, bx + 32, by + 24);
-        ctx.restore();
+        drawVarPillBadge(ctx, badgeText, badgeColor, 1920 - 60, 48, true);
         return true;
     }
 
     function drawVarReplayFrame(ctx) {
         if (varOnAirState.mode === 'var') {
             const zoomTxt = (varOnAirState.zoom || 1) > 1 ? ` • ${varOnAirState.zoom}x` : '';
-            return drawCachedReplayOrVarFrame(ctx, varOnAirState.liveFrameUrl, `VAR REVIEW${zoomTxt}`, '#dc2626');
+            return drawCachedReplayOrVarFrame(ctx, varOnAirState.liveFrameUrl, `VAR REVIEW${zoomTxt}`, '#dc2626', true);
         }
         const frames = varOnAirState.frames || [];
         if (frames.length === 0) {
@@ -1816,7 +1909,7 @@ export function createDirectorEngine({
         const elapsedMs = performance.now() - varOnAirState.startedAtMs;
         const idx = Math.min(Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS), frames.length - 1);
         const frame = frames[Math.max(0, idx)];
-        return drawCachedReplayOrVarFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7');
+        return drawCachedReplayOrVarFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7', false);
     }
 
     function easeInOutCubic(t) {
@@ -2314,8 +2407,12 @@ export function createDirectorEngine({
             } catch (_) {}
         };
 
-        if (streamCanvas) {
-            pushSourceFrame('program', 'Program Feed', streamCanvas, streamCanvas.width, streamCanvas.height);
+        // Capture ONLY the clean raw active camera feed (no scorebug, alerts, lineup, or transitions)
+        const cleanActiveVid = (!isSpecialClipCam(activeCamId) && activeCamId)
+            ? document.getElementById(`webrtc-vid-${activeCamId}`)
+            : null;
+        if (cleanActiveVid && cleanActiveVid.readyState >= 2 && !cleanActiveVid.paused) {
+            pushSourceFrame('program', 'Clean Camera Feed', cleanActiveVid, cleanActiveVid.videoWidth || 1280, cleanActiveVid.videoHeight || 720);
         }
 
         // VAR buffers ONLY pinned cameras; unpinned camera buffers are freed immediately.
