@@ -1260,37 +1260,68 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.fillStyle = pitchScrim;
     ctx.fillRect(pitchX, pitchY, pitchW, pitchH);
 
-    // Crisp translucent white tactical pitch markings (GK at bottom, attacking upwards)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
-    ctx.lineWidth = 2.5;
+    // Crisp translucent white full-pitch tactical markings (GK at bottom, attacking upwards)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.lineWidth = 2.4;
     const mPad = 24;
     const bx = pitchX + mPad;
     const by = pitchY + mPad;
     const bw = pitchW - mPad * 2;
     const bh = pitchH - mPad * 2;
+    const midX = bx + bw / 2;
+    const midY = by + bh / 2;
 
     // Outer pitch boundary
     ctx.strokeRect(bx, by, bw, bh);
 
-    // Top center circle arc (attacking half-line at top)
+    // Halfway line + center circle + center spot
     ctx.beginPath();
-    ctx.arc(bx + bw / 2, by, 108, 0, Math.PI);
+    ctx.moveTo(bx, midY);
+    ctx.lineTo(bx + bw, midY);
     ctx.stroke();
 
-    // Bottom 18-yard penalty box
-    const penW = bw * 0.54;
-    const penH = bh * 0.26;
-    ctx.strokeRect(bx + (bw - penW) / 2, by + bh - penH, penW, penH);
-
-    // Bottom 6-yard goal box
-    const sixW = bw * 0.26;
-    const sixH = bh * 0.10;
-    ctx.strokeRect(bx + (bw - sixW) / 2, by + bh - sixH, sixW, sixH);
-
-    // Penalty arc
     ctx.beginPath();
-    ctx.arc(bx + bw / 2, by + bh - penH * 0.68, 86, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.arc(midX, midY, 84, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(midX, midY, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Penalty box & 6-yard box dimensions (full-pitch proportions)
+    const penW = bw * 0.48;
+    const penH = bh * 0.175;
+    const sixW = bw * 0.22;
+    const sixH = bh * 0.068;
+    const penSpotOffset = penH * 0.68;
+
+    // Top penalty area (attacking goal)
+    ctx.strokeRect(midX - penW / 2, by, penW, penH);
+    ctx.strokeRect(midX - sixW / 2, by, sixW, sixH);
+    ctx.beginPath();
+    ctx.arc(midX, by + penSpotOffset, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(midX, by + penSpotOffset, 68, Math.PI * 0.19, Math.PI * 0.81);
+    ctx.stroke();
+
+    // Bottom penalty area (defending goal)
+    ctx.strokeRect(midX - penW / 2, by + bh - penH, penW, penH);
+    ctx.strokeRect(midX - sixW / 2, by + bh - sixH, sixW, sixH);
+    ctx.beginPath();
+    ctx.arc(midX, by + bh - penSpotOffset, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(midX, by + bh - penSpotOffset, 68, Math.PI * 1.19, Math.PI * 1.81);
+    ctx.stroke();
+
+    // Corner arcs
+    const cornerR = 16;
+    ctx.beginPath(); ctx.arc(bx, by, cornerR, 0, Math.PI * 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx + bw, by, cornerR, Math.PI * 0.5, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx + bw, by + bh, cornerR, Math.PI, Math.PI * 1.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by + bh, cornerR, Math.PI * 1.5, Math.PI * 2); ctx.stroke();
 
     // 6. Starting XI Nodes with Staggered Line-by-Line Reveal (GK -> DEF -> MID -> FWD)
     const starters = Array.isArray(state.starters) ? state.starters : [];
