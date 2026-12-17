@@ -1020,17 +1020,8 @@ export function createDirectorEngine({
     }
 
     function triggerBroadcastStinger(direction = 'in', kind = 'replay') {
-        const now = performance.now();
-        if (stingerState.active && (now - stingerState.lastTriggeredAt) < 300) return;
-        const hasSnapshot = captureStingerSnapshot();
-        stingerState = {
-            active: true,
-            direction,
-            kind,
-            startTime: now,
-            lastTriggeredAt: now,
-            hasSnapshot
-        };
+        // Clean cut for replay & VAR: league transition animation intentionally disabled
+        stingerState.active = false;
     }
 
     function getCompactFrameDataUrl(dataUrl) {
@@ -2226,14 +2217,16 @@ export function createDirectorEngine({
         streamCtx.fillStyle = '#0b0f14';
         streamCtx.fillRect(0, 0, 1920, 1080);
 
+        const isCleanReplayOrVar = Boolean(varOnAirState.active || isSpecialClipCam(activeCamId));
         drawActiveVideo(streamCtx);
-        const lineupRes = drawLineupOverlay(streamCtx, now);
-        if (!lineupRes.hideScorebug) {
-            drawScorebug(streamCtx);
+        if (!isCleanReplayOrVar) {
+            const lineupRes = drawLineupOverlay(streamCtx, now);
+            if (!lineupRes.hideScorebug) {
+                drawScorebug(streamCtx);
+            }
+            drawLiveCornerBug(streamCtx);
+            drawAlerts(streamCtx);
         }
-        drawLiveCornerBug(streamCtx);
-        drawAlerts(streamCtx);
-        drawBroadcastStinger(streamCtx, now);
         streamCtx.restore();
 
         const isTabHidden = document.hidden === true;
