@@ -1564,7 +1564,9 @@
     <!-- Match Modal (From matches tab) -->
     <div id="modal-match" class="modal">
         <div class="modal-content">
-            <h2>Schedule Match</h2><select id="m-tourney"
+            <h2>Schedule Friendly Match</h2>
+            <p style="font-size:12px; color:var(--text-secondary); margin:-8px 0 12px;">Friendly fixtures do not count toward official league standings or tournament stats.</p>
+            <select id="m-tourney"
                 onchange="loadTeamsForMatch(this.value, 'm-teamA', 'm-teamB')"></select><select id="m-teamA">
                 <option>Home Team</option>
             </select><select id="m-teamB">
@@ -3624,7 +3626,7 @@
             let html = '';
             const meta = getTournamentMeta(tourney);
             const tournamentMatches = allMatches.filter((m) => m.tournamentId === tourney.id);
-            const officialMatches = tournamentMatches.filter((m) => m.isOfficial);
+            const officialMatches = tournamentMatches.filter((m) => m.isOfficial !== false);
 
             if (meta.usesStandings) {
                 let groups = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
@@ -3637,7 +3639,7 @@
                     if (tableTeams.length === 0) return '';
                     let table = {};
                     tableTeams.forEach((team) => table[team.id] = { name: team.name, logo: team.logo, id: team.id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 });
-                    const relevantMatches = tournamentMatches.filter(matchFilter);
+                    const relevantMatches = officialMatches.filter(matchFilter);
                     relevantMatches.forEach((m) => {
                         let tA = m.teamA?.id; let tB = m.teamB?.id;
                         if (table[tA] && table[tB] && (m.status === 'FINISHED' || m.status === 'FT')) {
