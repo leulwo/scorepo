@@ -2120,6 +2120,7 @@
         let activeMatchFilter = 'all';
         let matchSearchQuery = '';
         let selectedDateFilter = '';
+        let userSelectedDateManually = false;
         const followedMatchesStorageKey = 'scorepo-followed-matches';
         const notifiedEventsStorageKey = 'scorepo-notified-events';
         let reminderTimers = new Map();
@@ -3120,6 +3121,7 @@
         };
         window.applyMatchFilters = () => renderMatchLists();
         window.selectDateFilter = (dateValue) => {
+            userSelectedDateManually = true;
             selectedDateFilter = selectedDateFilter === dateValue ? '' : dateValue;
             renderDateSelector();
             renderMatchLists();
@@ -3664,12 +3666,6 @@
                         section += `<tr><td style="${border}">${index + 1}</td><td onclick="openTeamByIdOrName('${team.id}', '${safeJsString(team.name)}', '${tourney.id}')" style="cursor:pointer;"><div style="display:flex; align-items:center; gap:6px;"><img src="${team.logo}" style="width:22px; height:22px; object-fit:contain;"> <span style="font-weight:600;">${escapeHtml(team.name)}</span></div></td><td>${team.p}</td><td>${team.w}</td><td>${team.d}</td><td>${team.l}</td><td>${team.gf}-${team.ga}</td><td>${team.gd > 0 ? '+' : ''}${team.gd}</td><td style="color:var(--primary); font-weight:bold;">${team.pts}</td></tr>`;
                     });
                     section += `</table>`;
-                    relevantMatches
-                        .filter((m) => !meta.usesGroups || m.bracketNode === `Group-${label.split(' ').pop()}`)
-                        .forEach((m) => {
-                            let s = m.status === 'Pending' ? (cleanMatchTime(m.timeInfo) || 'TBD') : `${m.scoreA} - ${m.scoreB}`;
-                            section += `<div style="background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:10px 12px; margin-top:6px; border-radius:8px; font-size:13px; display:flex; justify-content:space-between; align-items:center; border-left:3px solid var(--primary); cursor:pointer;" onclick="openMatchCenter('${m.id}')"><span onclick="event.stopPropagation(); openTeamByIdOrName('${m.teamA?.id || ''}', '${safeJsString(m.teamA?.name || '')}', '${tourney.id}')" style="cursor:pointer; font-weight:600; color:var(--text-primary);">${escapeHtml(m.teamA.name)}</span> <span style="color:var(--gold); font-weight:800;">${s}</span> <span onclick="event.stopPropagation(); openTeamByIdOrName('${m.teamB?.id || ''}', '${safeJsString(m.teamB?.name || '')}', '${tourney.id}')" style="cursor:pointer; font-weight:600; color:var(--text-primary);">${escapeHtml(m.teamB.name)}</span></div>`;
-                        });
                     return section;
                 };
 
@@ -6825,7 +6821,7 @@
         window.centerTodayInDateStrip = (behavior = 'auto') => {
             const container = document.getElementById('date-strip-scroll');
             if (!container) return;
-            const targetChip = container.querySelector('.day-chip.is-today') || container.querySelector('.day-chip.active');
+            const targetChip = container.querySelector('.day-chip.active') || container.querySelector('.day-chip.is-today');
             if (!targetChip) return;
             if (container.scrollWidth <= container.clientWidth + 2) {
                 container.style.justifyContent = 'center';
@@ -6847,8 +6843,18 @@
             const toDateString = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
             const todayStr = toDateString(today);
 
-            if (!selectedDateFilter) {
-                selectedDateFilter = todayStr;
+            if (!userSelectedDateManually) {
+                const hasTodayMatch = allMatches.some((m) => m.matchDate === todayStr || isLiveMatch(m));
+                if (hasTodayMatch) {
+                    selectedDateFilter = todayStr;
+                } else {
+                    const upcomingDates = [...new Set(
+                        allMatches
+                            .map((m) => String(m.matchDate || '').trim())
+                            .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d > todayStr)
+                    )].sort();
+                    selectedDateFilter = upcomingDates[0] || todayStr;
+                }
             }
 
             const dayPills = [];
@@ -6865,6 +6871,17 @@
                     dayNum: d.getDate(),
                     isToday
                 });
+            }
+            if (selectedDateFilter && /^\d{4}-\d{2}-\d{2}$/.test(selectedDateFilter) && !dayPills.some((p) => p.val === selectedDateFilter)) {
+                const extraDate = new Date(`${selectedDateFilter}T00:00:00`);
+                if (!Number.isNaN(extraDate.getTime())) {
+                    dayPills.push({
+                        val: selectedDateFilter,
+                        dayName: weekdayNames[extraDate.getDay()],
+                        dayNum: extraDate.getDate(),
+                        isToday: false
+                    });
+                }
             }
 
             const liveCount = allMatches.filter(isLiveMatch).length;
@@ -7056,7 +7073,7 @@
                 html += dateGroups[dateKey].map(renderMatchCard).join('');
             });
 
-            document.getElementById('matches-container').innerHTML = html || stateCard('No matches here', 'Try a different date, filter, or search term.', 'Clear Filters', "activeMatchFilter='all'; matchSearchQuery=''; selectedDateFilter=''; document.getElementById('match-search').value=''; renderMatchLists()");
+            document.getElementById('matches-container').innerHTML = html || stateCard('No matches here', 'Try a different date, filter, or search term.', 'Clear Filters', "activeMatchFilter='all'; matchSearchQuery=''; userSelectedDateManually=true; selectedDateFilter=''; document.getElementById('match-search').value=''; renderMatchLists()");
             
             const todayStr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
             const todayMatches = applyFilterToMatches(allMatches).filter((match) => match.matchDate === todayStr || isLiveMatch(match));
