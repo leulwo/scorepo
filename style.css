@@ -1,65 +1,77 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 /* ===== THEME SYSTEM ===== */
 [data-theme="dark"], :root {
-    --bg-primary: #0b0f14;
-    --bg-surface: #131922;
-    --bg-surface-2: #1b2430;
-    --bg-surface-3: #243040;
-    --accent: #5ee238;
-    --primary: #5ee238;
-    --accent-glow: #162b1b;
+    --bg-primary: #090d14;
+    --bg-surface: #111824;
+    --bg-surface-2: #182232;
+    --bg-surface-3: #233044;
+    --accent: #22c55e;
+    --primary: #22c55e;
+    --accent-glow: rgba(34, 197, 94, 0.14);
     --accent-live: #ef4444;
     --accent-win: #22c55e;
     --gold: #f59e0b;
-    --text-primary: #f5f7f4;
-    --text-secondary: #9aa7a1;
-    --text-tertiary: #68736f;
-    --border: #263242;
-    --border-light: #334155;
-    --shadow: rgba(0,0,0,0.4);
-    --modal-bg: rgba(0,0,0,0.72);
-    --card-hover: #1b2430;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-tertiary: #64748b;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-light: rgba(255, 255, 255, 0.16);
+    --shadow: rgba(0, 0, 0, 0.42);
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+    --card-shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.36);
+    --modal-bg: rgba(2, 6, 14, 0.72);
+    --card-hover: #172030;
+    --header-glass: rgba(11, 16, 26, 0.86);
+    --nav-glass: rgba(11, 16, 26, 0.90);
 }
 [data-theme="light"] {
-    --bg-primary: #f1f5f9;
+    --bg-primary: #f6f8fb;
     --bg-surface: #ffffff;
-    --bg-surface-2: #e2e8f0;
-    --bg-surface-3: #cbd5e1;
-    --accent: #16a34a;
-    --primary: #16a34a;
-    --accent-glow: #dcfce7;
+    --bg-surface-2: #f1f5f9;
+    --bg-surface-3: #e2e8f0;
+    --accent: #059669;
+    --primary: #059669;
+    --accent-glow: #ecfdf5;
     --accent-live: #dc2626;
-    --accent-win: #16a34a;
+    --accent-win: #059669;
     --gold: #d97706;
     --text-primary: #0f172a;
     --text-secondary: #475569;
     --text-tertiary: #64748b;
-    --border: #cbd5e1;
-    --border-light: #94a3b8;
-    --shadow: rgba(15,23,42,0.08);
-    --modal-bg: rgba(15,23,42,0.45);
+    --border: rgba(15, 23, 42, 0.09);
+    --border-light: rgba(15, 23, 42, 0.18);
+    --shadow: rgba(15, 23, 42, 0.07);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.03);
+    --card-shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --modal-bg: rgba(15, 23, 42, 0.45);
     --card-hover: #f8fafc;
+    --header-glass: rgba(255, 255, 255, 0.88);
+    --nav-glass: rgba(255, 255, 255, 0.92);
 }
 [data-theme="amoled"] {
     --bg-primary: #000000;
-    --bg-surface: #0d0d0d;
-    --bg-surface-2: #171717;
-    --bg-surface-3: #222222;
-    --accent: #5ee238;
-    --primary: #5ee238;
-    --accent-glow: #122416;
+    --bg-surface: #0b0e14;
+    --bg-surface-2: #141922;
+    --bg-surface-3: #1f2734;
+    --accent: #22c55e;
+    --primary: #22c55e;
+    --accent-glow: rgba(34, 197, 94, 0.14);
     --accent-live: #f87171;
     --accent-win: #4ade80;
     --gold: #fbbf24;
     --text-primary: #ffffff;
     --text-secondary: #9ca3af;
     --text-tertiary: #6b7280;
-    --border: #262626;
-    --border-light: #333333;
-    --shadow: rgba(0,0,0,0.6);
-    --modal-bg: rgba(0,0,0,0.85);
-    --card-hover: #171717;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-light: rgba(255, 255, 255, 0.18);
+    --shadow: rgba(0, 0, 0, 0.72);
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    --card-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.72);
+    --modal-bg: rgba(0, 0, 0, 0.85);
+    --card-hover: #141922;
+    --header-glass: rgba(0, 0, 0, 0.88);
+    --nav-glass: rgba(0, 0, 0, 0.92);
 }
 
 [data-theme="dark"] .app-logo, [data-theme="amoled"] .app-logo {
@@ -3867,4 +3879,1062 @@ body[data-theme="amoled"],
     border: 1px solid var(--border);
     border-radius: 10px;
     text-align: left;
+}
+
+/* ============================================================================
+   SCOREPO 2026 — MODERN EDITORIAL SPORTS DESIGN SYSTEM
+   ============================================================================ */
+
+[data-theme="light"] {
+    --bg-primary: #f5f7fb;
+    --bg-surface: #ffffff;
+    --bg-surface-2: #f1f5f9;
+    --bg-surface-3: #e2e8f0;
+    --accent: #059669;
+    --primary: #059669;
+    --accent-glow: #ecfdf5;
+    --accent-live: #dc2626;
+    --accent-win: #059669;
+    --gold: #d97706;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-tertiary: #64748b;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-light: rgba(15, 23, 42, 0.16);
+    --shadow: rgba(15, 23, 42, 0.06);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.03);
+    --card-shadow-hover: 0 10px 26px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --modal-bg: rgba(15, 23, 42, 0.48);
+    --card-hover: #f8fafc;
+    --header-glass: rgba(255, 255, 255, 0.88);
+    --nav-glass: rgba(255, 255, 255, 0.92);
+    color-scheme: light;
+}
+
+[data-theme="dark"] {
+    --bg-primary: #090d14;
+    --bg-surface: #111824;
+    --bg-surface-2: #182232;
+    --bg-surface-3: #233044;
+    --accent: #22c55e;
+    --primary: #22c55e;
+    --accent-glow: rgba(34, 197, 94, 0.14);
+    --accent-live: #ef4444;
+    --accent-win: #22c55e;
+    --gold: #f59e0b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-tertiary: #64748b;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-light: rgba(255, 255, 255, 0.16);
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    --card-shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.40);
+    --header-glass: rgba(11, 16, 26, 0.86);
+    --nav-glass: rgba(11, 16, 26, 0.92);
+    color-scheme: dark;
+}
+
+[data-theme="amoled"] {
+    --bg-primary: #000000;
+    --bg-surface: #0b0e14;
+    --bg-surface-2: #141922;
+    --bg-surface-3: #1f2734;
+    --accent: #22c55e;
+    --primary: #22c55e;
+    --accent-glow: rgba(34, 197, 94, 0.14);
+    --accent-live: #f87171;
+    --accent-win: #4ade80;
+    --text-primary: #ffffff;
+    --text-secondary: #9ca3af;
+    --text-tertiary: #6b7280;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-light: rgba(255, 255, 255, 0.18);
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    --card-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.72);
+    --header-glass: rgba(0, 0, 0, 0.88);
+    --nav-glass: rgba(0, 0, 0, 0.94);
+    color-scheme: dark;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.45;
+    padding-bottom: 84px;
+}
+
+h1, h2, h3, h4,
+.header-title,
+.score-box,
+.mc-big-score,
+.team-name-text,
+.hsh-left h3,
+.section-title,
+.matches-group-header {
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+    letter-spacing: -0.02em;
+}
+
+.score-box,
+.mc-big-score,
+.match-minute,
+.day-chip-num,
+.live-counter-pill,
+.lb-table td,
+.stat-val {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Frosted Glass Topbar aligned with content rail */
+.header.app-topbar {
+    background: var(--header-glass) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border) !important;
+    padding: 10px max(16px, calc((100% - 920px) / 2 + 16px));
+    box-shadow: 0 1px 0 var(--border);
+}
+
+.brand-lockup {
+    gap: 10px;
+}
+
+.brand-lockup .app-logo {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 9px;
+}
+
+.header-title {
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.03em !important;
+    line-height: 1.1;
+    color: var(--text-primary);
+}
+
+.header-subtitle {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-top: 1px;
+}
+
+.header-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.header-btn:hover {
+    background: var(--bg-surface-2) !important;
+    border-color: var(--border) !important;
+    color: var(--text-primary) !important;
+}
+
+.header-btn:active {
+    transform: scale(0.94);
+}
+
+/* Modern Frosted Bottom Navigation with Pill Active Indicator */
+.bottom-nav {
+    background: var(--nav-glass) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border) !important;
+    padding: 6px max(8px, calc((100% - 920px) / 2 + 8px)) calc(6px + env(safe-area-inset-bottom, 4px));
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.04);
+}
+
+.nav-item {
+    gap: 4px;
+    padding: 4px 0;
+    color: var(--text-tertiary);
+    transition: color 0.18s ease;
+}
+
+.nav-item:hover {
+    color: var(--text-primary);
+}
+
+.nav-item .nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 14px;
+    border-radius: 999px;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+
+.nav-item.active {
+    color: var(--accent);
+}
+
+.nav-item.active .nav-icon {
+    transform: none;
+    background: var(--accent-glow);
+    color: var(--accent);
+}
+
+.nav-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+/* Main Content Rhythm */
+.content {
+    padding: 18px 16px 28px;
+    max-width: 920px;
+}
+
+/* Notification Prompt Banner — refined emerald-slate */
+.notif-banner {
+    display: none;
+    background: #0f172a;
+    color: #f8fafc;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    position: relative;
+    z-index: 99;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+}
+
+.notif-banner .notif-btn-enable {
+    background: #10b981;
+    color: #ffffff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.notif-banner .notif-btn-dismiss {
+    background: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* Refined Admin Toolbar */
+.admin-controls {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    padding: 14px 16px !important;
+    margin-bottom: 18px !important;
+    box-shadow: var(--card-shadow) !important;
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px !important;
+}
+
+.admin-controls h3 {
+    width: 100%;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary) !important;
+    margin: 0 0 4px !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.admin-controls button {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 8px 14px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    background: var(--bg-surface-2) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.admin-controls button:hover {
+    background: var(--bg-surface-3) !important;
+    border-color: var(--border-light) !important;
+}
+
+.admin-controls button#btn-create-tourney {
+    background: var(--accent) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+
+.admin-controls button.admin-btn-danger {
+    background: rgba(220, 38, 38, 0.10) !important;
+    color: #dc2626 !important;
+    border-color: rgba(220, 38, 38, 0.24) !important;
+}
+
+[data-theme="dark"] .admin-controls button.admin-btn-danger,
+[data-theme="amoled"] .admin-controls button.admin-btn-danger {
+    color: #fca5a5 !important;
+    background: rgba(239, 68, 68, 0.15) !important;
+}
+
+.admin-controls button.admin-btn-info {
+    background: rgba(2, 132, 199, 0.12) !important;
+    color: #0284c7 !important;
+    border-color: rgba(2, 132, 199, 0.25) !important;
+}
+
+[data-theme="dark"] .admin-controls button.admin-btn-info,
+[data-theme="amoled"] .admin-controls button.admin-btn-info {
+    color: #38bdf8 !important;
+}
+
+/* Cohesive Action Pill Button System (replaces legacy FlatUI inline colors) */
+.action-pill {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 16px !important;
+    border-radius: 999px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    font-family: inherit;
+    border: 1px solid var(--border) !important;
+    background: var(--bg-surface-2) !important;
+    color: var(--text-primary) !important;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+    width: auto !important;
+    margin: 0 !important;
+    white-space: nowrap;
+}
+
+.action-pill:hover {
+    background: var(--bg-surface-3) !important;
+    border-color: var(--border-light) !important;
+    transform: translateY(-1px);
+}
+
+.action-pill.is-primary {
+    background: var(--accent) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+
+.action-pill.is-primary:hover {
+    filter: brightness(1.06);
+}
+
+.action-pill.is-live {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.26);
+}
+
+.action-pill.is-danger {
+    background: rgba(220, 38, 38, 0.10) !important;
+    color: #dc2626 !important;
+    border-color: rgba(220, 38, 38, 0.24) !important;
+}
+
+[data-theme="dark"] .action-pill.is-danger,
+[data-theme="amoled"] .action-pill.is-danger {
+    color: #fca5a5 !important;
+    background: rgba(239, 68, 68, 0.16) !important;
+}
+
+.action-pill.is-accent-outline {
+    background: var(--accent-glow) !important;
+    color: var(--accent) !important;
+    border-color: rgba(5, 150, 105, 0.28) !important;
+}
+
+/* Home Filter Pills & Segmented Controls */
+.home-quick-filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 6px;
+    margin-bottom: 12px;
+}
+
+.home-quick-filters::-webkit-scrollbar { display: none; }
+
+.home-quick-filters button,
+.status-filter-pill {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text-secondary) !important;
+    border-radius: 999px !important;
+    padding: 8px 16px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: all 0.16s ease;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.home-quick-filters button:hover,
+.status-filter-pill:hover {
+    color: var(--text-primary) !important;
+    border-color: var(--border-light) !important;
+}
+
+.home-quick-filters button.active,
+.status-filter-pill.active {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 10px rgba(5, 150, 105, 0.24) !important;
+}
+
+.status-filter-pill.active .pill-count {
+    color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Segmented Tabs (Favorites, Lineup Team A/B Switcher) */
+.segmented-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+
+.segmented-tabs button {
+    flex: 1;
+    border: none !important;
+    background: transparent !important;
+    color: var(--text-secondary) !important;
+    padding: 9px 14px !important;
+    border-radius: 9px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.segmented-tabs button.active {
+    background: var(--bg-surface) !important;
+    color: var(--text-primary) !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10) !important;
+}
+
+[data-theme="dark"] .segmented-tabs button.active,
+[data-theme="amoled"] .segmented-tabs button.active {
+    background: var(--accent) !important;
+    color: #05130a !important;
+}
+
+/* Section Headers */
+.section-heading-row,
+.home-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 22px 0 12px;
+}
+
+.home-section-header:first-child {
+    margin-top: 6px;
+}
+
+.section-heading-row h3,
+.hsh-left h3 {
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    color: var(--text-primary) !important;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+
+.section-heading-row button,
+.hsh-see-all {
+    background: transparent !important;
+    border: none !important;
+    color: var(--accent) !important;
+    padding: 4px 6px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.section-heading-row button:hover,
+.hsh-see-all:hover {
+    background: var(--accent-glow) !important;
+}
+
+/* Modern Editorial Match Card */
+.match-card {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    padding: 13px 16px 16px !important;
+    margin-bottom: 10px !important;
+    box-shadow: var(--card-shadow) !important;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.match-card:hover {
+    border-color: rgba(5, 150, 105, 0.35) !important;
+    background: var(--bg-surface) !important;
+    transform: translateY(-2px);
+    box-shadow: var(--card-shadow-hover) !important;
+}
+
+.match-card-header {
+    padding-bottom: 10px;
+    margin-bottom: 12px !important;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+}
+
+.mc-tourney-name {
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    color: var(--text-secondary) !important;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.match-friendly-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+}
+
+.match-status-pill {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.05em !important;
+}
+
+.match-status-pill.is-live {
+    background: rgba(220, 38, 38, 0.12);
+    color: #dc2626 !important;
+}
+
+[data-theme="dark"] .match-status-pill.is-live,
+[data-theme="amoled"] .match-status-pill.is-live {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171 !important;
+}
+
+.match-status-pill.is-finished,
+.match-status-pill.is-pending {
+    background: var(--bg-surface-2);
+    color: var(--text-secondary) !important;
+}
+
+.team-crest-wrap {
+    width: 46px;
+    height: 46px;
+}
+
+.team-logo {
+    width: 42px;
+    height: 42px;
+}
+
+.team-name-text {
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--text-primary) !important;
+}
+
+.score-box {
+    font-size: clamp(20px, 5vw, 26px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em !important;
+    color: var(--text-primary) !important;
+}
+
+.match-minute {
+    margin-top: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-glow);
+    color: var(--accent) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+}
+
+/* Modern League Carousel Chips & Explore Cards */
+.league-chip {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    padding: 14px !important;
+    box-shadow: var(--card-shadow) !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.league-chip:hover {
+    transform: translateY(-2px);
+    border-color: rgba(5, 150, 105, 0.35) !important;
+    box-shadow: var(--card-shadow-hover) !important;
+}
+
+.league-chip strong {
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-weight: 800;
+}
+
+.discover-grid {
+    gap: 10px !important;
+}
+
+.discover-card {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    padding: 15px 16px !important;
+    box-shadow: var(--card-shadow) !important;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.discover-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(5, 150, 105, 0.35) !important;
+    box-shadow: var(--card-shadow-hover) !important;
+}
+
+.discover-card span {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary) !important;
+}
+
+.discover-card strong {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: var(--text-primary) !important;
+    margin-top: 4px;
+    display: block;
+}
+
+/* Date Strip Carousel (Matches Tab) */
+.day-chip {
+    border-radius: 14px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--bg-surface) !important;
+    color: var(--text-secondary) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: all 0.16s ease;
+}
+
+.day-chip.active {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.26) !important;
+}
+
+.day-chip.active .day-chip-name,
+.day-chip.active .day-chip-num {
+    color: #ffffff !important;
+}
+
+.matches-group-header {
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    color: var(--text-primary) !important;
+    padding: 6px 2px 8px;
+}
+
+/* Search Input & Filter Controls */
+.search-input {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: 11px 14px !important;
+    font-size: 13.5px !important;
+    color: var(--text-primary) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14) !important;
+}
+
+/* News & Announcement Feed Cards */
+.news-item {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    padding: 18px !important;
+    margin-bottom: 12px !important;
+    box-shadow: var(--card-shadow) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.news-item:hover {
+    border-color: var(--border-light) !important;
+    box-shadow: var(--card-shadow-hover) !important;
+}
+
+.news-footer-bar {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* Match Center, Tournament Hub & Team Profile Detail Headers */
+.mc-header {
+    background: var(--bg-surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+.mc-nav {
+    background: var(--bg-surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    gap: 4px;
+}
+
+.mc-tab {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--text-secondary) !important;
+    border-bottom: 2.5px solid transparent !important;
+    transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.mc-tab.active {
+    color: var(--accent) !important;
+    border-bottom-color: var(--accent) !important;
+}
+
+.mc-sub-heading {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin: 0 0 10px;
+}
+
+/* Clean Tournament Matches Date Nav Bar */
+.tc-date-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--card-shadow);
+}
+
+.tc-date-nav-btn {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tc-date-nav-btn:hover:not(:disabled) {
+    background: var(--bg-surface-3);
+    border-color: var(--border-light);
+}
+
+.tc-date-nav-btn:disabled {
+    cursor: default;
+    opacity: 0.35;
+}
+
+.tc-date-nav-label {
+    pointer-events: none;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 14.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-primary);
+}
+
+/* Standings & Leaderboard Tables */
+.lb-table {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    box-shadow: var(--card-shadow) !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    margin-bottom: 18px;
+}
+
+.lb-table th {
+    background: var(--bg-surface-2) !important;
+    color: var(--text-secondary) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 11px 10px !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+.lb-table td {
+    padding: 12px 10px !important;
+    border-bottom: 1px solid var(--border) !important;
+    font-size: 13.5px !important;
+    color: var(--text-primary);
+}
+
+.lb-table tr:last-child td {
+    border-bottom: none !important;
+}
+
+.lb-table tbody tr:hover td {
+    background: var(--card-hover);
+}
+
+/* Team Profile Overview Cards & Squad List */
+.tp-stat-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: var(--card-shadow);
+}
+
+.tp-kit-showcase {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    padding: 14px 16px !important;
+    box-shadow: var(--card-shadow);
+}
+
+.tp-roster-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--card-shadow);
+}
+
+.tp-roster-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+
+.tp-roster-item:last-child {
+    border-bottom: none;
+}
+
+.tp-roster-item:hover {
+    background: var(--card-hover);
+}
+
+.tp-roster-pos {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+/* Match Bench Row (fixes invisible white text in Light Mode) */
+.player-row {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: 11px 14px !important;
+    margin-bottom: 8px !important;
+    color: var(--text-primary) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.player-row:hover {
+    border-color: var(--border-light) !important;
+    background: var(--card-hover) !important;
+}
+
+/* Modals & Inputs Polish */
+.modal {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.modal-content {
+    border-radius: 20px !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22) !important;
+}
+
+.modal-content input,
+.modal-content select,
+.modal-content textarea {
+    border-radius: 10px !important;
+    border: 1px solid var(--border) !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modal-content input:focus,
+.modal-content select:focus,
+.modal-content textarea:focus {
+    outline: none;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14) !important;
+}
+
+.modal-cancel-btn {
+    background: var(--bg-surface-2) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+}
+
+.modal-cancel-btn:hover {
+    background: var(--bg-surface-3) !important;
+}
+
+/* Profile / More Screen Cards */
+.more-profile-card,
+.more-menu-list,
+.state-card,
+.favorite-card,
+.poll-card,
+.timeline-shell,
+.h2h-stat {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--card-shadow) !important;
+}
+
+.state-card {
+    padding: 28px 20px !important;
+}
+
+.state-card strong {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 16px;
+    color: var(--text-primary);
+}
+
+.state-card p {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+/* Tournament Team Cards Grid */
+#tc-teams-container {
+    gap: 12px !important;
+}
+
+#tc-teams-container .match-card {
+    margin-bottom: 0 !important;
+}
+
+/* Visual QA Polish: dark-mode logo blend, AAA active pill contrast, single select chevron */
+[data-theme="dark"] .brand-lockup .app-logo,
+[data-theme="amoled"] .brand-lockup .app-logo {
+    filter: invert(1);
+    mix-blend-mode: screen;
+    border-radius: 0;
+}
+
+[data-theme="dark"] .home-quick-filters button.active,
+[data-theme="amoled"] .home-quick-filters button.active,
+[data-theme="dark"] .status-filter-pill.active,
+[data-theme="amoled"] .status-filter-pill.active,
+[data-theme="dark"] .day-chip.active,
+[data-theme="amoled"] .day-chip.active,
+[data-theme="dark"] .day-chip.active .day-chip-name,
+[data-theme="amoled"] .day-chip.active .day-chip-name,
+[data-theme="dark"] .day-chip.active .day-chip-num,
+[data-theme="amoled"] .day-chip.active .day-chip-num,
+[data-theme="dark"] .status-filter-pill.active .pill-count,
+[data-theme="amoled"] .status-filter-pill.active .pill-count {
+    color: #05130a !important;
+}
+
+.pf-select-wrap select {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-image: none !important;
+    background-color: var(--bg-surface) !important;
+}
+
+.post-filter-btn {
+    background: var(--bg-surface) !important;
 }
