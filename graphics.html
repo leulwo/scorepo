@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <script>
@@ -81,57 +81,599 @@
     <link rel="icon" type="image/png" href="icon.png">
     <script type="module" src="./ui_dialogs.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ScorePo Graphic Export</title>
+    <title>ScorePo Graphic Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        :root, [data-theme="dark"] {
-            --primary: #5ee238;
-            --background: #0b0f14;
-            --surface: #131922;
-            --surface-2: #1b2430;
-            --text-primary: #f5f7f4;
-            --text-secondary: #9aa7a1;
-            --border: #263242;
-        }
-        [data-theme="light"] {
-            --primary: #16a34a;
-            --background: #f1f5f9;
+        /* =====================================================================
+           STUDIO SHELL THEME TOKENS (MATCHES SCOREPO EDITORIAL DESIGN SYSTEM)
+           ===================================================================== */
+        :root, [data-theme="light"] {
+            --primary: #059669;
+            --primary-soft: #ecfdf5;
+            --primary-ink: #ffffff;
+            --background: #f5f7fb;
             --surface: #ffffff;
-            --surface-2: #e2e8f0;
+            --surface-2: #f1f5f9;
+            --surface-3: #e2e8f0;
             --text-primary: #0f172a;
             --text-secondary: #475569;
-            --border: #cbd5e1;
+            --text-tertiary: #64748b;
+            --border: rgba(15, 23, 42, 0.09);
+            --border-strong: rgba(15, 23, 42, 0.18);
+            --canvas-dot: rgba(15, 23, 42, 0.09);
+            --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+            --shadow-poster: 0 24px 64px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.08);
+            color-scheme: light;
+        }
+        [data-theme="dark"] {
+            --primary: #22c55e;
+            --primary-soft: rgba(34, 197, 94, 0.14);
+            --primary-ink: #05130a;
+            --background: #090d14;
+            --surface: #111824;
+            --surface-2: #182232;
+            --surface-3: #233044;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-tertiary: #64748b;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --canvas-dot: rgba(255, 255, 255, 0.08);
+            --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+            --shadow-poster: 0 28px 72px rgba(0, 0, 0, 0.65);
+            color-scheme: dark;
         }
         [data-theme="amoled"] {
-            --primary: #5ee238;
+            --primary: #22c55e;
+            --primary-soft: rgba(34, 197, 94, 0.14);
+            --primary-ink: #05130a;
             --background: #000000;
-            --surface: #0d0d0d;
-            --surface-2: #171717;
+            --surface: #0b0e14;
+            --surface-2: #141922;
+            --surface-3: #1f2734;
             --text-primary: #ffffff;
             --text-secondary: #9ca3af;
-            --border: #262626;
+            --text-tertiary: #6b7280;
+            --border: rgba(255, 255, 255, 0.10);
+            --border-strong: rgba(255, 255, 255, 0.18);
+            --canvas-dot: rgba(255, 255, 255, 0.08);
+            --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.65);
+            --shadow-poster: 0 28px 72px rgba(0, 0, 0, 0.85);
+            color-scheme: dark;
         }
+
         * { box-sizing: border-box; }
-        body { font-family: 'Inter', 'Segoe UI', sans-serif; background: var(--background); color: var(--text-primary); margin: 0; display: flex; min-height: 100vh; overflow-x: clip; }
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
-        #sidebar { width: 320px; flex-shrink: 0; background: var(--surface); padding: 20px; border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-        #preview-area { flex: 1; min-width: 0; min-height: 0; display: flex; justify-content: center; align-items: center; background: var(--background); overflow: hidden; padding: 24px; position: relative; }
-        #preview-stage { position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .theme-wrapper { width: 1080px; height: 1080px; transform-origin: top left; position: absolute; top: 0; left: 0; }
-        select, button, input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
-        button { background: var(--primary); color: #061007; cursor: pointer; border: none; font-weight: 800; }
-        [data-theme="light"] button { color: #ffffff; }
-        button:hover { opacity: 0.92; }
-        label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); margin-bottom: -6px; }
-        .theme-btn { padding: 9px 12px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; text-align: left; font-weight: 600; }
-        .theme-btn.active { border-color: var(--primary); background: var(--primary); color: #061007; }
-        [data-theme="light"] .theme-btn.active { color: #ffffff; }
-        .type-btn, .sel-btn { color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); }
-        .type-btn.active, .sel-btn.active { background: var(--primary); color: #061007; border-color: var(--primary); }
-        [data-theme="light"] .type-btn.active, [data-theme="light"] .sel-btn.active { color: #ffffff; }
-        .match-checkbox { border: 1px solid var(--border); background: var(--surface); padding: 7px 9px; border-radius: 6px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
-        .match-checkbox input { width: auto; flex-shrink: 0; }
+        html, body { height: 100%; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+        /* ===== LEFT CONTROL SIDEBAR ===== */
+        #sidebar {
+            width: 376px;
+            flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            z-index: 20;
+        }
+        .studio-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .studio-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .studio-brand img {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+            border-radius: 7px;
+        }
+        [data-theme="dark"] .studio-brand img,
+        [data-theme="amoled"] .studio-brand img {
+            filter: invert(1);
+            mix-blend-mode: screen;
+        }
+        .studio-brand h1 {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+        .studio-brand span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .studio-top-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .icon-chip-btn {
+            width: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .icon-chip-btn:hover {
+            background: var(--surface-3);
+            border-color: var(--border-strong);
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .ctrl-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ctrl-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .ctrl-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-secondary);
+        }
+        .ctrl-meta {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        select, input[type="text"], input[type="search"] {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        select:focus, input[type="text"]:focus, input[type="search"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+        }
+
+        /* Segmented Control */
+        .seg-group {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+        }
+        .seg-btn {
+            flex: 1;
+            padding: 8px 8px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .seg-btn:hover { color: var(--text-primary); }
+        .seg-btn.active {
+            background: var(--surface);
+            color: var(--text-primary);
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+        }
+        [data-theme="dark"] .seg-btn.active,
+        [data-theme="amoled"] .seg-btn.active {
+            background: var(--primary);
+            color: var(--primary-ink);
+        }
+
+        /* Matchweek Filter Row + Quick Select */
+        .mw-filter-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .mw-filter-row select { flex: 1; min-width: 0; }
+        .mini-action-btn {
+            flex-shrink: 0;
+            padding: 8px 10px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .mini-action-btn:hover {
+            background: var(--surface-3);
+            border-color: var(--border-strong);
+        }
+        .mini-action-btn.is-accent {
+            background: var(--primary-soft);
+            color: var(--primary);
+            border-color: rgba(5, 150, 105, 0.25);
+        }
+
+        /* Match Picker List */
+        #matches-list {
+            max-height: 270px;
+            overflow-y: auto;
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .match-group-divider {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 6px 2px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-tertiary);
+        }
+        .match-group-divider button {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 10.5px;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+        .match-group-divider button:hover {
+            background: var(--primary-soft);
+        }
+        .match-checkbox {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            padding: 9px 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background 0.14s ease;
+        }
+        .match-checkbox:hover {
+            border-color: var(--border-strong);
+        }
+        .match-checkbox.is-selected {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .match-checkbox input {
+            width: 15px;
+            height: 15px;
+            margin: 2px 0 0;
+            accent-color: var(--primary);
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .match-item-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .match-item-meta {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .m-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .m-pill.mw {
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .m-pill.friendly {
+            background: rgba(217, 119, 6, 0.14);
+            color: #d97706;
+        }
+        .m-pill.live {
+            background: rgba(220, 38, 38, 0.14);
+            color: #dc2626;
+        }
+        .m-pill.ft {
+            background: var(--surface-2);
+            color: var(--text-secondary);
+        }
+        .m-meta-date {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--text-tertiary);
+            margin-left: auto;
+            font-variant-numeric: tabular-nums;
+        }
+        .match-item-teams {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.3;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .match-item-score {
+            font-weight: 900;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+        }
+        .match-item-vs {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+        }
+
+        /* Template Swatch Grid */
+        #theme-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .theme-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 10px;
+            background: var(--surface-2);
+            color: var(--text-primary);
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+        }
+        .theme-btn:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-1px);
+        }
+        .theme-btn.active {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--text-primary);
+        }
+        .theme-swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            flex-shrink: 0;
+            border: 1px solid rgba(15, 23, 42, 0.18);
+        }
+
+        /* Toggle Pills Row */
+        .toggle-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .toggle-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+        .toggle-chip input {
+            width: 15px;
+            height: 15px;
+            margin: 0;
+            accent-color: var(--primary);
+        }
+
+        /* Sticky Export Footer */
+        .sidebar-footer {
+            padding: 14px 18px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+        .export-btn {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 16px;
+            border-radius: 12px;
+            border: none;
+            background: var(--primary);
+            color: var(--primary-ink);
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(5, 150, 105, 0.28);
+            transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
+        }
+        .export-btn:hover:not(:disabled) {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+        .export-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        /* ===== RIGHT LIVE PREVIEW CANVAS AREA ===== */
+        #preview-area {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--background);
+            background-image: radial-gradient(var(--canvas-dot) 1.25px, transparent 1.25px);
+            background-size: 22px 22px;
+            overflow: hidden;
+            padding: 58px 28px 28px;
+            position: relative;
+        }
+        .preview-status-bar {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-card);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            max-width: calc(100% - 32px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            z-index: 10;
+        }
+        .preview-status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--primary);
+            flex-shrink: 0;
+        }
+        #preview-stage {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border-radius: 12px;
+            box-shadow: var(--shadow-poster);
+            overflow: hidden;
+        }
+        #preview-stage.is-empty {
+            box-shadow: none;
+            overflow: visible;
+        }
+        .theme-wrapper {
+            width: 1080px;
+            height: 1080px;
+            transform-origin: top left;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .empty-canvas-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            text-align: center;
+            max-width: 360px;
+            box-shadow: var(--shadow-card);
+        }
+        .empty-canvas-card strong {
+            display: block;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 15px;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+        }
+        .empty-canvas-card p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        /* Auth Gate */
         #auth-gate {
             position: fixed;
             inset: 0;
@@ -147,173 +689,326 @@
             max-width: 440px;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 28px 24px;
+            border-radius: 18px;
+            padding: 32px 26px;
             text-align: center;
+            box-shadow: var(--shadow-card);
         }
-        .auth-gate-card h2 { margin: 0 0 10px; font-size: 20px; }
-        .auth-gate-card p { margin: 0 0 20px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
-        @media (max-width: 820px) {
+        .auth-gate-card h2 {
+            margin: 0 0 10px;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 20px;
+        }
+        .auth-gate-card p {
+            margin: 0 0 22px;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+        .auth-gate-card button {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 11px;
+            border: none;
+            background: var(--primary);
+            color: var(--primary-ink);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (max-width: 900px) {
             body { flex-direction: column; height: auto; overflow-y: auto; }
-            #sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
-            #preview-area { min-height: 360px; padding: 16px; }
+            #sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+            .sidebar-scroll { max-height: none; overflow: visible; }
+            #preview-area { min-height: 440px; padding: 56px 16px 24px; }
         }
-        
-        /* Theme: Blue Full Time (Single Result) */
-        .t-blue-ft { width: 1080px; height: 1080px; background: #0284c7; display: flex; position: relative; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; color: #ffffff; }
-        .t-blue-ft-bg { width: 320px; height: 100%; padding: 28px 18px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px 12px; font-family: 'Impact', sans-serif; font-size: 46px; font-weight: 900; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,0.28); line-height: 0.95; text-transform: uppercase; overflow: hidden; user-select: none; }
-        .t-blue-ft-panel { position: absolute; right: -60px; top: -40px; bottom: -40px; width: 820px; background: #0369a1; border-left: 8px solid #38bdf8; transform: skewX(-7deg); box-shadow: -20px 0 48px rgba(0,0,0,0.28); z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 70px 90px 70px 70px; }
-        .t-blue-ft-panel-inner { transform: skewX(7deg); text-align: center; color: #ffffff; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
-        .t-blue-ft-tourney { font-size: 20px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: #bae6fd; }
-        .t-blue-ft-header { font-size: 92px; text-transform: uppercase; letter-spacing: 2px; line-height: 0.95; font-family: 'Impact', sans-serif; color: #ffffff; max-width: 100%; word-break: break-word; }
-        .t-blue-ft-score-row { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; margin: 8px 0; }
-        .t-blue-ft-logo { width: 128px; height: 128px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.35)); background: transparent; flex-shrink: 0; }
-        .t-blue-ft-score { display: flex; align-items: center; justify-content: center; font-family: 'Impact', sans-serif; font-size: 170px; line-height: 0.9; letter-spacing: -4px; color: #ffffff; white-space: nowrap; }
-        .t-blue-ft-goals { display: flex; justify-content: space-between; gap: 28px; width: 100%; padding-top: 22px; border-top: 2px solid rgba(255,255,255,0.25); font-size: 22px; font-weight: 800; }
-        .t-blue-ft-goals > div { flex: 1; min-width: 0; text-align: left; }
-        .t-blue-ft-teamname { font-size: 26px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; line-height: 1.15; word-break: break-word; }
-        .t-blue-ft-scorers { font-size: 18px; font-weight: 600; color: #e0f2fe; line-height: 1.45; }
 
-        /* Theme: Red Match Day (Single Fixture) */
-        .t-red-md { width: 1080px; height: 1080px; background: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding: 60px; position: relative; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; }
-        .t-red-md-top { text-align: center; width: 100%; }
-        .t-red-md-sub { font-size: 28px; font-weight: 900; color: #b91c1c; text-transform: uppercase; letter-spacing: 5px; margin-bottom: 8px; }
-        .t-red-md-main { font-size: 168px; font-family: 'Impact', sans-serif; font-style: italic; color: #991b1b; line-height: 0.9; letter-spacing: -4px; text-transform: uppercase; word-break: break-word; }
-        .t-red-md-center { background: #991b1b; display: flex; width: 100%; max-width: 940px; padding: 44px; border-radius: 16px; align-items: center; gap: 36px; box-shadow: 0 18px 40px rgba(153, 27, 27, 0.24); }
-        .t-red-md-logos { flex: 1; display: flex; align-items: center; justify-content: center; gap: 28px; border-right: 2px solid rgba(255,255,255,0.35); padding-right: 36px; }
-        .t-red-md-logo { width: 146px; height: 146px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)); background: transparent; }
-        .t-red-md-info { flex: 1.15; min-width: 0; color: #ffffff; }
-        .t-red-md-teams { font-size: 32px; font-weight: 900; margin-bottom: 18px; line-height: 1.2; text-transform: uppercase; word-break: break-word; }
-        .t-red-md-vs { display: inline-block; font-size: 16px; font-weight: 800; letter-spacing: 3px; color: #fecaca; margin: 6px 0; }
-        .t-red-md-venue { font-size: 20px; font-weight: 700; color: #fee2e2; text-transform: uppercase; letter-spacing: 1px; }
+        /* =====================================================================
+           POSTER SHARED TYPOGRAPHY & BADGE ELEMENTS (1080x1080)
+           ===================================================================== */
+        .poster-brand-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            max-width: 100%;
+        }
+        .poster-tourney-logo {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .poster-mw-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 18px;
+            border-radius: 999px;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .poster-pen-line {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 6px;
+        }
 
-        /* Theme: White Full Time (Single Result Premier Style) */
-        .t-white-ft { width: 1080px; height: 1080px; background: #ffffff; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; padding: 64px; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; }
-        .t-white-ft-frame { position: relative; z-index: 10; border: 5px solid #d97706; background: #ffffff; width: 100%; max-width: 930px; min-height: 760px; padding: 64px 48px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 28px; }
-        .t-white-ft-head { background: #ffffff; padding: 0 24px; position: absolute; top: -18px; font-size: 22px; font-weight: 900; color: #0f172a; letter-spacing: 2px; text-transform: uppercase; max-width: 82%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .t-white-ft-title { font-size: 112px; font-weight: 900; font-family: 'Impact', sans-serif; letter-spacing: 2px; color: #0f172a; line-height: 0.95; text-transform: uppercase; text-align: center; margin-top: 8px; }
-        .t-white-ft-scorecard { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 28px; width: 100%; }
-        .t-white-ft-team { text-align: center; font-size: 32px; font-weight: 900; text-transform: uppercase; color: #172554; line-height: 1.15; word-break: break-word; }
-        .t-white-ft-score { font-size: 128px; font-weight: 900; font-family: 'Impact', sans-serif; color: #0f172a; letter-spacing: -3px; line-height: 1; white-space: nowrap; }
-        .t-white-ft-goals { display: flex; width: 100%; justify-content: space-between; gap: 32px; padding-top: 16px; border-top: 2px solid #e2e8f0; }
-        .t-white-ft-goals > div { flex: 1; min-width: 0; text-align: center; font-size: 20px; font-weight: 700; color: #334155; line-height: 1.45; }
-        .t-white-ft-bottom-logos { display: flex; justify-content: center; align-items: center; gap: 56px; position: absolute; bottom: -56px; background: #ffffff; padding: 0 28px; }
-        .t-white-ft-logo { width: 104px; height: 104px; object-fit: contain; background: transparent; }
-
-        /* Theme: Dark Grass (Fixture) */
-        .t-dark-md { width: 1080px; height: 1080px; background: #111827; position: relative; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 78px 64px; color: #ffffff; }
-        .t-dark-md-text { font-size: 106px; font-family: 'Impact', sans-serif; letter-spacing: 3px; text-transform: uppercase; color: #ffffff; text-align: center; line-height: 0.95; max-width: 100%; word-break: break-word; }
-        .t-dark-md-logos { display: flex; gap: 56px; justify-content: center; align-items: center; margin: 24px 0; }
-        .t-dark-md-logo-box { width: 200px; height: 200px; display: flex; justify-content: center; align-items: center; }
-        .t-dark-md-logo-box img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.45)); background: transparent; }
-        .t-dark-md-vs { font-size: 72px; font-weight: 900; color: #f87171; font-style: italic; }
-        .t-dark-md-banner { width: calc(100% + 128px); margin: 0 -64px; background: #b91c1c; padding: 28px 64px; text-align: center; }
-        .t-dark-md-matchline { color: #ffffff; font-size: 36px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; line-height: 1.2; word-break: break-word; }
-        .t-dark-md-subline { color: #cbd5e1; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
-
-        /* Theme: Red Box Result */
-        .t-red-res { width: 1080px; height: 1080px; background: #ffffff; position: relative; padding: 64px 88px; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; display: flex; flex-direction: column; justify-content: space-between; }
-        .t-red-res-head { display: flex; flex-direction: column; align-items: center; color: #991b1b; text-align: center; }
-        .t-red-res-title { font-family: 'Impact', sans-serif; font-size: 118px; line-height: 0.92; letter-spacing: 1px; text-transform: uppercase; word-break: break-word; }
-        .t-red-res-sub { font-size: 20px; letter-spacing: 4px; text-transform: uppercase; font-weight: 800; margin-top: 14px; color: #475569; }
-        .t-red-res-side { position: absolute; top: 50%; font-size: 28px; letter-spacing: 8px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; white-space: nowrap; }
-        .t-red-res-side.left { left: 26px; transform: translate(-50%, -50%) rotate(-90deg); }
-        .t-red-res-side.right { right: 26px; transform: translate(50%, -50%) rotate(90deg); }
-        .t-red-res-box { background: #991b1b; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; padding: 28px 44px; border-radius: 14px; gap: 24px; }
-        .t-red-res-logo-wrap { display: flex; justify-content: center; align-items: center; }
-        .t-red-res-logo { width: 148px; height: 148px; object-fit: contain; background: transparent; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.35)); }
-        .t-red-res-score-box { background: #b91c1c; padding: 24px 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(0,0,0,0.22); }
-        .t-red-res-score { font-size: 140px; font-weight: 900; color: #ffffff; font-family: 'Impact', sans-serif; line-height: 0.95; letter-spacing: -3px; white-space: nowrap; }
-        .t-red-res-goals { display: flex; justify-content: space-between; gap: 36px; padding: 0 16px; color: #7f1d1d; }
-        .t-red-res-goals > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-
-        /* Theme: White Multi */
-        .t-w-multi { width: 1080px; height: 1080px; background: #ffffff; position: relative; display: flex; flex-direction: column; padding: 56px; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; }
-        .t-w-multi-head { text-align: center; margin-bottom: 28px; flex-shrink: 0; }
-        .t-w-multi-title { font-family: 'Impact', sans-serif; font-size: 96px; text-transform: uppercase; line-height: 0.95; color: #0f172a; }
-        .t-w-multi-sub { font-size: 22px; letter-spacing: 4px; color: #64748b; font-weight: 800; text-transform: uppercase; margin-top: 8px; }
-        .t-w-multi-list { display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; justify-content: center; }
-        .t-w-multi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 20px; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 10px solid #d97706; padding: 20px 28px; border-radius: 10px; }
-        .t-w-multi-team { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 900; color: #172554; min-width: 0; }
-        .t-w-multi-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .t-w-multi-team img { width: 58px; height: 58px; object-fit: contain; flex-shrink: 0; background: transparent; }
-        .t-w-multi-score { font-family: 'Impact', sans-serif; font-size: 52px; background: #0f172a; color: #ffffff; padding: 8px 26px; border-radius: 10px; white-space: nowrap; line-height: 1; }
-        .t-w-multi.is-compact .t-w-multi-list { gap: 10px; }
-        .t-w-multi.is-compact .t-w-multi-row { padding: 12px 20px; }
-        .t-w-multi.is-compact .t-w-multi-team { font-size: 22px; gap: 12px; }
-        .t-w-multi.is-compact .t-w-multi-team img { width: 42px; height: 42px; }
-        .t-w-multi.is-compact .t-w-multi-score { font-size: 36px; padding: 6px 18px; }
-
-        /* Theme: Dark Multi */
-        .t-d-multi { width: 1080px; height: 1080px; background: #111827; position: relative; display: flex; flex-direction: column; padding: 56px; color: #ffffff; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; }
-        .t-d-multi-head { text-align: center; margin-bottom: 28px; flex-shrink: 0; }
-        .t-d-multi-title { font-family: 'Impact', sans-serif; font-size: 104px; color: #ef4444; letter-spacing: 2px; line-height: 0.95; text-transform: uppercase; }
-        .t-d-multi-sub { font-size: 22px; letter-spacing: 5px; color: #cbd5e1; font-weight: 700; text-transform: uppercase; margin-top: 8px; }
-        .t-d-multi-list { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; justify-content: center; }
-        .t-d-multi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 20px; padding: 18px 16px; border-bottom: 1px solid rgba(255,255,255,0.14); }
-        .t-d-multi-team { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 800; text-transform: uppercase; min-width: 0; }
-        .t-d-multi-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .t-d-multi-team img { width: 58px; height: 58px; object-fit: contain; flex-shrink: 0; background: transparent; }
-        .t-d-multi-vs { font-size: 36px; font-weight: 900; color: #ef4444; min-width: 110px; text-align: center; font-style: italic; white-space: nowrap; }
-        .t-d-multi.is-compact .t-d-multi-list { gap: 8px; }
-        .t-d-multi.is-compact .t-d-multi-row { padding: 10px 12px; }
-        .t-d-multi.is-compact .t-d-multi-team { font-size: 22px; gap: 12px; }
-        .t-d-multi.is-compact .t-d-multi-team img { width: 42px; height: 42px; }
-        .t-d-multi.is-compact .t-d-multi-vs { font-size: 28px; min-width: 90px; }
-
-        /* Theme: Split Diagonal Banner (Result) */
-        .t-split-ft { width: 1080px; height: 1080px; background: #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 52px 54px; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; color: #0f172a; }
-        .t-split-eyebrow { align-self: center; max-width: 94%; background: #0f172a; color: #f8fafc; font-size: 20px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; padding: 10px 28px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* ===== THEME: SPLIT DIAGONAL BANNER (RESULT) ===== */
+        .t-split-ft { width: 1080px; height: 1080px; background: #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 52px 54px; overflow: hidden; font-family: 'Inter', sans-serif; color: #0f172a; }
+        .t-split-eyebrow { align-self: center; max-width: 94%; background: #0f172a; color: #f8fafc; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; padding: 10px 26px; border-radius: 999px; display: inline-flex; align-items: center; gap: 14px; }
+        .t-split-eyebrow img { width: 34px; height: 34px; object-fit: contain; }
         .t-split-top { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px; gap: 24px; }
         .t-split-club { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 320px; }
-        .t-split-club img { width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.22)); }
-        .t-split-code { background: #0f172a; color: #ffffff; font-family: 'Impact', sans-serif; font-size: 46px; letter-spacing: 2px; padding: 6px 26px; text-transform: uppercase; border-radius: 4px; }
-        .t-split-banner { position: relative; height: 270px; width: calc(100% + 104px); margin: 0 -52px; display: flex; align-items: stretch; overflow: hidden; box-shadow: 0 18px 36px rgba(0,0,0,0.22); }
-        .t-split-half { flex: 1; display: flex; align-items: center; justify-content: center; font-family: 'Impact', sans-serif; font-size: 210px; line-height: 1; color: #ffffff; }
-        .t-split-half.left { background: #450a0a; padding-right: 70px; }
-        .t-split-half.right { background: #dc2626; padding-left: 70px; }
-        .t-split-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 230px; transform: translateX(-50%) skewX(-16deg); background: #09090b; display: flex; align-items: center; justify-content: center; border-left: 6px solid #e2e8f0; border-right: 6px solid #e2e8f0; }
-        .t-split-mid-inner { transform: skewX(16deg); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; color: #ffffff; }
-        .t-split-tag { background: #f97316; color: #09090b; font-family: 'Impact', sans-serif; font-size: 32px; letter-spacing: 1px; padding: 6px 18px; text-transform: uppercase; }
-        .t-split-dash { width: 54px; height: 14px; background: #ffffff; }
-        .t-split-goals { display: flex; justify-content: space-between; gap: 36px; padding: 12px 24px 0; min-height: 200px; }
-        .t-split-goals > div { flex: 1; font-family: 'Impact', sans-serif; font-size: 34px; line-height: 1.35; letter-spacing: 0.5px; color: #0f172a; text-transform: uppercase; }
+        .t-split-club img { width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.22)); }
+        .t-split-code { background: #0f172a; color: #ffffff; font-family: 'Anton', 'Impact', sans-serif; font-size: 46px; letter-spacing: 2px; padding: 6px 26px; text-transform: uppercase; border-radius: 6px; }
+        .t-split-banner { position: relative; height: 266px; width: calc(100% + 104px); margin: 0 -52px; display: flex; align-items: stretch; overflow: hidden; box-shadow: 0 18px 36px rgba(0,0,0,0.22); }
+        .t-split-half { flex: 1; display: flex; align-items: center; justify-content: center; font-family: 'Anton', 'Impact', sans-serif; font-size: 204px; line-height: 1; color: #ffffff; font-variant-numeric: tabular-nums; }
+        .t-split-half.left { background: #0f172a; padding-right: 72px; }
+        .t-split-half.right { background: #059669; padding-left: 72px; }
+        .t-split-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 244px; transform: translateX(-50%) skewX(-16deg); background: #090d14; display: flex; align-items: center; justify-content: center; border-left: 6px solid #e2e8f0; border-right: 6px solid #e2e8f0; }
+        .t-split-mid-inner { transform: skewX(16deg); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; color: #ffffff; }
+        .t-split-tag { background: #f59e0b; color: #090d14; font-family: 'Anton', 'Impact', sans-serif; font-size: 32px; letter-spacing: 1px; padding: 6px 18px; text-transform: uppercase; border-radius: 4px; }
+        .t-split-dash { width: 52px; height: 10px; background: #ffffff; border-radius: 999px; }
+        .t-split-goals { display: flex; justify-content: space-between; gap: 36px; padding: 12px 24px 0; min-height: 190px; }
+        .t-split-goals > div { flex: 1; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 26px; font-weight: 800; line-height: 1.45; color: #0f172a; text-transform: uppercase; }
 
-        /* Theme: Crimson Pillar Score (Result / HT) */
-        .t-pillar-res { width: 1080px; height: 1080px; background: #0b1120; display: grid; grid-template-columns: 1.25fr 350px; gap: 36px; padding: 72px 78px; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; color: #ffffff; }
+        /* ===== THEME: CRIMSON PILLAR SCORE (RESULT) ===== */
+        .t-pillar-res { width: 1080px; height: 1080px; background: linear-gradient(135deg, #090d14 0%, #111827 100%); display: grid; grid-template-columns: 1.25fr 350px; gap: 36px; padding: 68px 74px; overflow: hidden; font-family: 'Inter', sans-serif; color: #ffffff; }
         .t-pillar-left { display: flex; flex-direction: column; justify-content: center; gap: 18px; min-width: 0; }
-        .t-pillar-eyebrow { font-size: 22px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: #94a3b8; }
-        .t-pillar-words { font-family: 'Impact', sans-serif; font-size: 215px; line-height: 0.88; text-transform: uppercase; color: #f8fafc; letter-spacing: -2px; word-break: break-word; }
-        .t-pillar-sub { font-size: 22px; font-weight: 700; color: #cbd5e1; margin-top: 12px; letter-spacing: 1px; }
-        .t-pillar-card { background: #7f1d1d; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 48px 28px; box-shadow: 0 24px 48px rgba(0,0,0,0.45); border: 2px solid #991b1b; }
+        .t-pillar-eyebrow { display: inline-flex; align-items: center; gap: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #94a3b8; }
+        .t-pillar-words { font-family: 'Anton', 'Impact', sans-serif; font-size: 200px; line-height: 0.90; text-transform: uppercase; color: #f8fafc; letter-spacing: 1px; word-break: break-word; }
+        .t-pillar-sub { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; color: #e2e8f0; margin-top: 8px; }
+        .t-pillar-scorers { font-size: 18px; font-weight: 600; color: #94a3b8; line-height: 1.5; margin-top: 6px; }
+        .t-pillar-card { background: linear-gradient(180deg, #991b1b 0%, #7f1d1d 100%); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 44px 28px; box-shadow: 0 24px 48px rgba(0,0,0,0.45); border: 2px solid rgba(255,255,255,0.14); }
         .t-pillar-logo { width: 132px; height: 132px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.4)); }
-        .t-pillar-score { font-family: 'Impact', sans-serif; font-size: 168px; line-height: 0.9; color: #ffffff; }
-        .t-pillar-ball { width: 58px; height: 58px; color: #ffffff; opacity: 0.92; }
+        .t-pillar-score { font-family: 'Anton', 'Impact', sans-serif; font-size: 162px; line-height: 0.92; color: #ffffff; font-variant-numeric: tabular-nums; }
+        .t-pillar-ball { width: 54px; height: 54px; color: #ffffff; opacity: 0.9; }
 
-        /* Theme: Dark Pitch Result (with subtle field markings) */
-        .t-pitch-ft { width: 1080px; height: 1080px; background: #0f2918; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 72px 68px; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; color: #ffffff; }
-        .t-pitch-lines { position: absolute; inset: 0; pointer-events: none; opacity: 0.24; }
+        /* ===== THEME: DARK PITCH RESULT ===== */
+        .t-pitch-ft { width: 1080px; height: 1080px; background: radial-gradient(circle at 50% 42%, #14532d 0%, #062214 100%); position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 64px 68px; overflow: hidden; font-family: 'Inter', sans-serif; color: #ffffff; }
+        .t-pitch-lines { position: absolute; inset: 0; pointer-events: none; opacity: 0.22; }
         .t-pitch-top { position: relative; z-index: 2; display: grid; grid-template-columns: 200px 1fr 200px; align-items: center; gap: 20px; }
-        .t-pitch-logo { width: 185px; height: 185px; object-fit: contain; justify-self: center; filter: drop-shadow(0 12px 22px rgba(0,0,0,0.45)); }
-        .t-pitch-title { font-family: 'Impact', sans-serif; font-size: 108px; line-height: 0.92; text-align: center; color: #f97316; font-style: italic; text-transform: uppercase; letter-spacing: 2px; }
-        .t-pitch-mid { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
-        .t-pitch-score-row { display: flex; align-items: center; justify-content: center; gap: 72px; font-family: 'Impact', sans-serif; font-size: 240px; line-height: 0.9; color: #ffffff; }
-        .t-pitch-phase { font-size: 32px; font-weight: 900; letter-spacing: 3px; color: #fde68a; text-transform: uppercase; }
-        .t-pitch-goals { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 40px; padding: 16px 24px 0; }
-        .t-pitch-goals > div { flex: 1; font-size: 26px; font-weight: 800; line-height: 1.45; text-transform: uppercase; color: #f8fafc; }
+        .t-pitch-logo { width: 176px; height: 176px; object-fit: contain; justify-self: center; filter: drop-shadow(0 12px 22px rgba(0,0,0,0.45)); }
+        .t-pitch-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 104px; line-height: 0.94; text-align: center; color: #4ade80; text-transform: uppercase; letter-spacing: 2px; }
+        .t-pitch-mid { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+        .t-pitch-score-row { display: flex; align-items: center; justify-content: center; gap: 64px; font-family: 'Anton', 'Impact', sans-serif; font-size: 230px; line-height: 0.9; color: #ffffff; font-variant-numeric: tabular-nums; }
+        .t-pitch-phase { display: inline-flex; align-items: center; gap: 12px; padding: 8px 24px; border-radius: 999px; background: rgba(9, 13, 20, 0.55); border: 1px solid rgba(255,255,255,0.18); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: 2.5px; color: #fde68a; text-transform: uppercase; }
+        .t-pitch-goals { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 40px; padding: 16px 24px 0; border-top: 2px solid rgba(255,255,255,0.16); }
+        .t-pitch-goals > div { flex: 1; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; line-height: 1.45; text-transform: uppercase; color: #f8fafc; }
 
-        /* Theme: Cobalt Pop Score (Result & Fixture) */
-        .t-pop-ft { width: 1080px; height: 1080px; background: #1e3a8a; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 112px 64px 104px; overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; color: #ffffff; }
-        .t-pop-bar-top { position: absolute; top: 0; left: 0; right: 0; height: 52px; background: #facc15; border-bottom: 14px solid #0284c7; }
-        .t-pop-bar-bot { position: absolute; bottom: 0; left: 0; right: 0; height: 52px; background: #facc15; border-top: 14px solid #0284c7; }
-        .t-pop-title { font-family: 'Impact', sans-serif; font-size: 132px; line-height: 0.95; color: #facc15; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
+        /* ===== THEME: COBALT POP (RESULT & FIXTURE) ===== */
+        .t-pop-ft { width: 1080px; height: 1080px; background: linear-gradient(160deg, #1e3a8a 0%, #172554 100%); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 92px 64px 92px; overflow: hidden; font-family: 'Inter', sans-serif; color: #ffffff; }
+        .t-pop-bar-top { position: absolute; top: 0; left: 0; right: 0; height: 42px; background: #facc15; border-bottom: 10px solid #0284c7; }
+        .t-pop-bar-bot { position: absolute; bottom: 0; left: 0; right: 0; height: 42px; background: #facc15; border-top: 10px solid #0284c7; }
+        .t-pop-sub-pill { display: inline-flex; align-items: center; gap: 12px; padding: 8px 24px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase; color: #fef08a; }
+        .t-pop-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 128px; line-height: 0.96; color: #facc15; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
         .t-pop-center { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 920px; position: relative; }
-        .t-pop-badge { width: 164px; height: 164px; background: #dc2626; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 3; box-shadow: 0 12px 28px rgba(0,0,0,0.35); flex-shrink: 0; }
+        .t-pop-badge { width: 164px; height: 164px; background: #ffffff; border-radius: 22px; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 3; box-shadow: 0 12px 28px rgba(0,0,0,0.35); flex-shrink: 0; }
         .t-pop-badge img { width: 100%; height: 100%; object-fit: contain; }
-        .t-pop-pill { flex: 1; background: #facc15; color: #0f172a; margin: 0 -22px; padding: 18px 48px; border-radius: 26px; text-align: center; font-family: 'Impact', sans-serif; font-size: 176px; line-height: 0.95; letter-spacing: -2px; z-index: 2; white-space: nowrap; }
-        .t-pop-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 100%; max-width: 880px; text-align: center; }
-        .t-pop-team { font-family: 'Impact', sans-serif; font-size: 46px; color: #facc15; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; line-height: 1.05; word-break: break-word; }
-        .t-pop-scorers { font-size: 22px; font-weight: 700; color: #f8fafc; line-height: 1.45; }
+        .t-pop-pill { flex: 1; background: #facc15; color: #0f172a; margin: 0 -22px; padding: 18px 48px; border-radius: 26px; text-align: center; font-family: 'Anton', 'Impact', sans-serif; font-size: 168px; line-height: 0.95; letter-spacing: -1px; z-index: 2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .t-pop-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 100%; max-width: 900px; text-align: center; }
+        .t-pop-team { font-family: 'Anton', 'Impact', sans-serif; font-size: 42px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; line-height: 1.08; word-break: break-word; }
+        .t-pop-scorers { font-size: 21px; font-weight: 700; color: #e0f2fe; line-height: 1.45; }
+        .t-pop-fixture-meta { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #fde047; }
+
+        /* ===== THEME: BLUE FULL TIME ===== */
+        .t-blue-ft { width: 1080px; height: 1080px; background: #0284c7; display: flex; position: relative; overflow: hidden; font-family: 'Inter', sans-serif; color: #ffffff; }
+        .t-blue-ft-bg { width: 320px; height: 100%; padding: 28px 18px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px 12px; font-family: 'Anton', 'Impact', sans-serif; font-size: 46px; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,0.24); line-height: 0.98; text-transform: uppercase; overflow: hidden; user-select: none; }
+        .t-blue-ft-panel { position: absolute; right: -60px; top: -40px; bottom: -40px; width: 830px; background: #0369a1; border-left: 8px solid #38bdf8; transform: skewX(-7deg); box-shadow: -20px 0 48px rgba(0,0,0,0.28); z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 70px 92px 70px 72px; }
+        .t-blue-ft-panel-inner { transform: skewX(7deg); text-align: center; color: #ffffff; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+        .t-blue-ft-tourney { display: inline-flex; align-items: center; gap: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #bae6fd; }
+        .t-blue-ft-header { font-size: 96px; text-transform: uppercase; letter-spacing: 2px; line-height: 0.96; font-family: 'Anton', 'Impact', sans-serif; color: #ffffff; max-width: 100%; word-break: break-word; }
+        .t-blue-ft-score-row { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; margin: 8px 0; }
+        .t-blue-ft-logo { width: 132px; height: 132px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.35)); flex-shrink: 0; }
+        .t-blue-ft-score { display: flex; align-items: center; justify-content: center; font-family: 'Anton', 'Impact', sans-serif; font-size: 168px; line-height: 0.92; letter-spacing: -2px; color: #ffffff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .t-blue-ft-goals { display: flex; justify-content: space-between; gap: 28px; width: 100%; padding-top: 22px; border-top: 2px solid rgba(255,255,255,0.25); }
+        .t-blue-ft-goals > div { flex: 1; min-width: 0; text-align: left; }
+        .t-blue-ft-teamname { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 25px; font-weight: 800; text-transform: uppercase; margin-bottom: 10px; line-height: 1.15; word-break: break-word; }
+        .t-blue-ft-scorers { font-size: 18px; font-weight: 600; color: #e0f2fe; line-height: 1.48; }
+
+        /* ===== THEME: WHITE PREMIER STYLE (RESULT) ===== */
+        .t-white-ft { width: 1080px; height: 1080px; background: #f8fafc; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; padding: 64px; overflow: hidden; font-family: 'Inter', sans-serif; }
+        .t-white-ft-frame { position: relative; z-index: 10; border: 5px solid #059669; border-radius: 22px; background: #ffffff; width: 100%; max-width: 936px; min-height: 820px; padding: 64px 50px 80px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 24px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08); }
+        .t-white-ft-head { background: #ffffff; padding: 0 24px; position: absolute; top: -20px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; color: #059669; letter-spacing: 2.4px; text-transform: uppercase; display: inline-flex; align-items: center; gap: 12px; max-width: 86%; }
+        .t-white-ft-title { font-size: 108px; font-family: 'Anton', 'Impact', sans-serif; letter-spacing: 2px; color: #0f172a; line-height: 0.96; text-transform: uppercase; text-align: center; margin-top: 8px; }
+        .t-white-ft-scorecard { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 28px; width: 100%; }
+        .t-white-ft-team { text-align: center; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 30px; font-weight: 800; text-transform: uppercase; color: #0f172a; line-height: 1.15; word-break: break-word; }
+        .t-white-ft-score { font-size: 132px; font-family: 'Anton', 'Impact', sans-serif; color: #0f172a; letter-spacing: -2px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .t-white-ft-goals { display: flex; width: 100%; justify-content: space-between; gap: 32px; padding-top: 18px; border-top: 2px solid #e2e8f0; }
+        .t-white-ft-goals > div { flex: 1; min-width: 0; text-align: center; font-size: 20px; font-weight: 700; color: #334155; line-height: 1.5; }
+        .t-white-ft-bottom-logos { display: flex; justify-content: center; align-items: center; gap: 56px; position: absolute; bottom: -56px; background: #f8fafc; padding: 6px 32px; border-radius: 999px; border: 3px solid #e2e8f0; }
+        .t-white-ft-logo { width: 96px; height: 96px; object-fit: contain; }
+
+        /* ===== THEME: RED MATCH DAY (FIXTURE) ===== */
+        .t-red-md { width: 1080px; height: 1080px; background: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 60px; position: relative; overflow: hidden; font-family: 'Inter', sans-serif; }
+        .t-red-md-top { text-align: center; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .t-red-md-sub { display: inline-flex; align-items: center; gap: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; color: #b91c1c; text-transform: uppercase; letter-spacing: 3.5px; }
+        .t-red-md-main { font-size: 152px; font-family: 'Anton', 'Impact', sans-serif; font-style: italic; color: #991b1b; line-height: 0.92; letter-spacing: -2px; text-transform: uppercase; word-break: break-word; }
+        .t-red-md-center { background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%); display: flex; width: 100%; max-width: 940px; padding: 48px; border-radius: 22px; align-items: center; gap: 38px; box-shadow: 0 22px 48px rgba(153, 27, 27, 0.25); }
+        .t-red-md-logos { flex: 1; display: flex; align-items: center; justify-content: center; gap: 28px; border-right: 2px solid rgba(255,255,255,0.28); padding-right: 36px; }
+        .t-red-md-logo { width: 148px; height: 148px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.4)); }
+        .t-red-md-info { flex: 1.15; min-width: 0; color: #ffffff; }
+        .t-red-md-teams { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 31px; font-weight: 800; margin-bottom: 18px; line-height: 1.22; text-transform: uppercase; word-break: break-word; }
+        .t-red-md-vs { display: inline-block; font-size: 15px; font-weight: 800; letter-spacing: 3px; color: #fecaca; margin: 6px 0; }
+        .t-red-md-venue { font-size: 20px; font-weight: 700; color: #fee2e2; text-transform: uppercase; letter-spacing: 1px; line-height: 1.4; }
+
+        /* ===== THEME: DARK BROADCAST FIXTURE ===== */
+        .t-dark-md { width: 1080px; height: 1080px; background: radial-gradient(circle at 50% 25%, #1e293b 0%, #090d14 100%); position: relative; overflow: hidden; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 72px 64px; color: #ffffff; }
+        .t-dark-md-badge { display: inline-flex; align-items: center; gap: 12px; padding: 10px 26px; border-radius: 999px; background: rgba(34, 197, 94, 0.14); border: 1.5px solid rgba(34, 197, 94, 0.4); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.4px; text-transform: uppercase; color: #4ade80; }
+        .t-dark-md-text { font-size: 112px; font-family: 'Anton', 'Impact', sans-serif; letter-spacing: 3px; text-transform: uppercase; color: #ffffff; text-align: center; line-height: 0.95; max-width: 100%; word-break: break-word; }
+        .t-dark-md-logos { display: flex; gap: 56px; justify-content: center; align-items: center; margin: 16px 0; }
+        .t-dark-md-logo-box { width: 204px; height: 204px; display: flex; justify-content: center; align-items: center; }
+        .t-dark-md-logo-box img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.45)); }
+        .t-dark-md-vs { font-family: 'Anton', 'Impact', sans-serif; font-size: 76px; color: #22c55e; font-style: italic; }
+        .t-dark-md-banner { width: calc(100% + 128px); margin: 0 -64px; background: linear-gradient(90deg, #059669 0%, #16a34a 100%); padding: 26px 64px; text-align: center; }
+        .t-dark-md-matchline { font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; font-size: 34px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; line-height: 1.2; word-break: break-word; }
+        .t-dark-md-subline { font-family: 'Plus Jakarta Sans', sans-serif; color: #cbd5e1; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
+
+        /* ===== THEME: RED BOX RESULT ===== */
+        .t-red-res { width: 1080px; height: 1080px; background: #ffffff; position: relative; padding: 64px 88px; overflow: hidden; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; justify-content: space-between; }
+        .t-red-res-head { display: flex; flex-direction: column; align-items: center; color: #991b1b; text-align: center; gap: 10px; }
+        .t-red-res-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 118px; line-height: 0.94; letter-spacing: 1px; text-transform: uppercase; word-break: break-word; }
+        .t-red-res-sub { display: inline-flex; align-items: center; gap: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; letter-spacing: 3px; text-transform: uppercase; font-weight: 800; color: #475569; }
+        .t-red-res-side { position: absolute; top: 50%; font-size: 22px; letter-spacing: 7px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; white-space: nowrap; }
+        .t-red-res-side.left { left: 28px; transform: translate(-50%, -50%) rotate(-90deg); }
+        .t-red-res-side.right { right: 28px; transform: translate(50%, -50%) rotate(90deg); }
+        .t-red-res-box { background: #991b1b; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; padding: 28px 44px; border-radius: 18px; gap: 24px; }
+        .t-red-res-logo-wrap { display: flex; justify-content: center; align-items: center; }
+        .t-red-res-logo { width: 148px; height: 148px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.35)); }
+        .t-red-res-score-box { background: #b91c1c; padding: 24px 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(0,0,0,0.22); }
+        .t-red-res-score { font-size: 138px; color: #ffffff; font-family: 'Anton', 'Impact', sans-serif; line-height: 0.95; letter-spacing: -2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .t-red-res-goals { display: flex; justify-content: space-between; gap: 36px; padding: 0 12px; color: #7f1d1d; }
+        .t-red-res-goals > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+
+        /* ===== THEME: WHITE MULTI (MATCHDAY LIST) ===== */
+        .t-w-multi { width: 1080px; height: 1080px; background: #f8fafc; position: relative; display: flex; flex-direction: column; padding: 52px 56px; overflow: hidden; font-family: 'Inter', sans-serif; }
+        .t-w-multi-head { text-align: center; margin-bottom: 26px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .t-w-multi-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 92px; text-transform: uppercase; line-height: 0.96; color: #0f172a; letter-spacing: 1px; }
+        .t-w-multi-sub { display: inline-flex; align-items: center; gap: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 21px; letter-spacing: 3px; color: #059669; font-weight: 800; text-transform: uppercase; }
+        .t-w-multi-list { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; justify-content: center; }
+        .t-w-multi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; background: #ffffff; border: 1.5px solid #e2e8f0; border-left: 10px solid #059669; padding: 18px 26px; border-radius: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); }
+        .t-w-multi-team { display: flex; align-items: center; gap: 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; min-width: 0; }
+        .t-w-multi-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .t-w-multi-team img { width: 56px; height: 56px; object-fit: contain; flex-shrink: 0; }
+        .t-w-multi-center { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .t-w-multi-score { font-family: 'Anton', 'Impact', sans-serif; font-size: 46px; background: #0f172a; color: #ffffff; padding: 7px 24px; border-radius: 10px; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums; }
+        .t-w-multi-meta { font-size: 13px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+        .t-w-multi.is-compact .t-w-multi-list { gap: 9px; }
+        .t-w-multi.is-compact .t-w-multi-row { padding: 11px 18px; }
+        .t-w-multi.is-compact .t-w-multi-team { font-size: 21px; gap: 10px; }
+        .t-w-multi.is-compact .t-w-multi-team img { width: 40px; height: 40px; }
+        .t-w-multi.is-compact .t-w-multi-score { font-size: 32px; padding: 5px 16px; }
+        .t-w-multi.is-compact .t-w-multi-meta { font-size: 11px; }
+
+        /* ===== THEME: DARK MULTI (MATCHDAY LIST) ===== */
+        .t-d-multi { width: 1080px; height: 1080px; background: radial-gradient(circle at 50% 10%, #172554 0%, #090d14 68%); position: relative; display: flex; flex-direction: column; padding: 52px 56px; color: #ffffff; overflow: hidden; font-family: 'Inter', sans-serif; }
+        .t-d-multi-head { text-align: center; margin-bottom: 26px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .t-d-multi-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 98px; color: #4ade80; letter-spacing: 2px; line-height: 0.96; text-transform: uppercase; }
+        .t-d-multi-sub { display: inline-flex; align-items: center; gap: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 21px; letter-spacing: 3.5px; color: #cbd5e1; font-weight: 800; text-transform: uppercase; }
+        .t-d-multi-list { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; justify-content: center; }
+        .t-d-multi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 16px 24px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; }
+        .t-d-multi-team { display: flex; align-items: center; gap: 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 800; text-transform: uppercase; min-width: 0; }
+        .t-d-multi-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .t-d-multi-team img { width: 54px; height: 54px; object-fit: contain; flex-shrink: 0; }
+        .t-d-multi-vs { font-family: 'Anton', 'Impact', sans-serif; font-size: 40px; color: #4ade80; min-width: 112px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .t-d-multi-meta { font-size: 13px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; text-align: center; white-space: nowrap; }
+        .t-d-multi.is-compact .t-d-multi-list { gap: 8px; }
+        .t-d-multi.is-compact .t-d-multi-row { padding: 10px 16px; }
+        .t-d-multi.is-compact .t-d-multi-team { font-size: 20px; gap: 10px; }
+        .t-d-multi.is-compact .t-d-multi-team img { width: 40px; height: 40px; }
+        .t-d-multi.is-compact .t-d-multi-vs { font-size: 30px; min-width: 88px; }
+        .t-d-multi.is-compact .t-d-multi-meta { font-size: 11px; }
+
+        /* ===== THEME: STANDINGS TABLE (LIGHT EDITORIAL & DARK BROADCAST) ===== */
+        .t-table-light, .t-table-dark {
+            width: 1080px;
+            height: 1080px;
+            padding: 50px 56px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+        .t-table-light { background: #f8fafc; color: #0f172a; }
+        .t-table-dark { background: radial-gradient(circle at 50% 0%, #132a1e 0%, #090d14 68%); color: #ffffff; }
+        .t-tbl-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+        .t-tbl-title-wrap { display: flex; align-items: center; gap: 18px; min-width: 0; }
+        .t-tbl-logo { width: 76px; height: 76px; object-fit: contain; flex-shrink: 0; }
+        .t-tbl-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 72px; line-height: 0.96; text-transform: uppercase; letter-spacing: 1px; }
+        .t-tbl-sub { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 4px; }
+        .t-table-light .t-tbl-sub { color: #059669; }
+        .t-table-dark .t-tbl-sub { color: #4ade80; }
+        .t-tbl-card {
+            flex: 1;
+            min-height: 0;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .t-table-light .t-tbl-card { background: #ffffff; border: 2px solid #e2e8f0; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06); }
+        .t-table-dark .t-tbl-card { background: rgba(17, 24, 36, 0.92); border: 1.5px solid rgba(255,255,255,0.12); }
+        .t-tbl-row {
+            display: grid;
+            grid-template-columns: 64px minmax(0, 1fr) 68px 68px 68px 68px 82px 92px;
+            align-items: center;
+            padding: 0 24px;
+            font-variant-numeric: tabular-nums;
+        }
+        .t-tbl-row.is-head {
+            height: 56px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        .t-table-light .t-tbl-row.is-head { background: #0f172a; color: #f8fafc; }
+        .t-table-dark .t-tbl-row.is-head { background: #059669; color: #ffffff; }
+        .t-tbl-body { flex: 1; display: flex; flex-direction: column; }
+        .t-tbl-row.is-team {
+            flex: 1;
+            min-height: 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .t-table-light .t-tbl-row.is-team { border-bottom: 1.5px solid #e2e8f0; }
+        .t-table-dark .t-tbl-row.is-team { border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .t-tbl-row.is-team:last-child { border-bottom: none; }
+        .t-tbl-row.is-top { border-left: 8px solid #10b981; }
+        .t-tbl-cell { text-align: center; }
+        .t-tbl-team { display: flex; align-items: center; gap: 14px; min-width: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; }
+        .t-tbl-team img { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
+        .t-tbl-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .t-tbl-pts { font-family: 'Anton', 'Impact', sans-serif; font-size: 32px; letter-spacing: 0.5px; }
+        .t-table-light .t-tbl-pts { color: #059669; }
+        .t-table-dark .t-tbl-pts { color: #4ade80; }
+        .t-tbl-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+        .is-dense-table .t-tbl-row.is-team { font-size: 18px; }
+        .is-dense-table .t-tbl-team img { width: 30px; height: 30px; }
+        .is-dense-table .t-tbl-pts { font-size: 24px; }
     </style>
 </head>
 <body>
@@ -326,58 +1021,107 @@
         </div>
     </div>
 
-    <div id="sidebar">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <h2 style="margin:0; font-size:18px;">Graphic Studio</h2>
-            <button onclick="window.location.href='index.html'" style="width:auto; background:var(--surface-2); color:var(--text-primary); border:1px solid var(--border); padding:7px 12px; font-size:12px;">Back to App</button>
-        </div>
-        
-        <label>Tournament</label>
-        <select id="tourney-select" onchange="loadMatches()"><option value="">Loading...</option></select>
-
-        <label>Graphic Type</label>
-        <div style="display:flex; gap:8px;">
-            <button class="type-btn active" id="btn-type-result" onclick="setType('result')" style="padding:8px; flex:1; font-size:12px;">Result</button>
-            <button class="type-btn" id="btn-type-fixture" onclick="setType('fixture')" style="padding:8px; flex:1; font-size:12px;">Fixture</button>
-        </div>
-
-        <label>Match Selection</label>
-        <div style="display:flex; gap:8px;">
-            <button class="sel-btn active" id="btn-sel-single" onclick="setSelectionMode('single')" style="padding:8px; flex:1; font-size:12px;">Single</button>
-            <button class="sel-btn" id="btn-sel-multiple" onclick="setSelectionMode('multiple')" style="padding:8px; flex:1; font-size:12px;">Multiple</button>
-        </div>
-
-        <label>Template</label>
-        <div id="theme-buttons" style="display:flex; flex-direction:column; gap:8px;">
-            <!-- Populated dynamically -->
-        </div>
-
-        <label>Venue / Subtitle</label>
-        <input type="text" id="sub-info" placeholder="e.g. Main Campus Pitch" oninput="renderGraphic()">
-
-        <label>Header Title</label>
-        <input type="text" id="header-text" placeholder="e.g. MATCH DAY / FULLTIME" oninput="renderGraphic()">
-
-        <label>Select Match(es)</label>
-        <div id="matches-list" style="max-height: 200px; overflow-y: auto; background: var(--background); padding: 10px; border: 1px solid var(--border); border-radius:8px;">
-            <div style="color:var(--text-secondary); font-size:12px;">Select a tournament first</div>
-        </div>
-
-        <button onclick="downloadGraphic()" style="padding:13px; font-size:15px;">Download PNG</button>
-    </div>
-
-    <div id="preview-area">
-        <div id="preview-stage">
-            <div class="theme-wrapper" id="theme-mount">
-                <!-- Theme HTML gets injected here -->
+    <aside id="sidebar">
+        <div class="studio-topbar">
+            <div class="studio-brand">
+                <img src="logo.png" alt="ScorePo">
+                <div>
+                    <h1>Graphic Studio</h1>
+                    <span>Social &amp; Matchday Export</span>
+                </div>
+            </div>
+            <div class="studio-top-actions">
+                <button type="button" class="icon-chip-btn" onclick="toggleStudioTheme()" title="Switch Light / Dark UI" aria-label="Toggle Theme">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.6 6.6 0 0 0 21 12.8z"></path></svg>
+                </button>
+                <button type="button" class="icon-chip-btn" onclick="window.location.href='index.html'">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+                    <span>App</span>
+                </button>
             </div>
         </div>
-    </div>
+
+        <div class="sidebar-scroll">
+            <div class="ctrl-section">
+                <div class="ctrl-label-row"><span class="ctrl-label">Tournament</span></div>
+                <select id="tourney-select" onchange="loadMatches()"><option value="">Loading...</option></select>
+            </div>
+
+            <div class="ctrl-section">
+                <div class="ctrl-label-row"><span class="ctrl-label">Graphic Type</span></div>
+                <div class="seg-group">
+                    <button type="button" class="seg-btn type-btn active" id="btn-type-result" onclick="setType('result')">Result</button>
+                    <button type="button" class="seg-btn type-btn" id="btn-type-fixture" onclick="setType('fixture')">Fixture</button>
+                    <button type="button" class="seg-btn type-btn" id="btn-type-standings" onclick="setType('standings')">Standings</button>
+                </div>
+            </div>
+
+            <div class="ctrl-section" id="selection-mode-section">
+                <div class="ctrl-label-row"><span class="ctrl-label">Layout Mode</span></div>
+                <div class="seg-group">
+                    <button type="button" class="seg-btn sel-btn active" id="btn-sel-single" onclick="setSelectionMode('single')">Single Match</button>
+                    <button type="button" class="seg-btn sel-btn" id="btn-sel-multiple" onclick="setSelectionMode('multiple')">Matchday List</button>
+                </div>
+            </div>
+
+            <div class="ctrl-section" id="match-picker-section">
+                <div class="ctrl-label-row">
+                    <span class="ctrl-label">Matchweek &amp; Matches</span>
+                    <span class="ctrl-meta" id="match-count-meta">0 selected</span>
+                </div>
+                <div class="mw-filter-row">
+                    <select id="matchweek-filter" onchange="onMatchweekFilterChange()" aria-label="Filter by matchweek">
+                        <option value="all">All Matchweeks</option>
+                    </select>
+                    <button type="button" class="mini-action-btn is-accent" id="btn-select-mw" style="display:none;" onclick="selectAllVisibleMatches()">Select All</button>
+                </div>
+                <input type="search" id="match-search-input" placeholder="Search team or matchweek..." oninput="renderMatchesList()">
+                <div id="matches-list">
+                    <div style="color:var(--text-secondary); font-size:12px; padding:12px; text-align:center;">Select a tournament first</div>
+                </div>
+            </div>
+
+            <div class="ctrl-section">
+                <div class="ctrl-label-row"><span class="ctrl-label">Template Style</span></div>
+                <div id="theme-buttons"></div>
+            </div>
+
+            <div class="ctrl-section">
+                <div class="ctrl-label-row">
+                    <span class="ctrl-label">Poster Text</span>
+                    <button type="button" class="mini-action-btn" style="padding:3px 8px; font-size:10.5px;" onclick="resetPosterText()">Auto</button>
+                </div>
+                <input type="text" id="header-text" placeholder="Auto: MATCHDAY 1 / FULL TIME" oninput="renderGraphic()">
+                <input type="text" id="sub-info" placeholder="Auto: Tournament • Matchday" oninput="renderGraphic()">
+                <div class="toggle-row">
+                    <label class="toggle-chip"><input type="checkbox" id="opt-show-mw" checked onchange="renderGraphic()"> Show Matchweek</label>
+                    <label class="toggle-chip"><input type="checkbox" id="opt-show-logo" checked onchange="renderGraphic()"> Show League Logo</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button type="button" class="export-btn" id="btn-download-png" onclick="downloadGraphic()">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="btn-download-label">Download High-Res PNG</span>
+            </button>
+        </div>
+    </aside>
+
+    <main id="preview-area">
+        <div class="preview-status-bar">
+            <span class="preview-status-dot"></span>
+            <span id="preview-meta-text">1080 × 1080 • Square Poster</span>
+        </div>
+        <div id="preview-stage">
+            <div class="theme-wrapper" id="theme-mount"></div>
+        </div>
+    </main>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { initializeFirestore, getFirestore, collection, getDocs, query, orderBy, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { initializeFirestore, collection, getDocs, query, orderBy, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
         const auth = getAuth(app);
@@ -391,6 +1135,17 @@
         };
         applySavedUiTheme();
 
+        window.toggleStudioTheme = () => {
+            const cur = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = cur === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('scoreapp-theme', next);
+        };
+
+        const escapeHtml = (str = '') => String(str || '').replace(/[&<>"']/g, (m) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+
         const cleanMatchTime = (raw = '') => {
             const str = String(raw || '').trim();
             if (!str || str === '---' || str === 'TBD') return str === 'TBD' ? 'TBD' : '';
@@ -398,41 +1153,135 @@
             return m ? m[1] : str;
         };
 
+        const formatShortDate = (dateStr = '') => {
+            const clean = String(dateStr || '').trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return '';
+            const [y, m, d] = clean.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            if (Number.isNaN(dt.getTime())) return clean;
+            return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        };
+
+        // Extracts normalized Matchweek / Round / Stage label & sort key from any match
+        function getMatchRoundInfo(m) {
+            if (!m) return { key: 'other', label: 'Unassigned', short: 'Match', order: 9999 };
+            if (m.isOfficial === false) {
+                return { key: 'friendly', label: 'Friendly Matches', short: 'Friendly', order: 9000, isFriendly: true };
+            }
+            const rawLabel = String(m.matchLabel || '').trim();
+            const node = String(m.bracketNode || '').trim();
+            const legMatch = rawLabel.match(/\bleg\s*(\d+)/i) || node.match(/-L(\d+)$/i);
+            const leg = legMatch ? parseInt(legMatch[1], 10) : 0;
+
+            // Group Stage (optionally with Matchday)
+            const grpMatch = node.match(/^Group-([A-H])/i) || rawLabel.match(/\bGroup\s+([A-H])\b/i);
+            const mdMatch = rawLabel.match(/(?:matchday|matchweek|week|swiss\s+round|round)\s*(\d+)/i)
+                || node.match(/^(?:League|Swiss)-R?(\d+)/i);
+
+            if (grpMatch) {
+                const g = grpMatch[1].toUpperCase();
+                if (mdMatch) {
+                    const num = parseInt(mdMatch[1], 10);
+                    return {
+                        key: `group-${g}-mw-${num}`,
+                        label: rawLabel || `Group ${g} • Matchday ${num}`,
+                        short: `Grp ${g} • MW ${num}`,
+                        order: 2000 + num * 100 + g.charCodeAt(0),
+                        roundNum: num
+                    };
+                }
+                return {
+                    key: `group-${g}`,
+                    label: rawLabel || `Group ${g}`,
+                    short: `Grp ${g}`,
+                    order: 2000 + g.charCodeAt(0)
+                };
+            }
+
+            // League Matchday / Matchweek / Swiss Round
+            if (mdMatch) {
+                const num = parseInt(mdMatch[1], 10);
+                const isSwiss = /swiss/i.test(rawLabel) || /^Swiss-/i.test(node);
+                const label = rawLabel || (isSwiss ? `Swiss Round ${num}` : `Matchday ${num}`);
+                const short = `${isSwiss ? 'Rd' : 'MW'} ${num}${leg ? ` L${leg}` : ''}`;
+                const key = `${isSwiss ? 'swiss' : 'mw'}-${num}${leg ? `-l${leg}` : ''}`;
+                return { key, label, short, order: num * 10 + leg, roundNum: num };
+            }
+
+            // Knockout Stages
+            if (rawLabel) {
+                const lower = rawLabel.toLowerCase();
+                const koMap = [
+                    { re: /round\s+of\s+32|r32/, short: 'R32', order: 5010 },
+                    { re: /round\s+of\s+16|r16/, short: 'R16', order: 5020 },
+                    { re: /quarter/, short: 'QF', order: 5030 },
+                    { re: /semi/, short: 'SF', order: 5040 },
+                    { re: /3rd|third/, short: '3rd Place', order: 5050 },
+                    { re: /\bfinal\b/, short: 'Final', order: 5060 }
+                ];
+                for (const k of koMap) {
+                    if (k.re.test(lower)) {
+                        return {
+                            key: `ko-${k.order + leg}`,
+                            label: rawLabel,
+                            short: `${k.short}${leg ? ` L${leg}` : ''}`,
+                            order: k.order + leg
+                        };
+                    }
+                }
+                return { key: `stage-${lower}`, label: rawLabel, short: rawLabel.slice(0, 14), order: 6000 };
+            }
+
+            return { key: 'official-other', label: 'Official Fixtures', short: 'Official', order: 8000 };
+        }
+
         let allMatches = [];
+        let tournamentTeams = [];
         let teamShortMap = {};
         let tournamentMetaMap = {};
         let allowedTourneyIds = new Set();
         let studioIsSuperAdmin = false;
         let studioAuthorized = false;
-        let currentType = 'result'; // 'result' or 'fixture'
-        let currentSelectionMode = 'single'; // 'single' or 'multiple'
-        let currentTheme = 't-blue-ft'; // default
+        let currentType = 'result'; // 'result' | 'fixture' | 'standings'
+        let currentSelectionMode = 'single'; // 'single' | 'multiple'
+        let currentTheme = 't-split-ft';
+        let selectedMatchIds = new Set();
 
         const THEMES = {
             result: {
                 single: [
-                    { id: 't-split-ft', name: 'Split Banner FT' },
-                    { id: 't-pillar-res', name: 'Crimson Pillar Score' },
-                    { id: 't-pitch-ft', name: 'Pitch Line FT' },
-                    { id: 't-pop-ft', name: 'Cobalt Pop Score' },
-                    { id: 't-blue-ft', name: 'Blue Full Time' },
-                    { id: 't-white-ft', name: 'White Premier Style' },
-                    { id: 't-red-res', name: 'Red Box Result' }
+                    { id: 't-split-ft', name: 'Split Banner', swatch: 'linear-gradient(135deg,#0f172a 50%,#059669 50%)' },
+                    { id: 't-pitch-ft', name: 'Pitch Line', swatch: 'linear-gradient(135deg,#14532d,#062214)' },
+                    { id: 't-white-ft', name: 'Premier Light', swatch: 'linear-gradient(135deg,#ffffff 65%,#059669 65%)' },
+                    { id: 't-pillar-res', name: 'Crimson Pillar', swatch: 'linear-gradient(135deg,#090d14 55%,#991b1b 55%)' },
+                    { id: 't-blue-ft', name: 'Cobalt Slash', swatch: 'linear-gradient(135deg,#0284c7,#0369a1)' },
+                    { id: 't-pop-ft', name: 'Gold Pop', swatch: 'linear-gradient(135deg,#1e3a8a 60%,#facc15 60%)' },
+                    { id: 't-red-res', name: 'Red Box', swatch: 'linear-gradient(135deg,#ffffff 50%,#991b1b 50%)' }
                 ],
                 multiple: [
-                    { id: 't-w-multi', name: 'White Premier (List)' },
-                    { id: 't-d-multi', name: 'Dark Grass (List)' }
+                    { id: 't-w-multi', name: 'Clean Light', swatch: 'linear-gradient(135deg,#ffffff 65%,#059669 65%)' },
+                    { id: 't-d-multi', name: 'Night Broadcast', swatch: 'linear-gradient(135deg,#090d14 60%,#4ade80 60%)' }
                 ]
             },
             fixture: {
                 single: [
-                    { id: 't-pop-ft', name: 'Cobalt Pop Matchday' },
-                    { id: 't-red-md', name: 'Red Text Match Day' },
-                    { id: 't-dark-md', name: 'Dark Grass Match Day' }
+                    { id: 't-dark-md', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 60%,#10b981 60%)' },
+                    { id: 't-red-md', name: 'Matchday Red', swatch: 'linear-gradient(135deg,#f8fafc 50%,#991b1b 50%)' },
+                    { id: 't-pop-ft', name: 'Gold Pop', swatch: 'linear-gradient(135deg,#1e3a8a 60%,#facc15 60%)' }
                 ],
                 multiple: [
-                    { id: 't-w-multi', name: 'White Premier (List)' },
-                    { id: 't-d-multi', name: 'Dark Grass (List)' }
+                    { id: 't-w-multi', name: 'Clean Light', swatch: 'linear-gradient(135deg,#ffffff 65%,#059669 65%)' },
+                    { id: 't-d-multi', name: 'Night Broadcast', swatch: 'linear-gradient(135deg,#090d14 60%,#4ade80 60%)' }
+                ]
+            },
+            standings: {
+                single: [
+                    { id: 't-table-light', name: 'Editorial Light', swatch: 'linear-gradient(135deg,#ffffff 60%,#059669 60%)' },
+                    { id: 't-table-dark', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 60%,#22c55e 60%)' }
+                ],
+                multiple: [
+                    { id: 't-table-light', name: 'Editorial Light', swatch: 'linear-gradient(135deg,#ffffff 60%,#059669 60%)' },
+                    { id: 't-table-dark', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 60%,#22c55e 60%)' }
                 ]
             }
         };
@@ -440,6 +1289,8 @@
         const showAuthGate = (title, message) => {
             studioAuthorized = false;
             allMatches = [];
+            tournamentTeams = [];
+            selectedMatchIds.clear();
             allowedTourneyIds = new Set();
             tournamentMetaMap = {};
             const tourneySel = document.getElementById('tourney-select');
@@ -529,10 +1380,13 @@
             const initialTourney = (rawTourney && allowedTourneyIds.has(rawTourney)) ? rawTourney : (allowedList[0]?.id || '');
             const initialMatch = urlParams.get('matchId');
 
-            let tHtml = studioIsSuperAdmin ? '<option value="">All Tournaments</option>' : '';
+            let tHtml = '';
             allowedList.forEach(({ id, data }) => {
-                tHtml += `<option value="${id}" ${initialTourney === id ? 'selected' : ''}>${data.name}</option>`;
+                tHtml += `<option value="${id}" ${initialTourney === id ? 'selected' : ''}>${escapeHtml(data.name)}</option>`;
             });
+            if (studioIsSuperAdmin && allowedList.length > 1) {
+                tHtml += '<option value="">All Tournaments</option>';
+            }
             document.getElementById('tourney-select').innerHTML = tHtml;
 
             updateThemeButtons();
@@ -546,11 +1400,19 @@
             });
         });
 
+        function syncControlVisibility() {
+            const isStandings = currentType === 'standings';
+            document.getElementById('selection-mode-section').style.display = isStandings ? 'none' : 'flex';
+            document.getElementById('match-picker-section').style.display = isStandings ? 'none' : 'flex';
+            const selAllBtn = document.getElementById('btn-select-mw');
+            if (selAllBtn) selAllBtn.style.display = (!isStandings && currentSelectionMode === 'multiple') ? 'inline-flex' : 'none';
+        }
+
         window.setType = (type) => {
             currentType = type;
             document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-            const btn = document.getElementById(`btn-type-${type}`);
-            if (btn) btn.classList.add('active');
+            document.getElementById(`btn-type-${type}`)?.classList.add('active');
+            syncControlVisibility();
             updateThemeButtons();
             renderGraphic();
         };
@@ -558,22 +1420,35 @@
         window.setSelectionMode = (mode) => {
             currentSelectionMode = mode;
             document.querySelectorAll('.sel-btn').forEach(b => b.classList.remove('active'));
-            const btn = document.getElementById(`btn-sel-${mode}`);
-            if (btn) btn.classList.add('active');
+            document.getElementById(`btn-sel-${mode}`)?.classList.add('active');
+            syncControlVisibility();
+            if (mode === 'single' && selectedMatchIds.size > 1) {
+                const first = [...selectedMatchIds][0];
+                selectedMatchIds = new Set(first ? [first] : []);
+            } else if (mode === 'multiple' && selectedMatchIds.size <= 1) {
+                // Auto-select all matches in the currently active matchweek for instant Matchday List posters!
+                const visible = getFilteredMatches();
+                if (visible.length > 0) {
+                    const firstRoundKey = getMatchRoundInfo(visible[0]).key;
+                    const sameRound = visible.filter(m => getMatchRoundInfo(m).key === firstRoundKey).slice(0, 8);
+                    selectedMatchIds = new Set(sameRound.map(m => m.id));
+                }
+            }
             updateThemeButtons();
-            loadMatches();
+            renderMatchesList();
+            renderGraphic();
         };
 
         function updateThemeButtons() {
-            const themes = THEMES[currentType][currentSelectionMode] || [];
+            const modeKey = currentType === 'standings' ? 'single' : currentSelectionMode;
+            const themes = THEMES[currentType]?.[modeKey] || [];
             if (themes.length > 0 && !themes.some(t => t.id === currentTheme)) currentTheme = themes[0].id;
-            
-            let html = '';
-            themes.forEach(t => {
-                const isActive = t.id === currentTheme ? 'active' : '';
-                html += `<button class="theme-btn ${isActive}" onclick="setGraphicTheme('${t.id}', this)">${t.name}</button>`;
-            });
-            document.getElementById('theme-buttons').innerHTML = html;
+            document.getElementById('theme-buttons').innerHTML = themes.map(t => `
+                <button type="button" class="theme-btn ${t.id === currentTheme ? 'active' : ''}" onclick="setGraphicTheme('${t.id}', this)">
+                    <span class="theme-swatch" style="background:${t.swatch};"></span>
+                    <span>${escapeHtml(t.name)}</span>
+                </button>
+            `).join('');
         }
 
         window.setGraphicTheme = (tId, el) => {
@@ -589,22 +1464,193 @@
         }
 
         function applyAutoGraphicType(matches = []) {
-            if (!matches || matches.length === 0) return;
+            if (currentType === 'standings' || !matches || matches.length === 0) return;
             const detected = detectGraphicTypeFromMatches(matches);
             if (detected !== currentType) {
                 currentType = detected;
                 document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-                const btn = document.getElementById(`btn-type-${detected}`);
-                if (btn) btn.classList.add('active');
+                document.getElementById(`btn-type-${detected}`)?.classList.add('active');
                 updateThemeButtons();
             }
         }
 
-        window.onMatchSelectionChange = () => {
-            const selectedIds = Array.from(document.querySelectorAll('.match-checkbox input:checked')).map(cb => cb.value);
-            const selectedMatches = allMatches.filter(m => selectedIds.includes(m.id));
-            applyAutoGraphicType(selectedMatches);
+        function getFilteredMatches() {
+            const mwVal = document.getElementById('matchweek-filter')?.value || 'all';
+            const q = String(document.getElementById('match-search-input')?.value || '').trim().toLowerCase();
+            return allMatches.filter(m => {
+                const info = getMatchRoundInfo(m);
+                if (mwVal !== 'all' && info.key !== mwVal) return false;
+                if (q) {
+                    const hay = `${m.teamA?.name || ''} ${m.teamB?.name || ''} ${info.label} ${info.short} ${m.matchDate || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function populateMatchweekDropdown() {
+            const sel = document.getElementById('matchweek-filter');
+            if (!sel) return;
+            const groups = new Map();
+            allMatches.forEach(m => {
+                const info = getMatchRoundInfo(m);
+                if (!groups.has(info.key)) groups.set(info.key, { ...info, count: 0 });
+                groups.get(info.key).count++;
+            });
+            const ordered = [...groups.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+            const prevVal = sel.value;
+            let html = `<option value="all">All Matchweeks (${allMatches.length})</option>`;
+            ordered.forEach(g => {
+                html += `<option value="${escapeHtml(g.key)}">${escapeHtml(g.label)} (${g.count})</option>`;
+            });
+            sel.innerHTML = html;
+            if (prevVal && [...groups.keys()].includes(prevVal)) sel.value = prevVal;
+        }
+
+        window.onMatchweekFilterChange = () => {
+            const visible = getFilteredMatches();
+            if (currentSelectionMode === 'multiple' && visible.length > 0) {
+                selectedMatchIds = new Set(visible.slice(0, 8).map(m => m.id));
+            } else if (visible.length > 0 && !visible.some(m => selectedMatchIds.has(m.id))) {
+                selectedMatchIds = new Set([visible[0].id]);
+            }
+            const selMatches = allMatches.filter(m => selectedMatchIds.has(m.id));
+            applyAutoGraphicType(selMatches);
+            renderMatchesList();
             renderGraphic();
+        };
+
+        window.resetPosterText = () => {
+            const h = document.getElementById('header-text');
+            const s = document.getElementById('sub-info');
+            if (h) h.value = '';
+            if (s) s.value = '';
+            renderGraphic();
+        };
+
+        window.selectAllVisibleMatches = () => {
+            const visible = getFilteredMatches();
+            if (visible.length === 0) return;
+            const target = visible.slice(0, 8);
+            const allChecked = target.every(m => selectedMatchIds.has(m.id));
+            if (allChecked) {
+                selectedMatchIds.clear();
+            } else {
+                selectedMatchIds = new Set(target.map(m => m.id));
+            }
+            const selMatches = allMatches.filter(m => selectedMatchIds.has(m.id));
+            applyAutoGraphicType(selMatches);
+            renderMatchesList();
+            renderGraphic();
+        };
+
+        window.selectRoundGroup = (roundKey) => {
+            if (currentSelectionMode !== 'multiple') {
+                window.setSelectionMode('multiple');
+            }
+            const mwSel = document.getElementById('matchweek-filter');
+            if (mwSel && [...mwSel.options].some(o => o.value === roundKey)) {
+                mwSel.value = roundKey;
+            }
+            const matchesInRound = allMatches.filter(m => getMatchRoundInfo(m).key === roundKey).slice(0, 8);
+            selectedMatchIds = new Set(matchesInRound.map(m => m.id));
+            applyAutoGraphicType(matchesInRound);
+            renderMatchesList();
+            renderGraphic();
+        };
+
+        window.onMatchToggle = (matchId, checked) => {
+            if (currentSelectionMode === 'single') {
+                selectedMatchIds = new Set(checked ? [matchId] : []);
+            } else {
+                if (checked) selectedMatchIds.add(matchId);
+                else selectedMatchIds.delete(matchId);
+            }
+            const selectedMatches = allMatches.filter(m => selectedMatchIds.has(m.id));
+            applyAutoGraphicType(selectedMatches);
+            renderMatchesList();
+            renderGraphic();
+        };
+
+        window.renderMatchesList = () => {
+            const container = document.getElementById('matches-list');
+            const countMeta = document.getElementById('match-count-meta');
+            const filtered = getFilteredMatches();
+
+            if (countMeta) {
+                const n = selectedMatchIds.size;
+                countMeta.innerText = n > 8 && currentSelectionMode === 'multiple'
+                    ? `${n} selected (first 8 shown)`
+                    : `${n} selected`;
+            }
+
+            const selAllBtn = document.getElementById('btn-select-mw');
+            if (selAllBtn && currentSelectionMode === 'multiple') {
+                const target = filtered.slice(0, 8);
+                const allChecked = target.length > 0 && target.every(m => selectedMatchIds.has(m.id));
+                selAllBtn.innerText = allChecked ? 'Clear' : (filtered.length > 8 ? 'Top 8' : 'Select All');
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-secondary); font-size:12px; padding:16px 8px; text-align:center;">No matching fixtures found.</div>';
+                return;
+            }
+
+            // Group by Matchweek / Round so users immediately see every Matchday clearly
+            const grouped = new Map();
+            filtered.forEach(m => {
+                const info = getMatchRoundInfo(m);
+                if (!grouped.has(info.key)) grouped.set(info.key, { info, matches: [] });
+                grouped.get(info.key).matches.push(m);
+            });
+
+            const inputType = currentSelectionMode === 'single' ? 'radio' : 'checkbox';
+            let html = '';
+
+            grouped.forEach(({ info, matches }) => {
+                html += `<div class="match-group-divider">
+                    <span>${escapeHtml(info.label)} (${matches.length})</span>
+                    <button type="button" data-round-key="${escapeHtml(info.key)}" onclick="selectRoundGroup(this.dataset.roundKey)" title="Create Matchday poster for all matches in ${escapeHtml(info.label)}">Use Round</button>
+                </div>`;
+                matches.forEach(m => {
+                    const isSel = selectedMatchIds.has(m.id);
+                    const isPending = !m.status || m.status === 'Pending';
+                    const isFinished = ['FINISHED', 'FT'].includes(m.status);
+                    const isLive = !isPending && !isFinished;
+                    const dateTxt = formatShortDate(m.matchDate);
+                    const timeTxt = cleanMatchTime(m.timeInfo);
+                    const dateMeta = [dateTxt, timeTxt && timeTxt !== 'TBD' ? timeTxt : ''].filter(Boolean).join(' • ') || (isPending ? 'Date TBD' : '');
+
+                    const statusBadge = isLive
+                        ? `<span class="m-pill live">LIVE</span>`
+                        : (isFinished ? `<span class="m-pill ft">FT</span>` : '');
+                    const roundPill = info.isFriendly
+                        ? `<span class="m-pill friendly">Friendly</span>`
+                        : `<span class="m-pill mw">${escapeHtml(info.short)}</span>`;
+
+                    const midHtml = isPending
+                        ? `<span class="match-item-vs">vs</span>`
+                        : `<span class="match-item-score">${m.scoreA ?? 0} - ${m.scoreB ?? 0}</span>`;
+
+                    html += `<label class="match-checkbox ${isSel ? 'is-selected' : ''}">
+                        <input type="${inputType}" name="match_sel" value="${escapeHtml(m.id)}" data-match-id="${escapeHtml(m.id)}" ${isSel ? 'checked' : ''} onchange="onMatchToggle(this.dataset.matchId, this.checked)">
+                        <div class="match-item-body">
+                            <div class="match-item-meta">
+                                ${roundPill}
+                                ${statusBadge}
+                                ${dateMeta ? `<span class="m-meta-date">${escapeHtml(dateMeta)}</span>` : ''}
+                            </div>
+                            <div class="match-item-teams">
+                                <span>${escapeHtml(m.teamA?.name || 'Team A')}</span>
+                                ${midHtml}
+                                <span>${escapeHtml(m.teamB?.name || 'Team B')}</span>
+                            </div>
+                        </div>
+                    </label>`;
+                });
+            });
+
+            container.innerHTML = html;
         };
 
         window.loadMatches = async (autoSelectId = null) => {
@@ -620,7 +1666,9 @@
                 }
                 if (!tId || !allowedTourneyIds.has(tId)) {
                     allMatches = [];
-                    document.getElementById('matches-list').innerHTML = '<div style="color:var(--text-secondary); font-size:12px;">No accessible tournament found.</div>';
+                    tournamentTeams = [];
+                    selectedMatchIds.clear();
+                    renderMatchesList();
                     renderGraphic();
                     return;
                 }
@@ -632,8 +1680,10 @@
                     : collection(db, "teams");
                 const teamSnap = await getDocs(tQuery);
                 teamShortMap = {};
+                tournamentTeams = [];
                 teamSnap.forEach(d => {
                     const td = d.data();
+                    tournamentTeams.push({ id: d.id, ...td });
                     const code = String(td?.shortName || td?.abbr || '').trim().toUpperCase().slice(0, 5);
                     if (code) teamShortMap[d.id] = code;
                 });
@@ -652,33 +1702,46 @@
                     allMatches.push(m);
                 }
             });
-            allMatches.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
 
-            let mHtml = '';
-            const safeAutoSelectId = (autoSelectId && allMatches.some(m => m.id === autoSelectId)) ? autoSelectId : null;
-            allMatches.forEach(m => {
-                const checked = (safeAutoSelectId === m.id) ? 'checked' : '';
-                const displayType = currentSelectionMode === 'single' ? 'radio' : 'checkbox';
-                mHtml += `<label class="match-checkbox">
-                    <input type="${displayType}" name="match_sel" value="${m.id}" onchange="onMatchSelectionChange()" ${checked}>
-                    ${escapeHtml(m.teamA.name)} ${m.scoreA !== undefined ? m.scoreA : '-'} v ${m.scoreB !== undefined ? m.scoreB : '-'} ${escapeHtml(m.teamB.name)}
-                </label>`;
+            // Sort chronologically by Matchweek (MW 1 -> MW 2 -> ...), then Date & Time
+            allMatches.sort((a, b) => {
+                const rA = getMatchRoundInfo(a);
+                const rB = getMatchRoundInfo(b);
+                if (rA.order !== rB.order) return rA.order - rB.order;
+                const dA = a.matchDate || '9999-99-99';
+                const dB = b.matchDate || '9999-99-99';
+                if (dA !== dB) return dA.localeCompare(dB);
+                return (a.timestamp?.seconds || 0) - (b.timestamp?.seconds || 0);
             });
-            document.getElementById('matches-list').innerHTML = mHtml || '<div style="color:var(--text-secondary); font-size:12px;">No matches found in this tournament.</div>';
 
-            if (!safeAutoSelectId && allMatches.length > 0) {
-                const cb = document.querySelector('.match-checkbox input');
-                if (cb) cb.checked = true;
+            const mwFilterEl = document.getElementById('matchweek-filter');
+            const searchEl = document.getElementById('match-search-input');
+            if (mwFilterEl) mwFilterEl.value = 'all';
+            if (searchEl) searchEl.value = '';
+            populateMatchweekDropdown();
+
+            const safeAutoSelectId = (autoSelectId && allMatches.some(m => m.id === autoSelectId)) ? autoSelectId : null;
+            if (safeAutoSelectId) {
+                selectedMatchIds = new Set([safeAutoSelectId]);
+            } else if (allMatches.length > 0) {
+                // Default to first match in the nearest active/upcoming matchweek (local date)
+                const now = new Date();
+                const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const liveOrUpcoming = allMatches.find(m => m.status && !['Pending', 'FINISHED', 'FT'].includes(m.status))
+                    || allMatches.find(m => (!m.status || m.status === 'Pending') && m.matchDate && m.matchDate >= todayStr)
+                    || allMatches.find(m => !m.status || m.status === 'Pending')
+                    || allMatches[0];
+                selectedMatchIds = new Set([liveOrUpcoming.id]);
+            } else {
+                selectedMatchIds.clear();
             }
-            const checkedIds = Array.from(document.querySelectorAll('.match-checkbox input:checked')).map(cb => cb.value);
-            const selectedMatches = allMatches.filter(m => checkedIds.includes(m.id));
+
+            const selectedMatches = allMatches.filter(m => selectedMatchIds.has(m.id));
             applyAutoGraphicType(selectedMatches);
+            syncControlVisibility();
+            renderMatchesList();
             renderGraphic();
         };
-
-        const escapeHtml = (str = '') => String(str || '').replace(/[&<>"']/g, (m) => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[m]));
 
         window.fitPreviewScale = () => {
             const area = document.getElementById('preview-area');
@@ -686,6 +1749,7 @@
             const mount = document.getElementById('theme-mount');
             if (!area || !stage || !mount) return;
             const hasCanvasChild = !!mount.querySelector(':scope > div[class^="t-"]');
+            stage.classList.toggle('is-empty', !hasCanvasChild);
             if (!hasCanvasChild) {
                 stage.style.width = 'auto';
                 stage.style.height = 'auto';
@@ -698,9 +1762,10 @@
             mount.style.position = 'absolute';
             mount.style.width = '1080px';
             mount.style.height = '1080px';
-            const pad = window.innerWidth <= 820 ? 32 : 48;
-            const availW = Math.max(220, area.clientWidth - pad);
-            const availH = Math.max(220, area.clientHeight - pad);
+            const padX = window.innerWidth <= 900 ? 32 : 56;
+            const padY = window.innerWidth <= 900 ? 78 : 88;
+            const availW = Math.max(240, area.clientWidth - padX);
+            const availH = Math.max(240, area.clientHeight - padY);
             const scale = Math.min(1, availW / 1080, availH / 1080);
             stage.style.width = `${Math.round(1080 * scale)}px`;
             stage.style.height = `${Math.round(1080 * scale)}px`;
@@ -710,33 +1775,175 @@
         window.addEventListener('resize', () => window.fitPreviewScale());
 
         const getGoalScorersStr = (m, side) => {
+            const fmtMin = (min) => (min !== undefined && min !== null && String(min).trim() !== '') ? ` ${escapeHtml(String(min).replace(/'$/, ''))}'` : '';
             if (Array.isArray(m.timeline) && m.timeline.length > 0) {
                 const goals = m.timeline.filter(e => e.type === 'goal' && e.team === side);
-                if (goals.length > 0) return goals.map(g => `${escapeHtml(g.playerName)} ${escapeHtml(g.minute)}'`).join('<br>');
+                if (goals.length > 0) return goals.map(g => `${escapeHtml(g.playerName || g.name || '')}${fmtMin(g.minute)}`).join('<br>');
             }
             const scorers = m.stats?.[side]?.scorers || [];
-            return scorers.map(g => `${escapeHtml(g.name || g.playerName)} ${escapeHtml(g.minute)}'`).join('<br>');
+            return scorers.map(g => `${escapeHtml(g.name || g.playerName || '')}${fmtMin(g.minute)}`).join('<br>');
         };
+
+        const getPenaltyLabel = (m) => {
+            const pA = Number(m?.penalties?.A || 0);
+            const pB = Number(m?.penalties?.B || 0);
+            if (pA > 0 || pB > 0) return `PENS: ${pA} - ${pB}`;
+            return '';
+        };
+
+        function computeStandingsRows(tId) {
+            const tourney = tournamentMetaMap[tId] || {};
+            const ptsWin = tourney.settings?.ptsWin ?? 3;
+            const ptsDraw = tourney.settings?.ptsDraw ?? 1;
+            const table = {};
+            tournamentTeams.filter(t => !tId || t.tournamentId === tId).forEach(t => {
+                table[t.id] = { id: t.id, name: t.name || 'Team', logo: t.logo || 'logo.png', p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 };
+            });
+            allMatches
+                .filter(m => (!tId || m.tournamentId === tId) && m.isOfficial !== false && ['FINISHED', 'FT'].includes(m.status))
+                .forEach(m => {
+                    const a = m.teamA?.id;
+                    const b = m.teamB?.id;
+                    if (!table[a] || !table[b]) return;
+                    const sA = Number(m.scoreA || 0);
+                    const sB = Number(m.scoreB || 0);
+                    table[a].p++; table[b].p++;
+                    table[a].gf += sA; table[a].ga += sB; table[a].gd = table[a].gf - table[a].ga;
+                    table[b].gf += sB; table[b].ga += sA; table[b].gd = table[b].gf - table[b].ga;
+                    if (sA > sB) { table[a].w++; table[a].pts += ptsWin; table[b].l++; }
+                    else if (sB > sA) { table[b].w++; table[b].pts += ptsWin; table[a].l++; }
+                    else { table[a].d++; table[b].d++; table[a].pts += ptsDraw; table[b].pts += ptsDraw; }
+                });
+            return Object.values(table).sort((a, b) =>
+                b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || String(a.name).localeCompare(String(b.name))
+            );
+        }
 
         window.renderGraphic = () => {
             if (!studioAuthorized) return;
-            const selectedIds = Array.from(document.querySelectorAll('.match-checkbox input:checked')).map(cb => cb.value);
-            const mData = allMatches.filter(m => selectedIds.includes(m.id) && (studioIsSuperAdmin || allowedTourneyIds.has(m.tournamentId)));
+            const mount = document.getElementById('theme-mount');
+            const metaBar = document.getElementById('preview-meta-text');
+            const showMw = document.getElementById('opt-show-mw')?.checked !== false;
+            const showLogo = document.getElementById('opt-show-logo')?.checked !== false;
+            const selTourneyId = document.getElementById('tourney-select')?.value || '';
+            const activeTourney = tournamentMetaMap[selTourneyId] || null;
+
+            // ===== STANDINGS GRAPHIC MODE =====
+            if (currentType === 'standings') {
+                if (!selTourneyId) {
+                    mount.innerHTML = `<div class="empty-canvas-card"><strong>Select a Tournament</strong><p>Choose a specific league or tournament from the Tournament dropdown to generate its Standings graphic.</p></div>`;
+                    if (metaBar) metaBar.innerText = '1080 × 1080 • Standings';
+                    fitPreviewScale();
+                    return;
+                }
+                const rows = computeStandingsRows(selTourneyId);
+                if (rows.length === 0) {
+                    mount.innerHTML = `<div class="empty-canvas-card"><strong>No Teams Found</strong><p>Select a tournament with registered teams to generate a Standings graphic.</p></div>`;
+                    if (metaBar) metaBar.innerText = '1080 × 1080 • Standings';
+                    fitPreviewScale();
+                    return;
+                }
+                const tName = activeTourney?.name || 'SCOREPO LEAGUE';
+                const tLogo = showLogo && activeTourney?.logo ? `<img src="${escapeHtml(activeTourney.logo)}" class="t-tbl-logo">` : '';
+                const playedMax = Math.max(...rows.map(r => r.p), 0);
+                const autoSub = [tName, playedMax > 0 && showMw ? `AFTER MATCHDAY ${playedMax}` : (activeTourney?.season || 'LEAGUE TABLE')].filter(Boolean).join(' • ');
+                const headerInput = document.getElementById('header-text');
+                const subInput = document.getElementById('sub-info');
+                if (headerInput) headerInput.placeholder = 'Auto: LEAGUE STANDINGS';
+                if (subInput) subInput.placeholder = `Auto: ${autoSub}`;
+                const headerText = headerInput?.value.trim() || 'LEAGUE STANDINGS';
+                const subInfoText = subInput?.value.trim() || autoSub;
+                const visibleRows = rows.slice(0, 16);
+                const denseClass = visibleRows.length > 10 ? 'is-dense-table' : '';
+                const themeCls = currentTheme === 't-table-dark' ? 't-table-dark' : 't-table-light';
+                const rightFooter = rows.length > 16 ? `TOP 16 OF ${rows.length} TEAMS` : 'SCOREPO LIVE';
+
+                mount.innerHTML = `<div class="${themeCls} ${denseClass}">
+                    <div class="t-tbl-header">
+                        <div class="t-tbl-title-wrap">
+                            ${tLogo}
+                            <div>
+                                <div class="t-tbl-title">${escapeHtml(headerText)}</div>
+                                <div class="t-tbl-sub">${escapeHtml(subInfoText)}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="t-tbl-card">
+                        <div class="t-tbl-row is-head">
+                            <div class="t-tbl-cell">#</div>
+                            <div>TEAM</div>
+                            <div class="t-tbl-cell">PL</div>
+                            <div class="t-tbl-cell">W</div>
+                            <div class="t-tbl-cell">D</div>
+                            <div class="t-tbl-cell">L</div>
+                            <div class="t-tbl-cell">GD</div>
+                            <div class="t-tbl-cell">PTS</div>
+                        </div>
+                        <div class="t-tbl-body">
+                            ${visibleRows.map((r, i) => `
+                                <div class="t-tbl-row is-team ${i < 2 ? 'is-top' : ''}">
+                                    <div class="t-tbl-cell" style="opacity:0.75;">${i + 1}</div>
+                                    <div class="t-tbl-team"><img src="${escapeHtml(r.logo)}"><span>${escapeHtml(r.name)}</span></div>
+                                    <div class="t-tbl-cell">${r.p}</div>
+                                    <div class="t-tbl-cell">${r.w}</div>
+                                    <div class="t-tbl-cell">${r.d}</div>
+                                    <div class="t-tbl-cell">${r.l}</div>
+                                    <div class="t-tbl-cell">${r.gd > 0 ? '+' + r.gd : r.gd}</div>
+                                    <div class="t-tbl-cell t-tbl-pts">${r.pts}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="t-tbl-footer">
+                        <span>${escapeHtml(tName)}</span>
+                        <span>${escapeHtml(rightFooter)}</span>
+                    </div>
+                </div>`;
+                if (metaBar) metaBar.innerText = `1080 × 1080 • Standings (${rows.length} Teams)`;
+                fitPreviewScale();
+                return;
+            }
+
+            // ===== RESULT & FIXTURE GRAPHIC MODES =====
+            const mData = allMatches.filter(m => selectedMatchIds.has(m.id) && (studioIsSuperAdmin || allowedTourneyIds.has(m.tournamentId)));
             if (mData.length === 0) {
-                document.getElementById('theme-mount').innerHTML = '<div style="color:var(--text-secondary);">Please select at least one match</div>';
+                mount.innerHTML = `<div class="empty-canvas-card"><strong>Select a Match</strong><p>Pick one match (or a whole Matchweek in Matchday List mode) from the left panel to preview your graphic.</p></div>`;
+                if (metaBar) metaBar.innerText = '1080 × 1080 • Waiting for selection';
                 fitPreviewScale();
                 return;
             }
 
             const firstMatch = mData[0];
-            const defaultSub = firstMatch?.matchLabel || firstMatch?.tournamentName || 'SCOREPO TOURNAMENT';
-            let defaultHeader = currentType === 'fixture' ? 'MATCH DAY' : 'FULLTIME';
+            const firstRound = getMatchRoundInfo(firstMatch);
+            const allSameRound = mData.every(m => getMatchRoundInfo(m).key === firstRound.key);
+            const tMeta = tournamentMetaMap[firstMatch.tournamentId] || activeTourney || {};
+            const tName = firstMatch.tournamentName || tMeta.name || 'SCOREPO LEAGUE';
+            const tLogoHtml = (showLogo && tMeta.logo) ? `<img src="${escapeHtml(tMeta.logo)}" class="poster-tourney-logo">` : '';
+
+            const mwSegment = (showMw && allSameRound && firstRound.label) ? firstRound.label : '';
+            const defaultSub = [tName, mwSegment].filter(Boolean).join(' • ');
+            let defaultHeader = currentType === 'fixture'
+                ? (currentSelectionMode === 'multiple' && mwSegment ? mwSegment.toUpperCase() : 'MATCHDAY')
+                : (currentSelectionMode === 'multiple' && mwSegment ? `${mwSegment.toUpperCase()} RESULTS` : 'FULL TIME');
+
             if (currentType === 'result' && currentSelectionMode === 'single' && firstMatch) {
                 if (firstMatch.status === 'HT' || firstMatch.status === 'ET HT') defaultHeader = 'HALF TIME';
                 else if (['1H', '2H', 'ET1', 'ET2', 'PEN', 'LIVE'].includes(firstMatch.status)) defaultHeader = 'LIVE SCORE';
             }
-            const headerText = document.getElementById('header-text').value.trim() || defaultHeader;
-            const subInfoText = document.getElementById('sub-info').value.trim() || defaultSub;
+
+            const headerInput = document.getElementById('header-text');
+            const subInput = document.getElementById('sub-info');
+            if (headerInput) headerInput.placeholder = `Auto: ${defaultHeader}`;
+            if (subInput) subInput.placeholder = `Auto: ${defaultSub}`;
+
+            const headerText = headerInput?.value.trim() || defaultHeader;
+            const subInfoText = subInput?.value.trim() || defaultSub;
+
+            if (metaBar) {
+                const badgeInfo = mwSegment ? ` • ${mwSegment}` : '';
+                metaBar.innerText = `1080 × 1080 • ${currentSelectionMode === 'multiple' ? `${Math.min(mData.length, 8)} Matches` : 'Single Match'}${badgeInfo}`;
+            }
+
             const getShortCode = (teamOrName = '') => {
                 if (teamOrName && typeof teamOrName === 'object') {
                     const custom = String(teamOrName.shortName || teamOrName.abbr || teamShortMap[teamOrName.id] || '').trim().toUpperCase();
@@ -748,22 +1955,23 @@
                 if (words.length === 2) return (words[0].slice(0, 2) + words[1][0]).toUpperCase();
                 return (words[0] || 'TEA').slice(0, 3).toUpperCase();
             };
-            const mount = document.getElementById('theme-mount');
+
             let html = '';
 
             if (currentTheme === 't-split-ft') {
                 const m = mData[0];
-                const scA = m.scoreA !== undefined ? m.scoreA : 0;
-                const scB = m.scoreB !== undefined ? m.scoreB : 0;
+                const scA = m.scoreA ?? 0;
+                const scB = m.scoreB ?? 0;
+                const penTxt = getPenaltyLabel(m);
                 html = `<div class="t-split-ft">
-                    <div class="t-split-eyebrow">${escapeHtml(subInfoText)}</div>
+                    <div class="t-split-eyebrow">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     <div class="t-split-top">
                         <div class="t-split-club">
-                            <img src="${escapeHtml(m.teamA.logo || 'logo.png')}">
+                            <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}">
                             <div class="t-split-code">${escapeHtml(getShortCode(m.teamA))}</div>
                         </div>
                         <div class="t-split-club">
-                            <img src="${escapeHtml(m.teamB.logo || 'logo.png')}">
+                            <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}">
                             <div class="t-split-code">${escapeHtml(getShortCode(m.teamB))}</div>
                         </div>
                     </div>
@@ -774,92 +1982,108 @@
                             <div class="t-split-mid-inner">
                                 <div class="t-split-tag">${escapeHtml(headerText)}</div>
                                 <div class="t-split-dash"></div>
+                                ${penTxt ? `<div style="font-size:15px; font-weight:800; color:#fde68a;">${escapeHtml(penTxt)}</div>` : ''}
                             </div>
                         </div>
                     </div>
                     <div class="t-split-goals">
-                        <div>${getGoalScorersStr(m, 'A') || escapeHtml(m.teamA.name)}</div>
-                        <div style="text-align:right;">${getGoalScorersStr(m, 'B') || escapeHtml(m.teamB.name)}</div>
+                        <div>${getGoalScorersStr(m, 'A') || escapeHtml(m.teamA?.name || 'Team A')}</div>
+                        <div style="text-align:right;">${getGoalScorersStr(m, 'B') || escapeHtml(m.teamB?.name || 'Team B')}</div>
                     </div>
                 </div>`;
             } else if (currentTheme === 't-pillar-res') {
                 const m = mData[0];
-                const scA = m.scoreA !== undefined ? m.scoreA : 0;
-                const scB = m.scoreB !== undefined ? m.scoreB : 0;
+                const scA = m.scoreA ?? 0;
+                const scB = m.scoreB ?? 0;
                 const words = headerText.split(/\s+/).filter(Boolean);
-                const stackedWords = words.length >= 2 ? words.join('<br>') : (headerText === 'FULLTIME' ? 'FULL<br>TIME' : escapeHtml(headerText));
-                const wordLen = Math.max(...words.map(w => w.length), headerText.length);
-                const fontSize = wordLen > 7 ? 140 : (wordLen > 5 ? 175 : 210);
+                const stackedWords = words.length >= 2 ? words.map(escapeHtml).join('<br>') : (headerText.toUpperCase() === 'FULLTIME' ? 'FULL<br>TIME' : escapeHtml(headerText));
+                const wordLen = Math.max(...words.map(w => w.length), 1);
+                const fontSize = wordLen > 7 ? 132 : (wordLen > 5 ? 168 : 200);
+                const penTxt = getPenaltyLabel(m);
                 html = `<div class="t-pillar-res">
                     <div class="t-pillar-left">
-                        <div class="t-pillar-eyebrow">${escapeHtml(subInfoText)}</div>
-                        <div class="t-pillar-words" style="font-size:${fontSize}px;">${words.length >= 2 ? words.map(escapeHtml).join('<br>') : stackedWords}</div>
-                        <div class="t-pillar-sub">${escapeHtml(m.teamA.name)} vs ${escapeHtml(m.teamB.name)}</div>
+                        <div class="t-pillar-eyebrow">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
+                        <div class="t-pillar-words" style="font-size:${fontSize}px;">${stackedWords}</div>
+                        <div class="t-pillar-sub">${escapeHtml(m.teamA?.name || 'Team A')} vs ${escapeHtml(m.teamB?.name || 'Team B')}${penTxt ? ` • ${escapeHtml(penTxt)}` : ''}</div>
+                        <div class="t-pillar-scorers">${[getGoalScorersStr(m, 'A'), getGoalScorersStr(m, 'B')].filter(Boolean).join('<br>')}</div>
                     </div>
                     <div class="t-pillar-card">
-                        <img src="${escapeHtml(m.teamA.logo || 'logo.png')}" class="t-pillar-logo">
+                        <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}" class="t-pillar-logo">
                         <div class="t-pillar-score">${scA}</div>
                         <svg class="t-pillar-ball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="12 7 16 10 14.5 15 9.5 15 8 10"></polygon></svg>
                         <div class="t-pillar-score">${scB}</div>
-                        <img src="${escapeHtml(m.teamB.logo || 'logo.png')}" class="t-pillar-logo">
+                        <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}" class="t-pillar-logo">
                     </div>
                 </div>`;
             } else if (currentTheme === 't-pitch-ft') {
                 const m = mData[0];
-                const scA = m.scoreA !== undefined ? m.scoreA : 0;
-                const scB = m.scoreB !== undefined ? m.scoreB : 0;
+                const scA = m.scoreA ?? 0;
+                const scB = m.scoreB ?? 0;
                 const words = headerText.split(/\s+/).filter(Boolean);
-                const stackedTitle = words.length >= 2 ? words.map(escapeHtml).join('<br>') : (headerText === 'FULLTIME' ? 'FULL<br>TIME' : escapeHtml(headerText));
+                const stackedTitle = words.length >= 2 ? words.map(escapeHtml).join('<br>') : (headerText.toUpperCase() === 'FULLTIME' ? 'FULL<br>TIME' : escapeHtml(headerText));
+                const penTxt = getPenaltyLabel(m);
                 html = `<div class="t-pitch-ft">
                     <svg class="t-pitch-lines" viewBox="0 0 1080 1080" fill="none" stroke="#ffffff" stroke-width="4">
                         <rect x="44" y="44" width="992" height="992"/>
                         <line x1="44" y1="540" x2="1036" y2="540"/>
                         <circle cx="540" cy="540" r="140"/>
-                        <path d="M 320 1036 L 320 840 L 760 840 L 760 1036"/>
-                        <path d="M 430 840 A 130 130 0 0 1 650 840"/>
+                        <path d="M 320 44 L 320 220 L 760 220 L 760 44"/>
+                        <path d="M 320 1036 L 320 860 L 760 860 L 760 1036"/>
                     </svg>
                     <div class="t-pitch-top">
-                        <img src="${escapeHtml(m.teamA.logo || 'logo.png')}" class="t-pitch-logo">
+                        <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}" class="t-pitch-logo">
                         <div class="t-pitch-title">${stackedTitle}</div>
-                        <img src="${escapeHtml(m.teamB.logo || 'logo.png')}" class="t-pitch-logo">
+                        <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}" class="t-pitch-logo">
                     </div>
                     <div class="t-pitch-mid">
-                        <div class="t-pitch-score-row"><span>${scA}</span><span style="font-size:140px;">-</span><span>${scB}</span></div>
-                        <div class="t-pitch-phase">${escapeHtml(subInfoText)}</div>
+                        <div class="t-pitch-score-row"><span>${scA}</span><span style="font-size:132px; opacity:0.65;">-</span><span>${scB}</span></div>
+                        ${penTxt ? `<div class="poster-pen-line" style="color:#4ade80;">${escapeHtml(penTxt)}</div>` : ''}
+                        <div class="t-pitch-phase">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     </div>
                     <div class="t-pitch-goals">
-                        <div>${getGoalScorersStr(m, 'A') || escapeHtml(m.teamA.name)}</div>
-                        <div style="text-align:right;">${getGoalScorersStr(m, 'B') || escapeHtml(m.teamB.name)}</div>
+                        <div>${getGoalScorersStr(m, 'A') || escapeHtml(m.teamA?.name || 'Team A')}</div>
+                        <div style="text-align:right;">${getGoalScorersStr(m, 'B') || escapeHtml(m.teamB?.name || 'Team B')}</div>
                     </div>
                 </div>`;
             } else if (currentTheme === 't-pop-ft') {
                 const m = mData[0];
                 const isFixture = currentType === 'fixture';
-                const centerText = isFixture ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA !== undefined ? m.scoreA : 0} - ${m.scoreB !== undefined ? m.scoreB : 0}`;
+                const centerText = isFixture ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA ?? 0} - ${m.scoreB ?? 0}`;
+                const dateMeta = [formatShortDate(m.matchDate), cleanMatchTime(m.timeInfo)].filter(Boolean).join(' • ');
+                const penTxt = !isFixture ? getPenaltyLabel(m) : '';
                 html = `<div class="t-pop-ft">
                     <div class="t-pop-bar-top"></div>
+                    <div class="t-pop-sub-pill">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     <div class="t-pop-title">${escapeHtml(headerText)}</div>
                     <div class="t-pop-center">
-                        <div class="t-pop-badge"><img src="${escapeHtml(m.teamA.logo || 'logo.png')}"></div>
-                        <div class="t-pop-pill" style="${centerText.length > 5 ? 'font-size:120px;' : ''}">${escapeHtml(centerText)}</div>
-                        <div class="t-pop-badge"><img src="${escapeHtml(m.teamB.logo || 'logo.png')}"></div>
+                        <div class="t-pop-badge"><img src="${escapeHtml(m.teamA?.logo || 'logo.png')}"></div>
+                        <div class="t-pop-pill" style="${centerText.length > 5 ? 'font-size:112px;' : ''}">${escapeHtml(centerText)}</div>
+                        <div class="t-pop-badge"><img src="${escapeHtml(m.teamB?.logo || 'logo.png')}"></div>
                     </div>
-                    <div class="t-pop-bottom">
-                        <div>
-                            <div class="t-pop-team">${escapeHtml(m.teamA.name)}</div>
-                            <div class="t-pop-scorers">${isFixture ? escapeHtml(subInfoText) : getGoalScorersStr(m, 'A')}</div>
-                        </div>
-                        <div>
-                            <div class="t-pop-team">${escapeHtml(m.teamB.name)}</div>
-                            <div class="t-pop-scorers">${isFixture ? escapeHtml(m.matchDate || '') : getGoalScorersStr(m, 'B')}</div>
-                        </div>
-                    </div>
+                    ${isFixture
+                        ? `<div class="t-pop-bottom">
+                                <div><div class="t-pop-team">${escapeHtml(m.teamA?.name || 'Team A')}</div></div>
+                                <div><div class="t-pop-team">${escapeHtml(m.teamB?.name || 'Team B')}</div></div>
+                           </div>
+                           ${dateMeta ? `<div class="t-pop-fixture-meta">${escapeHtml(dateMeta)}</div>` : ''}`
+                        : `${penTxt ? `<div class="poster-pen-line" style="color:#fde047;">${escapeHtml(penTxt)}</div>` : ''}
+                           <div class="t-pop-bottom">
+                               <div>
+                                   <div class="t-pop-team">${escapeHtml(m.teamA?.name || 'Team A')}</div>
+                                   <div class="t-pop-scorers">${getGoalScorersStr(m, 'A')}</div>
+                               </div>
+                               <div>
+                                   <div class="t-pop-team">${escapeHtml(m.teamB?.name || 'Team B')}</div>
+                                   <div class="t-pop-scorers">${getGoalScorersStr(m, 'B')}</div>
+                               </div>
+                           </div>`}
                     <div class="t-pop-bar-bot"></div>
                 </div>`;
             } else if (currentTheme === 't-blue-ft') {
                 const m = mData[0];
-                const scA = m.scoreA !== undefined ? m.scoreA : 0;
-                const scB = m.scoreB !== undefined ? m.scoreB : 0;
+                const scA = m.scoreA ?? 0;
+                const scB = m.scoreB ?? 0;
+                const penTxt = getPenaltyLabel(m);
                 let bgText = '';
                 for (let i = 0; i < 24; i++) bgText += `<span>${escapeHtml(headerText)}</span>`;
 
@@ -867,20 +2091,21 @@
                     <div class="t-blue-ft-bg">${bgText}</div>
                     <div class="t-blue-ft-panel">
                         <div class="t-blue-ft-panel-inner">
-                            <div class="t-blue-ft-tourney">${escapeHtml(subInfoText)}</div>
+                            <div class="t-blue-ft-tourney">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                             <div class="t-blue-ft-header">${escapeHtml(headerText)}</div>
                             <div class="t-blue-ft-score-row">
-                                <img src="${escapeHtml(m.teamA.logo || 'logo.png')}" class="t-blue-ft-logo">
+                                <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}" class="t-blue-ft-logo">
                                 <div class="t-blue-ft-score">${scA} - ${scB}</div>
-                                <img src="${escapeHtml(m.teamB.logo || 'logo.png')}" class="t-blue-ft-logo">
+                                <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}" class="t-blue-ft-logo">
                             </div>
+                            ${penTxt ? `<div class="poster-pen-line" style="color:#bae6fd;">${escapeHtml(penTxt)}</div>` : ''}
                             <div class="t-blue-ft-goals">
                                 <div>
-                                    <div class="t-blue-ft-teamname">${escapeHtml(m.teamA.name)}</div>
+                                    <div class="t-blue-ft-teamname">${escapeHtml(m.teamA?.name || 'Team A')}</div>
                                     <div class="t-blue-ft-scorers">${getGoalScorersStr(m, 'A')}</div>
                                 </div>
                                 <div style="text-align:right;">
-                                    <div class="t-blue-ft-teamname">${escapeHtml(m.teamB.name)}</div>
+                                    <div class="t-blue-ft-teamname">${escapeHtml(m.teamB?.name || 'Team B')}</div>
                                     <div class="t-blue-ft-scorers">${getGoalScorersStr(m, 'B')}</div>
                                 </div>
                             </div>
@@ -889,28 +2114,26 @@
                 </div>`;
             } else if (currentTheme === 't-red-md') {
                 const m = mData[0];
-                const words = headerText.split(/\s+/).filter(Boolean);
-                const topSub = words.length > 1 ? words[0] : (m.tournamentName || 'MATCH');
-                const mainTitle = words.length > 1 ? words.slice(1).join(' ') : (words[0] || 'DAY');
-                const mainSize = mainTitle.length > 9 ? 110 : (mainTitle.length > 5 ? 142 : 176);
+                const mainSize = headerText.length > 10 ? 114 : (headerText.length > 6 ? 142 : 164);
+                const datePart = formatShortDate(m.matchDate);
                 const timePart = cleanMatchTime(m.timeInfo);
-                const venueLine = timePart ? `${subInfoText} • ${timePart}` : subInfoText;
+                const venueLine = [datePart, timePart].filter(Boolean).join(' • ') || 'KICKOFF TBD';
 
                 html = `<div class="t-red-md">
                     <div class="t-red-md-top">
-                        <div class="t-red-md-sub">${escapeHtml(topSub)}</div>
-                        <div class="t-red-md-main" style="font-size:${mainSize}px;">${escapeHtml(mainTitle)}</div>
+                        <div class="t-red-md-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
+                        <div class="t-red-md-main" style="font-size:${mainSize}px;">${escapeHtml(headerText)}</div>
                     </div>
                     <div class="t-red-md-center">
                         <div class="t-red-md-logos">
-                            <img src="${escapeHtml(m.teamA.logo || 'logo.png')}" class="t-red-md-logo">
-                            <img src="${escapeHtml(m.teamB.logo || 'logo.png')}" class="t-red-md-logo">
+                            <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}" class="t-red-md-logo">
+                            <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}" class="t-red-md-logo">
                         </div>
                         <div class="t-red-md-info">
                             <div class="t-red-md-teams">
-                                <div>${escapeHtml(m.teamA.name)}</div>
+                                <div>${escapeHtml(m.teamA?.name || 'Team A')}</div>
                                 <div class="t-red-md-vs">VERSUS</div>
-                                <div>${escapeHtml(m.teamB.name)}</div>
+                                <div>${escapeHtml(m.teamB?.name || 'Team B')}</div>
                             </div>
                             <div class="t-red-md-venue">${escapeHtml(venueLine)}</div>
                         </div>
@@ -918,70 +2141,79 @@
                 </div>`;
             } else if (currentTheme === 't-white-ft') {
                 const m = mData[0];
-                const scA = m.scoreA !== undefined ? m.scoreA : '-';
-                const scB = m.scoreB !== undefined ? m.scoreB : '-';
+                const scA = m.scoreA ?? '-';
+                const scB = m.scoreB ?? '-';
+                const penTxt = getPenaltyLabel(m);
                 html = `<div class="t-white-ft">
                     <div class="t-white-ft-frame">
-                        <div class="t-white-ft-head">${escapeHtml(m.tournamentName || 'SCOREPO LEAGUE')}</div>
+                        <div class="t-white-ft-head">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                         <div class="t-white-ft-title">${escapeHtml(headerText)}</div>
                         <div class="t-white-ft-scorecard">
-                            <div class="t-white-ft-team">${escapeHtml(m.teamA.name)}</div>
-                            <div class="t-white-ft-score">${scA} - ${scB}</div>
-                            <div class="t-white-ft-team">${escapeHtml(m.teamB.name)}</div>
+                            <div class="t-white-ft-team">${escapeHtml(m.teamA?.name || 'Team A')}</div>
+                            <div style="text-align:center;">
+                                <div class="t-white-ft-score">${scA} - ${scB}</div>
+                                ${penTxt ? `<div class="poster-pen-line" style="color:#059669; font-size:20px;">${escapeHtml(penTxt)}</div>` : ''}
+                            </div>
+                            <div class="t-white-ft-team">${escapeHtml(m.teamB?.name || 'Team B')}</div>
                         </div>
                         <div class="t-white-ft-goals">
                             <div>${getGoalScorersStr(m, 'A')}</div>
                             <div>${getGoalScorersStr(m, 'B')}</div>
                         </div>
                         <div class="t-white-ft-bottom-logos">
-                            <img src="${escapeHtml(m.teamA.logo || 'logo.png')}" class="t-white-ft-logo">
-                            <img src="${escapeHtml(m.teamB.logo || 'logo.png')}" class="t-white-ft-logo">
+                            <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}" class="t-white-ft-logo">
+                            <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}" class="t-white-ft-logo">
                         </div>
                     </div>
                 </div>`;
             } else if (currentTheme === 't-dark-md') {
                 const m = mData[0];
+                const schedLine = [formatShortDate(m.matchDate), cleanMatchTime(m.timeInfo) || 'TBD'].filter(Boolean).join(' • ');
                 html = `<div class="t-dark-md">
+                    <div class="t-dark-md-badge">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     <div class="t-dark-md-text">${escapeHtml(headerText)}</div>
                     <div class="t-dark-md-logos">
-                        <div class="t-dark-md-logo-box"><img src="${escapeHtml(m.teamA.logo || 'logo.png')}"></div>
+                        <div class="t-dark-md-logo-box"><img src="${escapeHtml(m.teamA?.logo || 'logo.png')}"></div>
                         <div class="t-dark-md-vs">VS</div>
-                        <div class="t-dark-md-logo-box"><img src="${escapeHtml(m.teamB.logo || 'logo.png')}"></div>
+                        <div class="t-dark-md-logo-box"><img src="${escapeHtml(m.teamB?.logo || 'logo.png')}"></div>
                     </div>
                     <div class="t-dark-md-banner">
-                        <div class="t-dark-md-matchline">${escapeHtml(m.teamA.name)} vs ${escapeHtml(m.teamB.name)}</div>
+                        <div class="t-dark-md-matchline">${escapeHtml(m.teamA?.name || 'Team A')} vs ${escapeHtml(m.teamB?.name || 'Team B')}</div>
                     </div>
-                    <div class="t-dark-md-subline">${escapeHtml(subInfoText)} &bull; ${escapeHtml(cleanMatchTime(m.timeInfo) || 'TBD')}</div>
+                    <div class="t-dark-md-subline">${escapeHtml(schedLine)}</div>
                 </div>`;
             } else if (currentTheme === 't-red-res') {
                 const m = mData[0];
-                const scA = m.scoreA !== undefined ? m.scoreA : 0;
-                const scB = m.scoreB !== undefined ? m.scoreB : 0;
+                const scA = m.scoreA ?? 0;
+                const scB = m.scoreB ?? 0;
+                const sideLeft = showMw && firstRound.short ? firstRound.short.toUpperCase() : 'MATCHDAY';
+                const penTxt = getPenaltyLabel(m);
 
                 html = `<div class="t-red-res">
                     <div class="t-red-res-head">
                         <div class="t-red-res-title">${escapeHtml(headerText)}</div>
-                        <div class="t-red-res-sub">${escapeHtml(subInfoText)}</div>
+                        <div class="t-red-res-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     </div>
-                    <div class="t-red-res-side left">MATCHDAY</div>
-                    <div class="t-red-res-side right">RESULTS</div>
+                    <div class="t-red-res-side left">${escapeHtml(sideLeft)}</div>
+                    <div class="t-red-res-side right">SCOREPO</div>
 
                     <div class="t-red-res-box">
-                        <div class="t-red-res-logo-wrap"><img src="${escapeHtml(m.teamA.logo || 'logo.png')}" class="t-red-res-logo"></div>
-                        <div class="t-red-res-score-box">
+                        <div class="t-red-res-logo-wrap"><img src="${escapeHtml(m.teamA?.logo || 'logo.png')}" class="t-red-res-logo"></div>
+                        <div class="t-red-res-score-box" style="flex-direction:column;">
                             <div class="t-red-res-score">${scA} - ${scB}</div>
+                            ${penTxt ? `<div style="font-size:18px; font-weight:800; color:#fecaca; margin-top:4px;">${escapeHtml(penTxt)}</div>` : ''}
                         </div>
-                        <div class="t-red-res-logo-wrap"><img src="${escapeHtml(m.teamB.logo || 'logo.png')}" class="t-red-res-logo"></div>
+                        <div class="t-red-res-logo-wrap"><img src="${escapeHtml(m.teamB?.logo || 'logo.png')}" class="t-red-res-logo"></div>
                     </div>
 
                     <div class="t-red-res-goals">
                         <div>
-                            <div style="text-transform:uppercase; font-size:28px; font-weight:900; margin-bottom:6px; word-break:break-word;">${escapeHtml(m.teamA.name)}</div>
-                            <div style="font-weight:600; font-size:19px;">${getGoalScorersStr(m, 'A')}</div>
+                            <div style="font-family:'Plus Jakarta Sans',sans-serif; text-transform:uppercase; font-size:26px; font-weight:800; margin-bottom:6px; word-break:break-word;">${escapeHtml(m.teamA?.name || 'Team A')}</div>
+                            <div style="font-weight:600; font-size:19px; line-height:1.45;">${getGoalScorersStr(m, 'A')}</div>
                         </div>
                         <div style="text-align:right;">
-                            <div style="text-transform:uppercase; font-size:28px; font-weight:900; margin-bottom:6px; word-break:break-word;">${escapeHtml(m.teamB.name)}</div>
-                            <div style="font-weight:600; font-size:19px;">${getGoalScorersStr(m, 'B')}</div>
+                            <div style="font-family:'Plus Jakarta Sans',sans-serif; text-transform:uppercase; font-size:26px; font-weight:800; margin-bottom:6px; word-break:break-word;">${escapeHtml(m.teamB?.name || 'Team B')}</div>
+                            <div style="font-weight:600; font-size:19px; line-height:1.45;">${getGoalScorersStr(m, 'B')}</div>
                         </div>
                     </div>
                 </div>`;
@@ -991,15 +2223,24 @@
                 html = `<div class="t-w-multi ${compactClass}">
                     <div class="t-w-multi-head">
                         <div class="t-w-multi-title">${escapeHtml(headerText)}</div>
-                        <div class="t-w-multi-sub">${escapeHtml(subInfoText)}</div>
+                        <div class="t-w-multi-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     </div>
                     <div class="t-w-multi-list">`;
                 displayMatches.forEach(m => {
-                    const statusStr = m.status === 'Pending' ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA !== undefined ? m.scoreA : '-'} - ${m.scoreB !== undefined ? m.scoreB : '-'}`;
+                    const isPending = !m.status || m.status === 'Pending';
+                    const statusStr = isPending ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA ?? '-'} - ${m.scoreB ?? '-'}`;
+                    const mInfo = getMatchRoundInfo(m);
+                    const subMeta = [
+                        (!allSameRound && showMw) ? mInfo.short : '',
+                        formatShortDate(m.matchDate)
+                    ].filter(Boolean).join(' • ');
                     html += `<div class="t-w-multi-row">
-                        <div class="t-w-multi-team"><img src="${escapeHtml(m.teamA.logo || 'logo.png')}"><span>${escapeHtml(m.teamA.name)}</span></div>
-                        <div class="t-w-multi-score" style="${m.status==='Pending'?'background:#e2e8f0; color:#0f172a;':''}">${escapeHtml(statusStr)}</div>
-                        <div class="t-w-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${escapeHtml(m.teamB.logo || 'logo.png')}"><span>${escapeHtml(m.teamB.name)}</span></div>
+                        <div class="t-w-multi-team"><img src="${escapeHtml(m.teamA?.logo || 'logo.png')}"><span>${escapeHtml(m.teamA?.name || 'Team A')}</span></div>
+                        <div class="t-w-multi-center">
+                            <div class="t-w-multi-score" style="${isPending ? 'background:#e2e8f0; color:#0f172a;' : ''}">${escapeHtml(statusStr)}</div>
+                            ${subMeta ? `<div class="t-w-multi-meta">${escapeHtml(subMeta)}</div>` : ''}
+                        </div>
+                        <div class="t-w-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${escapeHtml(m.teamB?.logo || 'logo.png')}"><span>${escapeHtml(m.teamB?.name || 'Team B')}</span></div>
                     </div>`;
                 });
                 html += `</div></div>`;
@@ -1009,15 +2250,24 @@
                 html = `<div class="t-d-multi ${compactClass}">
                     <div class="t-d-multi-head">
                         <div class="t-d-multi-title">${escapeHtml(headerText)}</div>
-                        <div class="t-d-multi-sub">${escapeHtml(subInfoText)}</div>
+                        <div class="t-d-multi-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     </div>
                     <div class="t-d-multi-list">`;
                 displayMatches.forEach(m => {
-                    const statusStr = m.status === 'Pending' ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA !== undefined ? m.scoreA : '-'} - ${m.scoreB !== undefined ? m.scoreB : '-'}`;
+                    const isPending = !m.status || m.status === 'Pending';
+                    const statusStr = isPending ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA ?? '-'} - ${m.scoreB ?? '-'}`;
+                    const mInfo = getMatchRoundInfo(m);
+                    const subMeta = [
+                        (!allSameRound && showMw) ? mInfo.short : '',
+                        formatShortDate(m.matchDate)
+                    ].filter(Boolean).join(' • ');
                     html += `<div class="t-d-multi-row">
-                        <div class="t-d-multi-team"><img src="${escapeHtml(m.teamA.logo || 'logo.png')}"><span>${escapeHtml(m.teamA.name)}</span></div>
-                        <div class="t-d-multi-vs">${escapeHtml(statusStr)}</div>
-                        <div class="t-d-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${escapeHtml(m.teamB.logo || 'logo.png')}"><span>${escapeHtml(m.teamB.name)}</span></div>
+                        <div class="t-d-multi-team"><img src="${escapeHtml(m.teamA?.logo || 'logo.png')}"><span>${escapeHtml(m.teamA?.name || 'Team A')}</span></div>
+                        <div>
+                            <div class="t-d-multi-vs">${escapeHtml(statusStr)}</div>
+                            ${subMeta ? `<div class="t-d-multi-meta">${escapeHtml(subMeta)}</div>` : ''}
+                        </div>
+                        <div class="t-d-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${escapeHtml(m.teamB?.logo || 'logo.png')}"><span>${escapeHtml(m.teamB?.name || 'Team B')}</span></div>
                     </div>`;
                 });
                 html += `</div></div>`;
@@ -1029,19 +2279,40 @@
 
         window.downloadGraphic = async () => {
             if (!studioAuthorized) return;
-            const mount = document.getElementById('theme-mount');
-            const node = document.querySelector('.theme-wrapper > div');
-            if (!node || !mount) return;
-            const prevTransform = mount.style.transform;
-            mount.style.transform = 'none';
+            const node = document.querySelector('#theme-mount > div[class^="t-"]');
+            if (!node) return;
+            const btn = document.getElementById('btn-download-png');
+            const lbl = document.getElementById('btn-download-label');
+            if (btn) btn.disabled = true;
+            if (lbl) lbl.innerText = 'Rendering 2160×2160 PNG...';
+
+            // Render an offscreen 1:1 unscaled clone so the preview never flickers during export
+            const sandbox = document.createElement('div');
+            sandbox.style.cssText = 'position:fixed; left:-99999px; top:0; width:1080px; height:1080px; overflow:hidden; pointer-events:none;';
+            const clone = node.cloneNode(true);
+            sandbox.appendChild(clone);
+            document.body.appendChild(sandbox);
+
             try {
-                const c = await html2canvas(node, { scale: 2, useCORS: true, width: 1080, height: 1080, backgroundColor: null });
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+                const c = await html2canvas(clone, { scale: 2, useCORS: true, width: 1080, height: 1080, backgroundColor: null });
+                const slug = (document.getElementById('sub-info')?.value.trim() || document.getElementById('header-text')?.value.trim() || currentType)
+                    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'graphic';
                 const l = document.createElement('a');
-                l.download = `ScorePo_Graphic_${Date.now()}.png`;
+                l.download = `ScorePo_${slug}_${Date.now()}.png`;
                 l.href = c.toDataURL('image/png');
                 l.click();
+            } catch (err) {
+                console.error('Graphic export failed:', err);
+                if (typeof window.showAppAlert === 'function') {
+                    window.showAppAlert('Could not export the PNG image. Check that all team logos loaded cleanly and try again.', 'Export Failed');
+                }
             } finally {
-                mount.style.transform = prevTransform;
+                sandbox.remove();
+                if (btn) btn.disabled = false;
+                if (lbl) lbl.innerText = 'Download High-Res PNG';
             }
         };
     </script>
