@@ -130,10 +130,10 @@ export function createDirectorEngine({
     let transitionMode = 'cut';
     let transitionProgress = 1.0;
 
-    // Canvas Compositor State (Native 720p @ 30fps default for stability & crisp 1:1 sharpness)
-    let selectedResolution = '720p';
-    let canvasW = 1280;
-    let canvasH = 720;
+    // Canvas Compositor State (Native 1080p @ 30fps default for crisp 1:1 sharpness)
+    let selectedResolution = '1080p';
+    let canvasW = 1920;
+    let canvasH = 1080;
     let targetFps = 30;
     let currentPosIndex = 0;
 

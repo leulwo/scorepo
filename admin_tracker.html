@@ -1799,7 +1799,7 @@
                                 <span class="tally-pill-live" id="program-tally-label">STANDBY</span>
                                 <span id="program-active-name" style="color:var(--text-sub);">Active: Standby</span>
                             </div>
-                            <canvas id="director-preview-canvas" width="1280" height="720"></canvas>
+                            <canvas id="director-preview-canvas" width="1920" height="1080"></canvas>
                         </div>
 
                         <div class="mixer-box" style="margin-bottom:12px;">
@@ -1827,8 +1827,8 @@
                                 <div class="director-action-row">
                                     <select id="director-res-select" onchange="setDirectorResolution(this.value)" aria-label="Broadcast resolution" style="flex:1; min-width:105px;">
                                         <option value="480p">480p SD (Low Bandwidth)</option>
-                                        <option value="720p" selected>720p HD (Default)</option>
-                                        <option value="1080p">1080p Full HD</option>
+                                        <option value="720p">720p HD</option>
+                                        <option value="1080p" selected>1080p Full HD (Crisp)</option>
                                     </select>
                                     <select id="director-fps-select" onchange="setDirectorFrameRate(this.value)" aria-label="Broadcast frame rate" style="flex:1; min-width:95px;">
                                         <option value="24">24 FPS (Stable)</option>
@@ -1957,7 +1957,7 @@
 
     <!-- Permanent in-viewport Broadcast Media Stage (outside display:none tabs/#main-ui so WebRTC video decoders & stream canvas never pause) -->
     <div id="broadcast-media-stage" aria-hidden="true" style="position:fixed; left:0; top:0; width:2px; height:2px; opacity:0.01; pointer-events:none; overflow:hidden; z-index:-1;">
-        <canvas id="director-stream-canvas" width="1280" height="720" style="width:2px; height:2px; display:block;"></canvas>
+        <canvas id="director-stream-canvas" width="1920" height="1080" style="width:2px; height:2px; display:block;"></canvas>
         <div id="webrtc-video-pool" style="width:2px; height:2px; overflow:hidden;"></div>
     </div>
 
@@ -3754,25 +3754,42 @@
 
         function syncPhaseButtonLabel() {
             const btn = document.getElementById('phase-btn');
+            const clockBtn = document.getElementById('clock-toggle-btn');
+            const clockControls = document.getElementById('clock-controls');
             const settings = getMatchSettings();
             const knockout = isKnockoutMatch();
-            const isMatchEnded = matchData.status === 'FINISHED' || matchData.status === 'FT';
+            const status = matchData.status;
+            const isTied = (Number(matchData.scoreA) || 0) === (Number(matchData.scoreB) || 0);
+            const canContinueAfterFT = status === 'FT' && knockout && isTied && (settings.extraTime || settings.penalties);
+            const isMatchEnded = status === 'FINISHED' || (status === 'FT' && !canContinueAfterFT);
+            const isRunningPhase = ['1H', '2H', 'ET1', 'ET2'].includes(status);
+
             const editLineupsBtn = document.getElementById('btn-edit-lineups');
-            if (editLineupsBtn) editLineupsBtn.style.display = matchData.status === 'Pending' ? 'block' : 'none';
-            document.getElementById('clock-controls').style.display = isMatchEnded ? 'none' : 'flex';
-            document.getElementById('penalties-ui').style.display = matchData.status === 'PEN' ? 'flex' : 'none';
-            document.getElementById('pen-score-display').style.display = (matchData.status === 'PEN' || (matchData.penalties?.A || matchData.penalties?.B)) ? 'block' : 'none';
-            if(matchData.status === 'Pending') btn.innerText = 'Kickoff (1st Half)';
-            if(matchData.status === 'HT') btn.innerText = 'Start 2nd Half';
-            if(matchData.status === '2H') btn.innerText = (knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) ? 'End 2nd Half (Go to ET)' : 'End Match';
-            if(matchData.status === 'FT') {
-                if(knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) btn.innerText = 'Start Extra Time';
-                else if(knockout && matchData.scoreA === matchData.scoreB && settings.penalties) btn.innerText = 'Start Penalties';
-            }
-            if(matchData.status === 'ET1') btn.innerText = 'End ET 1st Half';
-            if(matchData.status === 'ET HT') btn.innerText = 'Start ET 2nd Half';
-            if(matchData.status === 'ET2') btn.innerText = settings.penalties ? 'End Extra Time' : 'End Match';
-            if(matchData.status === 'PEN') btn.innerText = 'End Match';
+            if (editLineupsBtn) editLineupsBtn.style.display = status === 'Pending' ? 'inline-flex' : 'none';
+            if (clockControls) clockControls.style.display = isMatchEnded ? 'none' : 'flex';
+            if (clockBtn) clockBtn.style.display = isRunningPhase ? 'inline-flex' : 'none';
+            document.getElementById('penalties-ui').style.display = status === 'PEN' ? 'flex' : 'none';
+            document.getElementById('pen-score-display').style.display = (status === 'PEN' || (matchData.penalties?.A || matchData.penalties?.B)) ? 'block' : 'none';
+
+            if (!btn) return;
+            const isStartAction = ['Pending', 'HT', 'FT', 'ET HT'].includes(status);
+            btn.classList.toggle('ctrl-btn-primary', isStartAction);
+            btn.classList.toggle('ctrl-btn-warn', !isStartAction);
+
+            if (status === 'Pending') btn.innerText = 'Kickoff (1st Half)';
+            else if (status === '1H') btn.innerText = 'End 1st Half';
+            else if (status === 'HT') btn.innerText = 'Start 2nd Half';
+            else if (status === '2H') {
+                if (knockout && isTied && settings.extraTime) btn.innerText = 'End 2nd Half (Go to ET)';
+                else if (knockout && isTied && settings.penalties) btn.innerText = 'End 2nd Half (Penalties)';
+                else btn.innerText = 'End Match';
+            } else if (status === 'FT') {
+                if (knockout && isTied && settings.extraTime) btn.innerText = 'Start Extra Time';
+                else if (knockout && isTied && settings.penalties) btn.innerText = 'Start Penalties';
+            } else if (status === 'ET1') btn.innerText = 'End ET 1st Half';
+            else if (status === 'ET HT') btn.innerText = 'Start ET 2nd Half';
+            else if (status === 'ET2') btn.innerText = (isTied && settings.penalties) ? 'End ET (Penalties)' : 'End Match';
+            else if (status === 'PEN') btn.innerText = 'End Match';
         }
         const getPenaltyPool = (team) => {
             const lineup = matchData[`lineup${team}`];
@@ -4259,7 +4276,9 @@
                 }
                 matchData.status = '1H'; 
                 document.getElementById('match-phase-badge').innerText = formatPhaseLabel('1H'); 
-                document.getElementById('btn-edit-lineups').style.display='none';
+                syncPhaseButtonLabel();
+            } else if (!['1H', '2H', 'ET1', 'ET2'].includes(matchData.status)) {
+                return showWarning("Use the phase button to start the next half.");
             }
 
             if (isClockRunning) {
@@ -4703,7 +4722,7 @@
                 }
 
                 updateStatDisplays();
-                if (key === 'goals') updatePenaltyButton();
+                if (key === 'goals') { updatePenaltyButton(); syncPhaseButtonLabel(); }
                 await persistMatchStatsAndRatings(res.ratingDeltas);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${key.replace(/([A-Z])/g, ' $1')} updated (${res.cascaded.join(', ')}).`);
@@ -4754,7 +4773,7 @@
                 document.getElementById('event-modal').style.display = 'none';
                 pendingStat = null;
                 updateStatDisplays();
-                if (key === 'goals') updatePenaltyButton();
+                if (key === 'goals') { updatePenaltyButton(); syncPhaseButtonLabel(); }
                 await persistMatchStatsAndRatings(res.ratingDeltas);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${p} — ${res.cascaded.join(', ')}`);
@@ -4809,6 +4828,7 @@
                 document.getElementById('recall-modal').style.display = 'none';
                 updateStatDisplays();
                 updatePenaltyButton();
+                syncPhaseButtonLabel();
                 await persistMatchStatsAndRatings(res.ratingDeltas);
                 const cascadeNote = res.cascaded.length > 0 ? ` • ${res.cascaded.join(', ')}` : '';
                 showSuccess(`Event recalled (${reason})${cascadeNote}.`);

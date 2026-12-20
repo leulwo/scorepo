@@ -971,7 +971,7 @@
 <body class="mode-overlay">
 
     <!-- Canvas Compositor (native 720p default matches mobile feeds 1:1 for steady crisp 30fps; scales up to 1080p on demand) -->
-    <canvas id="stream-canvas" width="1280" height="720"></canvas>
+    <canvas id="stream-canvas" width="1920" height="1080"></canvas>
 
     <!-- Local phone camera viewfinder for mode=camera -->
     <video id="camera-video" autoplay playsinline muted></video>
@@ -1240,8 +1240,8 @@
         let wakeLockObj = null;
 
         // Canvas Dimensions (native 720p @ 30fps default for steady crisp broadcast)
-        let canvasW = 1280;
-        let canvasH = 720;
+        let canvasW = 1920;
+        let canvasH = 1080;
         let targetFps = 30;
         let framePacer = null;
         const scorebugCache = createScorebugCache({
