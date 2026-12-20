@@ -365,6 +365,10 @@
                 </div>
                 <div class="mc-big-score" style="display:flex; flex-direction:column; align-items:center;">
                     <span id="mc-score-wrap"><span id="mc-score-a">0</span> - <span id="mc-score-b">0</span></span>
+                    <span id="mc-kickoff-wrap" style="display:none; flex-direction:column; align-items:center; gap:4px; line-height:1.15; text-align:center;">
+                        <span id="mc-kickoff-time" style="font-size:28px; font-weight:900; letter-spacing:-0.03em; color:var(--text-primary); font-variant-numeric:tabular-nums;">VS</span>
+                        <span id="mc-kickoff-date" style="font-size:12px; font-weight:600; color:var(--text-secondary); letter-spacing:0.01em;"></span>
+                    </span>
                     <span id="mc-pens" style="font-size:18px; color:var(--text-muted); display:none;">(0) - (0)</span>
                 </div>
                 <div class="mc-team" onclick="if(window.currentMatch) viewTeamProfile(window.currentMatch.teamB.id)">
@@ -1125,8 +1129,8 @@
         <div class="modal-content">
             <h2>Schedule Match</h2>
             <label>Match Date</label><input type="date" id="sched-date">
-            <div style="display:flex; gap:10px;"><input type="text" id="sched-time" placeholder="Time (e.g. 18:00)"
-                    style="flex:1;"></div>
+            <label>Kickoff Time</label>
+            <div style="display:flex; gap:10px;"><input type="time" id="sched-time" step="60" style="flex:1;"></div>
             <button onclick="saveSchedule()">Save Schedule</button>
             <button style="background:var(--bg-surface-3); color:var(--text-primary);"
                 onclick="document.getElementById('modal-schedule').style.display='none'">Cancel</button>
@@ -1152,7 +1156,7 @@
                     </div>
                     <div>
                         <label style="font-size:11px; margin-bottom:4px; display:block;">Kickoff Time</label>
-                        <input type="text" id="em-time" placeholder="e.g. 18:00" style="margin:0;">
+                        <input type="time" id="em-time" step="60" style="margin:0;">
                     </div>
                 </div>
             </div>
@@ -1471,7 +1475,8 @@
                 <option>Away Team</option>
             </select><label style="display:block; text-align:left; font-size:12px; margin-bottom:5px;">Match
                 Date</label><input type="date" id="m-date">
-            <div style="display:flex; gap:10px;"><input type="text" id="m-time" placeholder="Time/Info (e.g. 18:00)"
+            <label style="display:block; text-align:left; font-size:12px; margin-bottom:5px;">Kickoff Time</label>
+            <div style="display:flex; gap:10px;"><input type="time" id="m-time" step="60"
                     style="flex:1; margin-bottom:15px;"></div>
             <select id="m-label" style="margin-bottom:15px;">
                 <option value="">Select Match Stage (Optional)</option>
@@ -1563,7 +1568,7 @@
                 </div>
                 <div>
                     <label style="display:block; font-size:11px; color:var(--text-secondary); margin-bottom:4px;">Default Kickoff (Optional)</label>
-                    <input type="text" id="draw-default-time" placeholder="e.g. 16:00 or TBD" onchange="previewTournamentDraw()" style="margin:0;">
+                    <input type="time" id="draw-default-time" step="60" onchange="previewTournamentDraw()" style="margin:0;">
                 </div>
             </div>
 
@@ -3269,10 +3274,24 @@
             const sideMenu = document.getElementById('side-menu');
             if (sideMenu && sideMenu.classList.contains('open')) closeSideMenu();
         });
+        const normalizeTimeInputValue = (raw) => {
+            const s = String(raw || '').trim();
+            const m = s.match(/^(\d{1,2}):(\d{2})$/);
+            if (!m) return '';
+            const hh = Number(m[1]), mm = Number(m[2]);
+            if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return '';
+            return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        };
+        document.addEventListener('click', (e) => {
+            const el = e.target;
+            if (el && el.tagName === 'INPUT' && (el.type === 'date' || el.type === 'time') && !el.disabled && !el.readOnly) {
+                try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) {}
+            }
+        });
         window.openScheduleModal = () => {
             if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
             document.getElementById('sched-date').value = window.currentMatch.matchDate || '';
-            document.getElementById('sched-time').value = (window.currentMatch.timeInfo && window.currentMatch.timeInfo !== 'TBD') ? window.currentMatch.timeInfo : '';
+            document.getElementById('sched-time').value = normalizeTimeInputValue(window.currentMatch.timeInfo);
             document.getElementById('modal-schedule').style.display = 'flex';
         };
         window.openEditMatchModal = () => {
@@ -3296,7 +3315,7 @@
             }
             document.getElementById('em-label').value = m.matchLabel || '';
             document.getElementById('em-date').value = m.matchDate || '';
-            document.getElementById('em-time').value = (m.timeInfo && m.timeInfo !== 'TBD') ? m.timeInfo : '';
+            document.getElementById('em-time').value = normalizeTimeInputValue(m.timeInfo);
             document.getElementById('em-official').checked = m.isOfficial !== false;
             document.getElementById('modal-edit-match').style.display = 'flex';
         };
@@ -7761,23 +7780,40 @@
                 document.getElementById('mc-logo-b').src = m.teamB.logo; document.getElementById('mc-name-b').innerHTML = `${rBHtml} ${m.teamB.name}`;
 
                 const scoreWrap = document.getElementById('mc-score-wrap');
+                const kickoffWrap = document.getElementById('mc-kickoff-wrap');
+                const kickoffTimeEl = document.getElementById('mc-kickoff-time');
+                const kickoffDateEl = document.getElementById('mc-kickoff-date');
+                const mcClockEl = document.getElementById('mc-clock');
                 if (m.status === 'Pending') {
                     if (scoreWrap) scoreWrap.style.display = 'none';
                     document.getElementById('mc-score-a').innerText = '0'; document.getElementById('mc-score-b').innerText = '0';
                     const cleanedT = cleanMatchTime(m.timeInfo);
-                    const kickoffTxt = [m.matchDate ? formatDateLabel(m.matchDate) : '', (cleanedT && cleanedT !== 'TBD') ? cleanedT : ''].filter(Boolean).join(' • ');
-                    document.getElementById('mc-clock').innerText = kickoffTxt || 'Upcoming Fixture';
+                    const hasTime = cleanedT && cleanedT !== 'TBD';
+                    const dateTxt = m.matchDate ? formatDateLabel(m.matchDate) : '';
+                    if (kickoffWrap) kickoffWrap.style.display = 'flex';
+                    if (kickoffTimeEl) kickoffTimeEl.innerText = hasTime ? cleanedT : 'VS';
+                    if (kickoffDateEl) {
+                        kickoffDateEl.innerText = dateTxt;
+                        kickoffDateEl.style.display = dateTxt ? '' : 'none';
+                    }
+                    if (mcClockEl) {
+                        mcClockEl.innerText = '';
+                        mcClockEl.style.display = 'none';
+                        mcClockEl.classList.remove('live-match-clock');
+                    }
                     document.getElementById('mc-pens').style.display = 'none';
                 } else {
                     if (scoreWrap) scoreWrap.style.display = '';
+                    if (kickoffWrap) kickoffWrap.style.display = 'none';
+                    if (mcClockEl) mcClockEl.style.display = '';
                     document.getElementById('mc-score-a').innerText = m.scoreA || 0; document.getElementById('mc-score-b').innerText = m.scoreB || 0;
                     if (isLiveMatch(m)) {
-                        document.getElementById('mc-clock').innerText = getDisplayMinute(m.status, m.rawSeconds, m);
-                        document.getElementById('mc-clock').classList.add('live-match-clock');
-                        document.getElementById('mc-clock').setAttribute('data-match-id', m.id);
+                        mcClockEl.innerText = getDisplayMinute(m.status, m.rawSeconds, m);
+                        mcClockEl.classList.add('live-match-clock');
+                        mcClockEl.setAttribute('data-match-id', m.id);
                     } else {
-                        document.getElementById('mc-clock').innerText = getDisplayMinute(m.status, m.rawSeconds, m);
-                        document.getElementById('mc-clock').classList.remove('live-match-clock');
+                        mcClockEl.innerText = getDisplayMinute(m.status, m.rawSeconds, m);
+                        mcClockEl.classList.remove('live-match-clock');
                     }
                     if (m.status === 'PEN' || (isFinishedMatch(m) && (m.penalties?.A > 0 || m.penalties?.B > 0))) { document.getElementById('mc-pens').innerText = `(Pen: ${m.penalties?.A || 0} - ${m.penalties?.B || 0})`; document.getElementById('mc-pens').style.display = 'block'; } else { document.getElementById('mc-pens').style.display = 'none'; }
                 }
