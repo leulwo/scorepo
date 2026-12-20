@@ -3649,11 +3649,12 @@
                     section += `<table class="lb-table group-table"><tr><th>#</th><th>Team</th><th>PL</th><th>W</th><th>D</th><th>L</th><th>+/-</th><th>GD</th><th>PTS</th></tr>`;
                     const tSettings = buildTournamentSettings(tourney.typeKey, tourney.settings);
                     const totalRows = sorted.length;
+                    const hasPlayedMatches = sorted.some((team) => team.p > 0);
                     const rawPromo = meta.usesGroups
                         ? (tourney.settings?.promoSpots !== undefined ? tSettings.promoSpots : (parseInt(tSettings.qualifiersPerGroup, 10) || 2))
                         : (tSettings.promoSpots ?? 2);
-                    const promoCount = Math.min(totalRows, Math.max(0, parseInt(rawPromo, 10) || 0));
-                    const relegCount = Math.min(Math.max(0, totalRows - promoCount), Math.max(0, parseInt(tSettings.relegSpots, 10) || 0));
+                    const promoCount = hasPlayedMatches ? Math.min(totalRows, Math.max(0, parseInt(rawPromo, 10) || 0)) : 0;
+                    const relegCount = hasPlayedMatches ? Math.min(Math.max(0, totalRows - promoCount), Math.max(0, parseInt(tSettings.relegSpots, 10) || 0)) : 0;
                     sorted.forEach((team, index) => {
                         const rowClasses = [];
                         if (promoCount > 0 && index < promoCount) rowClasses.push('zone-promo');

@@ -2052,10 +2052,11 @@
                 const themeCls = validStandingsThemes.includes(currentTheme) ? currentTheme : 't-table-light';
                 const rightFooter = rows.length > 16 ? `TOP 16 OF ${rows.length} TEAMS` : 'SCOREPO LIVE';
                 const totalR = visibleRows.length;
+                const hasPlayedMatches = visibleRows.some(r => r.p > 0);
                 const rawPromo = activeTourney?.settings?.promoSpots !== undefined ? parseInt(activeTourney.settings.promoSpots, 10) : 2;
                 const rawReleg = activeTourney?.settings?.relegSpots !== undefined ? parseInt(activeTourney.settings.relegSpots, 10) : 2;
-                const promoCount = Math.min(totalR, Math.max(0, Number.isNaN(rawPromo) ? 2 : rawPromo));
-                const relegCount = Math.min(Math.max(0, totalR - promoCount), Math.max(0, Number.isNaN(rawReleg) ? 2 : rawReleg));
+                const promoCount = hasPlayedMatches ? Math.min(totalR, Math.max(0, Number.isNaN(rawPromo) ? 2 : rawPromo)) : 0;
+                const relegCount = hasPlayedMatches ? Math.min(Math.max(0, totalR - promoCount), Math.max(0, Number.isNaN(rawReleg) ? 2 : rawReleg)) : 0;
                 const promoLbl = activeTourney?.settings?.promoLabel || 'PROMOTION';
                 const relegLbl = activeTourney?.settings?.relegLabel || 'RELEGATION';
                 const legendHtml = (promoCount > 0 || relegCount > 0)
