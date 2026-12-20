@@ -920,7 +920,8 @@
         .t-d-multi-team { display: flex; align-items: center; gap: 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 800; text-transform: uppercase; min-width: 0; }
         .t-d-multi-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .t-d-multi-team img { width: 54px; height: 54px; object-fit: contain; flex-shrink: 0; }
-        .t-d-multi-vs { font-family: 'Anton', 'Impact', sans-serif; font-size: 40px; color: #4ade80; min-width: 112px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .t-d-multi-center { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+        .t-d-multi-vs { font-family: 'Anton', 'Impact', sans-serif; font-size: 40px; color: #4ade80; min-width: 112px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; }
         .t-d-multi-meta { font-size: 13px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; text-align: center; white-space: nowrap; }
         .t-d-multi.is-compact .t-d-multi-list { gap: 8px; }
         .t-d-multi.is-compact .t-d-multi-row { padding: 10px 16px; }
@@ -928,6 +929,18 @@
         .t-d-multi.is-compact .t-d-multi-team img { width: 40px; height: 40px; }
         .t-d-multi.is-compact .t-d-multi-vs { font-size: 30px; min-width: 88px; }
         .t-d-multi.is-compact .t-d-multi-meta { font-size: 11px; }
+        .t-w-multi.is-dense .t-w-multi-list { gap: 6px; }
+        .t-w-multi.is-dense .t-w-multi-row { padding: 8px 16px; }
+        .t-w-multi.is-dense .t-w-multi-team { font-size: 18px; gap: 8px; }
+        .t-w-multi.is-dense .t-w-multi-team img { width: 32px; height: 32px; }
+        .t-w-multi.is-dense .t-w-multi-score { font-size: 26px; padding: 4px 14px; }
+        .t-w-multi.is-dense .t-w-multi-meta { font-size: 10px; }
+        .t-d-multi.is-dense .t-d-multi-list { gap: 6px; }
+        .t-d-multi.is-dense .t-d-multi-row { padding: 8px 14px; }
+        .t-d-multi.is-dense .t-d-multi-team { font-size: 18px; gap: 8px; }
+        .t-d-multi.is-dense .t-d-multi-team img { width: 32px; height: 32px; }
+        .t-d-multi.is-dense .t-d-multi-vs { font-size: 25px; min-width: 78px; }
+        .t-d-multi.is-dense .t-d-multi-meta { font-size: 10px; }
 
         /* ===== THEME: STANDINGS TABLE (LIGHT EDITORIAL & DARK BROADCAST) ===== */
         .t-table-light, .t-table-dark {
@@ -1146,11 +1159,17 @@
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[m]));
 
+        const isPendingStatus = (status) => {
+            const s = String(status || '').trim().toLowerCase();
+            return !s || ['pending', 'scheduled', 'upcoming', 'tbd'].includes(s);
+        };
+
         const cleanMatchTime = (raw = '') => {
             const str = String(raw || '').trim();
-            if (!str || str === '---' || str === 'TBD') return str === 'TBD' ? 'TBD' : '';
-            const m = str.match(/\b(\d{1,2}:\d{2}(?:\s?[AP]M)?)\b/i);
-            return m ? m[1] : str;
+            if (!str || str === '---' || /^n\/a$/i.test(str) || /\btbd\b/i.test(str)) return '';
+            const m = str.match(/\b(\d{1,2}:\d{2}(?:\s?[AP]M)?|\d{1,2}\s?[AP]M)\b/i);
+            if (m) return m[1].toUpperCase();
+            return str;
         };
 
         const formatShortDate = (dateStr = '') => {
@@ -1244,6 +1263,7 @@
         let studioAuthorized = false;
         let currentType = 'result'; // 'result' | 'fixture' | 'standings'
         let currentSelectionMode = 'single'; // 'single' | 'multiple'
+        const MAX_MULTI_MATCHES = 10;
         let currentTheme = 't-split-ft';
         let selectedMatchIds = new Set();
 
@@ -1430,7 +1450,7 @@
                 const visible = getFilteredMatches();
                 if (visible.length > 0) {
                     const firstRoundKey = getMatchRoundInfo(visible[0]).key;
-                    const sameRound = visible.filter(m => getMatchRoundInfo(m).key === firstRoundKey).slice(0, 8);
+                    const sameRound = visible.filter(m => getMatchRoundInfo(m).key === firstRoundKey).slice(0, MAX_MULTI_MATCHES);
                     selectedMatchIds = new Set(sameRound.map(m => m.id));
                 }
             }
@@ -1460,7 +1480,7 @@
 
         function detectGraphicTypeFromMatches(matches = []) {
             if (!matches || matches.length === 0) return currentType;
-            return matches.every(m => !m.status || m.status === 'Pending') ? 'fixture' : 'result';
+            return matches.every(m => isPendingStatus(m.status)) ? 'fixture' : 'result';
         }
 
         function applyAutoGraphicType(matches = []) {
@@ -1510,7 +1530,7 @@
         window.onMatchweekFilterChange = () => {
             const visible = getFilteredMatches();
             if (currentSelectionMode === 'multiple' && visible.length > 0) {
-                selectedMatchIds = new Set(visible.slice(0, 8).map(m => m.id));
+                selectedMatchIds = new Set(visible.slice(0, MAX_MULTI_MATCHES).map(m => m.id));
             } else if (visible.length > 0 && !visible.some(m => selectedMatchIds.has(m.id))) {
                 selectedMatchIds = new Set([visible[0].id]);
             }
@@ -1531,7 +1551,7 @@
         window.selectAllVisibleMatches = () => {
             const visible = getFilteredMatches();
             if (visible.length === 0) return;
-            const target = visible.slice(0, 8);
+            const target = visible.slice(0, MAX_MULTI_MATCHES);
             const allChecked = target.every(m => selectedMatchIds.has(m.id));
             if (allChecked) {
                 selectedMatchIds.clear();
@@ -1552,7 +1572,7 @@
             if (mwSel && [...mwSel.options].some(o => o.value === roundKey)) {
                 mwSel.value = roundKey;
             }
-            const matchesInRound = allMatches.filter(m => getMatchRoundInfo(m).key === roundKey).slice(0, 8);
+            const matchesInRound = allMatches.filter(m => getMatchRoundInfo(m).key === roundKey).slice(0, MAX_MULTI_MATCHES);
             selectedMatchIds = new Set(matchesInRound.map(m => m.id));
             applyAutoGraphicType(matchesInRound);
             renderMatchesList();
@@ -1579,16 +1599,16 @@
 
             if (countMeta) {
                 const n = selectedMatchIds.size;
-                countMeta.innerText = n > 8 && currentSelectionMode === 'multiple'
-                    ? `${n} selected (first 8 shown)`
+                countMeta.innerText = n > MAX_MULTI_MATCHES && currentSelectionMode === 'multiple'
+                    ? `${n} selected (first ${MAX_MULTI_MATCHES} shown)`
                     : `${n} selected`;
             }
 
             const selAllBtn = document.getElementById('btn-select-mw');
             if (selAllBtn && currentSelectionMode === 'multiple') {
-                const target = filtered.slice(0, 8);
+                const target = filtered.slice(0, MAX_MULTI_MATCHES);
                 const allChecked = target.length > 0 && target.every(m => selectedMatchIds.has(m.id));
-                selAllBtn.innerText = allChecked ? 'Clear' : (filtered.length > 8 ? 'Top 8' : 'Select All');
+                selAllBtn.innerText = allChecked ? 'Clear' : (filtered.length > MAX_MULTI_MATCHES ? `Top ${MAX_MULTI_MATCHES}` : 'Select All');
             }
 
             if (filtered.length === 0) {
@@ -1614,12 +1634,12 @@
                 </div>`;
                 matches.forEach(m => {
                     const isSel = selectedMatchIds.has(m.id);
-                    const isPending = !m.status || m.status === 'Pending';
+                    const isPending = isPendingStatus(m.status);
                     const isFinished = ['FINISHED', 'FT'].includes(m.status);
                     const isLive = !isPending && !isFinished;
                     const dateTxt = formatShortDate(m.matchDate);
                     const timeTxt = cleanMatchTime(m.timeInfo);
-                    const dateMeta = [dateTxt, timeTxt && timeTxt !== 'TBD' ? timeTxt : ''].filter(Boolean).join(' • ') || (isPending ? 'Date TBD' : '');
+                    const dateMeta = [dateTxt, timeTxt].filter(Boolean).join(' • ');
 
                     const statusBadge = isLive
                         ? `<span class="m-pill live">LIVE</span>`
@@ -1941,7 +1961,7 @@
 
             if (metaBar) {
                 const badgeInfo = mwSegment ? ` • ${mwSegment}` : '';
-                metaBar.innerText = `1080 × 1080 • ${currentSelectionMode === 'multiple' ? `${Math.min(mData.length, 8)} Matches` : 'Single Match'}${badgeInfo}`;
+                metaBar.innerText = `1080 × 1080 • ${currentSelectionMode === 'multiple' ? `${Math.min(mData.length, MAX_MULTI_MATCHES)} Matches` : 'Single Match'}${badgeInfo}`;
             }
 
             const getShortCode = (teamOrName = '') => {
@@ -2117,7 +2137,7 @@
                 const mainSize = headerText.length > 10 ? 114 : (headerText.length > 6 ? 142 : 164);
                 const datePart = formatShortDate(m.matchDate);
                 const timePart = cleanMatchTime(m.timeInfo);
-                const venueLine = [datePart, timePart].filter(Boolean).join(' • ') || 'KICKOFF TBD';
+                const venueLine = [datePart, timePart].filter(Boolean).join(' • ') || mwSegment || 'UPCOMING FIXTURE';
 
                 html = `<div class="t-red-md">
                     <div class="t-red-md-top">
@@ -2168,7 +2188,7 @@
                 </div>`;
             } else if (currentTheme === 't-dark-md') {
                 const m = mData[0];
-                const schedLine = [formatShortDate(m.matchDate), cleanMatchTime(m.timeInfo) || 'TBD'].filter(Boolean).join(' • ');
+                const schedLine = [formatShortDate(m.matchDate), cleanMatchTime(m.timeInfo)].filter(Boolean).join(' • ') || mwSegment || 'UPCOMING FIXTURE';
                 html = `<div class="t-dark-md">
                     <div class="t-dark-md-badge">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     <div class="t-dark-md-text">${escapeHtml(headerText)}</div>
@@ -2218,16 +2238,16 @@
                     </div>
                 </div>`;
             } else if (currentTheme === 't-w-multi') {
-                const displayMatches = mData.slice(0, 8);
-                const compactClass = displayMatches.length >= 5 ? 'is-compact' : '';
-                html = `<div class="t-w-multi ${compactClass}">
+                const displayMatches = mData.slice(0, MAX_MULTI_MATCHES);
+                const sizeClass = displayMatches.length >= 9 ? 'is-dense' : (displayMatches.length >= 5 ? 'is-compact' : '');
+                html = `<div class="t-w-multi ${sizeClass}">
                     <div class="t-w-multi-head">
                         <div class="t-w-multi-title">${escapeHtml(headerText)}</div>
                         <div class="t-w-multi-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     </div>
                     <div class="t-w-multi-list">`;
                 displayMatches.forEach(m => {
-                    const isPending = !m.status || m.status === 'Pending';
+                    const isPending = isPendingStatus(m.status);
                     const statusStr = isPending ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA ?? '-'} - ${m.scoreB ?? '-'}`;
                     const mInfo = getMatchRoundInfo(m);
                     const subMeta = [
@@ -2245,16 +2265,16 @@
                 });
                 html += `</div></div>`;
             } else if (currentTheme === 't-d-multi') {
-                const displayMatches = mData.slice(0, 8);
-                const compactClass = displayMatches.length >= 5 ? 'is-compact' : '';
-                html = `<div class="t-d-multi ${compactClass}">
+                const displayMatches = mData.slice(0, MAX_MULTI_MATCHES);
+                const sizeClass = displayMatches.length >= 9 ? 'is-dense' : (displayMatches.length >= 5 ? 'is-compact' : '');
+                html = `<div class="t-d-multi ${sizeClass}">
                     <div class="t-d-multi-head">
                         <div class="t-d-multi-title">${escapeHtml(headerText)}</div>
                         <div class="t-d-multi-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
                     </div>
                     <div class="t-d-multi-list">`;
                 displayMatches.forEach(m => {
-                    const isPending = !m.status || m.status === 'Pending';
+                    const isPending = isPendingStatus(m.status);
                     const statusStr = isPending ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA ?? '-'} - ${m.scoreB ?? '-'}`;
                     const mInfo = getMatchRoundInfo(m);
                     const subMeta = [
@@ -2263,7 +2283,7 @@
                     ].filter(Boolean).join(' • ');
                     html += `<div class="t-d-multi-row">
                         <div class="t-d-multi-team"><img src="${escapeHtml(m.teamA?.logo || 'logo.png')}"><span>${escapeHtml(m.teamA?.name || 'Team A')}</span></div>
-                        <div>
+                        <div class="t-d-multi-center">
                             <div class="t-d-multi-vs">${escapeHtml(statusStr)}</div>
                             ${subMeta ? `<div class="t-d-multi-meta">${escapeHtml(subMeta)}</div>` : ''}
                         </div>
