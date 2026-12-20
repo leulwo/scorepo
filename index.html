@@ -478,8 +478,8 @@
                 <div id="mc-stats-container"></div>
             </div>
             <div id="mc-tab-lineups" class="view-section">
-                <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
-                    <button class="action-pill" onclick="downloadLineupImage()"><svg
+                <div id="mc-export-lineup-wrap" style="display:none; justify-content:flex-end; margin-bottom:12px;">
+                    <button id="mc-export-lineup-btn" class="action-pill" onclick="downloadLineupImage()"><svg
                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             style="width:15px; height:15px;">
                             <path d="M12 3v12"></path>
@@ -552,10 +552,10 @@
                 <div id="tc-format"
                     style="font-size:12px; color:var(--primary); margin-top:5px; text-transform:uppercase; letter-spacing:1px;">
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px;">
+                <div id="tc-tools-row" style="display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px;">
                     <button id="tc-settings-btn" class="action-pill" onclick="openTournamentSettings()" style="display:none;"
                         title="Tournament Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>Settings</span></button>
-                    <button id="tc-weather-btn" class="action-pill" onclick="getTournamentWeather()"
+                    <button id="tc-weather-btn" class="action-pill" onclick="getTournamentWeather()" style="display:none;"
                         title="Tournament Weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg><span>Weather</span></button>
                     <button id="tc-graphics-btn" class="action-pill is-accent-outline" onclick="getTournamentGraphics()" style="display:none;"
                         title="Export Graphics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><span>Graphic Studio</span></button>
@@ -584,8 +584,8 @@
             <div id="tc-tab-home" class="view-section active">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                     <h3 class="section-title" style="border:none; margin:0; padding:0;">Brackets & Standings</h3>
-                    <button onclick="printBracket()"
-                        style="background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px; font-family:inherit; display:flex; align-items:center;"><svg
+                    <button id="tc-print-btn" onclick="printBracket()"
+                        style="display:none; background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:12px; font-family:inherit; align-items:center;"><svg
                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             style="width:14px; height:14px; margin-right:6px;">
                             <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -2108,13 +2108,13 @@
         
         window.activeTournamentId = null;
         window.getTournamentWeather = () => {
-            if (!window.activeTournamentId) return;
+            if (!window.activeTournamentId || !canManageTournament(window.activeTournamentId)) return;
             const t = window.allTournaments.find(t => t.id === window.activeTournamentId);
             const loc = t?.settings?.location || '';
             window.location.href = `weather.html?location=${encodeURIComponent(loc)}`;
         };
         window.getTournamentGraphics = () => {
-            if (!window.activeTournamentId) return;
+            if (!window.activeTournamentId || !canManageTournament(window.activeTournamentId)) return;
             window.location.href = `graphics.html?tournamentId=${window.activeTournamentId}`;
         };
         const svgIcons = {
@@ -3822,14 +3822,16 @@
             renderTopLeagues();
 
             if (window.currentMatch) {
-                document.getElementById('mc-admin-buttons').style.display = canManageMatch(window.currentMatch) ? 'flex' : 'none';
+                syncMatchCenterRoleControls(window.currentMatch);
                 updateMatchFollowButton();
             }
             renderAnnouncements();
             renderTeamsTab();
             if (activeTournamentId) {
+                syncTournamentHubRoleControls(activeTournamentId);
                 let t = allTournaments.find(x => x.id === activeTournamentId);
                 if (t) buildTournamentBrackets(t);
+                renderTournamentTeams(activeTournamentId);
                 syncDrawButtonState(activeTournamentId);
             }
             if (pendingOpenTournamentId && allTournaments.some(t => t.id === pendingOpenTournamentId)) {
@@ -6563,8 +6565,9 @@
                     bodyHtml = `<div style="color:var(--text-secondary); font-size:13px; line-height:1.5; white-space:pre-wrap;">${n.body ? n.body.replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''}</div>`;
                 }
 
+                const canDeletePost = userRole === 'super_admin' || (n.tournamentId && canManageTournament(n.tournamentId));
                 html += `<div class="news-item" data-news-id="${id}" style="position:relative; cursor:pointer;" onclick="openNewsComments('${id}')">
-                            ${isAdmin ? `<button class="news-delete-btn" onclick="event.stopPropagation(); deleteNews('${id}')" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>` : ''}
+                            ${canDeletePost ? `<button class="news-delete-btn" onclick="event.stopPropagation(); deleteNews('${id}')" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>` : ''}
                             <div style="font-size:11px; color:var(--text-tertiary); margin-bottom:6px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">${n.date}</div>
                             ${labelRow}
                             <div>
@@ -7291,6 +7294,49 @@
             renderTournamentMatches(tId);
         };
 
+        function syncTournamentHubRoleControls(id) {
+            const tourney = window.allTournaments.find(t => t.id === id);
+            const isManager = !!id && canManageTournament(id);
+            const toolsRow = document.getElementById('tc-tools-row');
+            const settingsBtn = document.getElementById('tc-settings-btn');
+            const weatherBtn = document.getElementById('tc-weather-btn');
+            const graphicsBtn = document.getElementById('tc-graphics-btn');
+            const orgBtns = document.getElementById('tc-organizer-btns');
+            const printBtn = document.getElementById('tc-print-btn');
+
+            if (toolsRow) toolsRow.style.display = isManager ? 'flex' : 'none';
+            if (settingsBtn) settingsBtn.style.display = isManager ? 'inline-flex' : 'none';
+            if (weatherBtn) weatherBtn.style.display = isManager ? 'inline-flex' : 'none';
+            if (graphicsBtn) graphicsBtn.style.display = isManager ? 'inline-flex' : 'none';
+            if (orgBtns) orgBtns.style.display = isManager ? 'flex' : 'none';
+            if (printBtn) printBtn.style.display = isManager ? 'inline-flex' : 'none';
+
+            // Frozen / Revoked banner — visible only to super_admin or the tournament's organizer
+            const frozenBanner = document.getElementById('tc-frozen-banner');
+            if (frozenBanner && tourney) {
+                const emailNorm = (currentUserEmail || '').trim().toLowerCase();
+                const isAssociatedOrganizer = userRole === 'super_admin'
+                    || (auth.currentUser && tourney.ownerId && tourney.ownerId === auth.currentUser.uid)
+                    || (emailNorm && typeof tourney.organizerEmail === 'string' && tourney.organizerEmail.trim().toLowerCase() === emailNorm)
+                    || (emailNorm && Array.isArray(tourney.organizerEmails) && tourney.organizerEmails.some(e => typeof e === 'string' && e.trim().toLowerCase() === emailNorm));
+                const now = new Date();
+                const expiresAt = tourney.expiresAt ? (tourney.expiresAt.toDate ? tourney.expiresAt.toDate() : new Date(tourney.expiresAt)) : null;
+                const isRevoked = isTournamentRevoked(tourney);
+                const isFrozen = expiresAt && expiresAt < now;
+                if (isAssociatedOrganizer && isRevoked) {
+                    frozenBanner.style.display = 'flex';
+                    const txt = frozenBanner.querySelector('span');
+                    if (txt) txt.innerText = 'This tournament has been revoked by the administrator.';
+                } else if (isAssociatedOrganizer && isFrozen) {
+                    frozenBanner.style.display = 'flex';
+                    const txt = frozenBanner.querySelector('span');
+                    if (txt) txt.innerText = `This tournament is frozen — expired on ${expiresAt.toLocaleDateString()}. Contact the admin to reactivate it.`;
+                } else {
+                    frozenBanner.style.display = 'none';
+                }
+            }
+        }
+
         window.openTournamentHub = (id) => {
             window.activeTournamentId = id;
             let tourney = window.allTournaments.find(t => t.id === id);
@@ -7307,33 +7353,7 @@
             }
 
             currentTcMatchesTabId = null;
-            document.getElementById('tc-settings-btn').style.display = canManageTournament(id) ? 'inline-flex' : 'none';
-            document.getElementById('tc-graphics-btn').style.display = canManageTournament(id) ? 'inline-flex' : 'none';
-
-            // Organizer quick-action buttons
-            const isManager = canManageTournament(id);
-            const orgBtns = document.getElementById('tc-organizer-btns');
-            if (orgBtns) orgBtns.style.display = isManager ? 'flex' : 'none';
-
-            // Frozen / Revoked banner check
-            const frozenBanner = document.getElementById('tc-frozen-banner');
-            const now = new Date();
-            const expiresAt = tourney.expiresAt ? (tourney.expiresAt.toDate ? tourney.expiresAt.toDate() : new Date(tourney.expiresAt)) : null;
-            const isRevoked = isTournamentRevoked(tourney);
-            const isFrozen = expiresAt && expiresAt < now;
-            if (frozenBanner) {
-                if (isRevoked) {
-                    frozenBanner.style.display = 'flex';
-                    const txt = frozenBanner.querySelector('span');
-                    if (txt) txt.innerText = 'This tournament has been revoked by the administrator.';
-                } else if (isFrozen) {
-                    frozenBanner.style.display = 'flex';
-                    const txt = frozenBanner.querySelector('span');
-                    if (txt) txt.innerText = `This tournament is frozen — expired on ${expiresAt.toLocaleDateString()}. Contact the admin to reactivate it.`;
-                } else {
-                    frozenBanner.style.display = 'none';
-                }
-            }
+            syncTournamentHubRoleControls(id);
 
             // Render specific components
             buildTournamentBrackets(tourney);
@@ -7688,9 +7708,10 @@
                 if (m.status === 'Pending') {
                     if (scoreWrap) scoreWrap.style.display = 'none';
                     document.getElementById('mc-score-a').innerText = '0'; document.getElementById('mc-score-b').innerText = '0';
-                    document.getElementById('mc-clock').innerText = "Fixture: " + (cleanMatchTime(m.timeInfo) || 'TBD');
+                    const cleanedT = cleanMatchTime(m.timeInfo);
+                    const kickoffTxt = [m.matchDate ? formatDateLabel(m.matchDate) : '', (cleanedT && cleanedT !== 'TBD') ? cleanedT : ''].filter(Boolean).join(' • ');
+                    document.getElementById('mc-clock').innerText = kickoffTxt || 'Upcoming Fixture';
                     document.getElementById('mc-pens').style.display = 'none';
-                    document.getElementById('mc-export-fixture').style.display = 'inline-block';
                 } else {
                     if (scoreWrap) scoreWrap.style.display = '';
                     document.getElementById('mc-score-a').innerText = m.scoreA || 0; document.getElementById('mc-score-b').innerText = m.scoreB || 0;
@@ -7702,10 +7723,9 @@
                         document.getElementById('mc-clock').innerText = getDisplayMinute(m.status, m.rawSeconds, m);
                         document.getElementById('mc-clock').classList.remove('live-match-clock');
                     }
-                    document.getElementById('mc-export-fixture').style.display = 'none';
                     if (m.status === 'PEN' || (m.status === 'FINISHED' && (m.penalties?.A > 0 || m.penalties?.B > 0))) { document.getElementById('mc-pens').innerText = `(Pen: ${m.penalties?.A || 0} - ${m.penalties?.B || 0})`; document.getElementById('mc-pens').style.display = 'block'; } else { document.getElementById('mc-pens').style.display = 'none'; }
                 }
-                document.getElementById('mc-admin-buttons').style.display = canManageMatch(m) ? 'flex' : 'none';
+                syncMatchCenterRoleControls(m);
                 updateMatchFollowButton();
                 renderMatchPoll(m);
                 renderH2H(m);
@@ -7881,22 +7901,7 @@
                     document.getElementById('mc-live-player').style.display = 'none';
                 }
                 // Role & permission controls for Match Center
-                const isOrg = canManageTournament(m.tournamentId);
-                const isScorer = isMatchScoreBroadcaster(m);
-
-                const btnAssign = document.getElementById('btn-assign-broadcaster');
-                const btnEditMatch = document.getElementById('btn-edit-match-info');
-                const btnDel = document.getElementById('btn-del-match');
-                const btnTrack = document.getElementById('btn-broadcast-match');
-
-                if (btnAssign) btnAssign.style.display = 'none';
-                if (btnEditMatch) btnEditMatch.style.display = isOrg ? 'inline-flex' : 'none';
-                if (btnDel) btnDel.style.display = isOrg ? 'inline-flex' : 'none';
-                if (btnTrack) {
-                    btnTrack.style.display = (isOrg || isScorer) ? 'inline-flex' : 'none';
-                    const trackSpan = btnTrack.querySelector('span');
-                    if (trackSpan) trackSpan.innerText = isOrg ? 'Match Control Room' : 'Score Tracker';
-                }
+                syncMatchCenterRoleControls(m);
 
                 // Update team logos from latest allTeams data (fix stale logo bug)
                 const freshA = allTeams.find(t => t.id === m.teamA?.id);
@@ -7905,6 +7910,37 @@
                 if (freshB && freshB.logo) { document.getElementById('mc-logo-b').src = freshB.logo; }
             });
         }
+        function syncMatchCenterRoleControls(m) {
+            const adminWrap = document.getElementById('mc-admin-buttons');
+            const btnAssign = document.getElementById('btn-assign-broadcaster');
+            const btnEditMatch = document.getElementById('btn-edit-match-info');
+            const btnDel = document.getElementById('btn-del-match');
+            const btnTrack = document.getElementById('btn-broadcast-match');
+            const btnGraphic = document.getElementById('mc-export-fixture');
+            const lineupExportWrap = document.getElementById('mc-export-lineup-wrap');
+
+            if (!m) {
+                if (adminWrap) adminWrap.style.display = 'none';
+                if (lineupExportWrap) lineupExportWrap.style.display = 'none';
+                return;
+            }
+            const isOrg = canManageTournament(m.tournamentId);
+            const isScorer = isMatchScoreBroadcaster(m);
+            const canManage = isOrg || isScorer;
+
+            if (adminWrap) adminWrap.style.display = canManage ? 'flex' : 'none';
+            if (btnAssign) btnAssign.style.display = 'none';
+            if (btnEditMatch) btnEditMatch.style.display = isOrg ? 'inline-flex' : 'none';
+            if (btnDel) btnDel.style.display = isOrg ? 'inline-flex' : 'none';
+            if (btnGraphic) btnGraphic.style.display = isOrg ? 'inline-flex' : 'none';
+            if (btnTrack) {
+                btnTrack.style.display = canManage ? 'inline-flex' : 'none';
+                const trackSpan = btnTrack.querySelector('span');
+                if (trackSpan) trackSpan.innerText = isOrg ? 'Match Control Room' : 'Score Tracker';
+            }
+            if (lineupExportWrap) lineupExportWrap.style.display = canManage ? 'flex' : 'none';
+        }
+
         window.closeMatchCenter = () => {
             if (mcListener) mcListener();
             if (chatListener) chatListener();
