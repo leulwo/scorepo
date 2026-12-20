@@ -1715,7 +1715,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { initializeFirestore, getFirestore, doc, getDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { initializeFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
         import { createDirectorEngine, escapeHtml } from "./director_engine.js";
         import {
             POSITION_COORDS,
@@ -2765,7 +2765,7 @@
             if(!stack || !message) return;
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
-            toast.innerHTML = `<span class="toast-dot" aria-hidden="true"></span><div class="toast-text">${message}</div>`;
+            toast.innerHTML = `<span class="toast-dot" aria-hidden="true"></span><div class="toast-text">${escapeHtml(message)}</div>`;
             stack.appendChild(toast);
             window.setTimeout(() => toast.remove(), timeout);
         };
@@ -3101,6 +3101,8 @@
                             matchData.penaltyOrder = latest.penaltyOrder || matchData.penaltyOrder;
                             matchData.addedTime = latest.addedTime || matchData.addedTime || {};
                             matchData.addedTimeConfirmed = latest.addedTimeConfirmed || matchData.addedTimeConfirmed || {};
+                            if (latest.settingsSnapshot) matchData.settingsSnapshot = latest.settingsSnapshot;
+                            if (latest.bracketAdvanced) matchData.bracketAdvanced = true;
                             matchData.commentary = latest.commentary || matchData.commentary;
                             matchData.subsEvents = latest.subsEvents || matchData.subsEvents;
 
@@ -3203,10 +3205,12 @@
             const settings = getMatchSettings();
             const knockout = isKnockoutMatch();
             const isMatchEnded = matchData.status === 'FINISHED' || matchData.status === 'FT';
+            const editLineupsBtn = document.getElementById('btn-edit-lineups');
+            if (editLineupsBtn) editLineupsBtn.style.display = matchData.status === 'Pending' ? 'block' : 'none';
             document.getElementById('clock-controls').style.display = isMatchEnded ? 'none' : 'flex';
             document.getElementById('penalties-ui').style.display = matchData.status === 'PEN' ? 'flex' : 'none';
             document.getElementById('pen-score-display').style.display = (matchData.status === 'PEN' || (matchData.penalties?.A || matchData.penalties?.B)) ? 'block' : 'none';
-            if(matchData.status === 'Pending') btn.innerText = 'Next Phase';
+            if(matchData.status === 'Pending') btn.innerText = 'Kickoff (1st Half)';
             if(matchData.status === 'HT') btn.innerText = 'Start 2nd Half';
             if(matchData.status === '2H') btn.innerText = (knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) ? 'End 2nd Half (Go to ET)' : 'End Match';
             if(matchData.status === 'FT') {
@@ -3421,7 +3425,7 @@
                     picks.push(fallback);
                 }
                 return Array.from({ length: Math.min(5, pool.length) }, (_, index) => {
-                    const options = pool.map((name) => `<option value="${name}" ${picks[index] === name ? 'selected' : ''}>${name}</option>`).join('');
+                    const options = pool.map((name) => `<option value="${escapeHtml(name)}" ${picks[index] === name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
                     return `<div class="pen-order-row"><span>Taker ${index + 1}</span><select id="pen-order-${team}-${index}">${options}</select></div>`;
                 }).join('');
             };
@@ -3456,9 +3460,10 @@
                 showWarning('Set the penalty taker order before starting the shootout.');
                 return false;
             }
+            const prevStatus = matchData.status;
             matchData.status = 'PEN';
             const fullTimeSeconds = getHalfDurationSeconds() * 2;
-            const hasPlayedExtraTime = ['ET1', 'ET HT', 'ET2'].includes(matchData.status) || matchSeconds > fullTimeSeconds;
+            const hasPlayedExtraTime = ['ET1', 'ET HT', 'ET2'].includes(prevStatus) || matchSeconds > fullTimeSeconds;
             matchSeconds = hasPlayedExtraTime ? fullTimeSeconds + (getExtraHalfSeconds() * 2) : fullTimeSeconds;
             document.getElementById('penalties-ui').style.display='flex';
             document.getElementById('pen-score-display').style.display='block';
@@ -3677,8 +3682,9 @@
             getActivePlayers(team).forEach(p => { if(p) offSel.add(new Option(p, p)); });
             
             let inSel = document.getElementById('sub-in-select'); inSel.innerHTML = '';
+            const activeSet = new Set(getActivePlayers(team).map(n => String(n || '').trim().toLowerCase()));
             let all = [...matchData[`lineup${team}`].starters, ...matchData[`lineup${team}`].subs].map(s=>s.name);
-            all.filter(p => !getActivePlayers(team).includes(p)).forEach(p => { if(p) inSel.add(new Option(p, p)); });
+            all.filter(p => p && !activeSet.has(String(p).trim().toLowerCase())).forEach(p => inSel.add(new Option(p, p)));
             
             document.getElementById('sub-min-input').value = Math.max(1, Math.ceil(matchSeconds/60));
             document.getElementById('sub-modal').style.display = 'flex';
@@ -3804,12 +3810,19 @@
                 return showWarning("Permission denied: You do not have write access for this match.");
             }
             try {
-                if (isClockRunning) {
-                    matchSeconds = computeLiveMatchSeconds(matchData);
-                    stopAdminClockInterval();
-                    isClockRunning = false;
-                    document.getElementById('clock-toggle-btn').innerText = "Start Clock";
+                if (matchData.status === 'Pending') {
+                    await toggleClock();
+                    return;
                 }
+                const liveSecsNow = isClockRunning ? computeLiveMatchSeconds(matchData) : matchSeconds;
+                const stopClockNow = () => {
+                    if (isClockRunning) {
+                        matchSeconds = computeLiveMatchSeconds(matchData);
+                        stopAdminClockInterval();
+                        isClockRunning = false;
+                        document.getElementById('clock-toggle-btn').innerText = "Start Clock";
+                    }
+                };
                 const btn = document.getElementById('phase-btn');
                 const settings = getMatchSettings();
                 const knockout = isKnockoutMatch();
@@ -3820,16 +3833,19 @@
                 
                 switch(matchData.status) {
                     case '1H':
-                        if (matchSeconds < halfSeconds + ((matchData.addedTime?.firstHalf || 0) * 60) && !(await uiConfirm("End the 1st half before the selected added time is complete?", { title: 'End 1st Half', confirmText: 'End Half', danger: true }))) return;
+                        if (liveSecsNow < halfSeconds + ((matchData.addedTime?.firstHalf || 0) * 60) && !(await uiConfirm("End the 1st half before the selected added time is complete?", { title: 'End 1st Half', confirmText: 'End Half', danger: true }))) return;
+                        stopClockNow();
                         matchData.status = 'HT'; btn.innerText = "Start 2nd Half"; 
                         break;
                     case 'HT':
+                        stopClockNow();
                         matchData.status = '2H'; matchSeconds = halfSeconds; 
                         btn.innerText = (knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) ? "End 2nd Half (Go to ET)" : "End Match"; 
                         shouldStartClock = true;
                         break;
                     case '2H':
-                        if (!(await uiConfirm(matchSeconds < fullTimeSeconds + ((matchData.addedTime?.secondHalf || 0) * 60) ? "End the 2nd half before the selected added time is complete?" : "End the 2nd Half?", { title: 'End 2nd Half', confirmText: 'End Half', danger: true }))) return;
+                        if (!(await uiConfirm(liveSecsNow < fullTimeSeconds + ((matchData.addedTime?.secondHalf || 0) * 60) ? "End the 2nd half before the selected added time is complete?" : "End the 2nd Half?", { title: 'End 2nd Half', confirmText: 'End Half', danger: true }))) return;
+                        stopClockNow();
                         matchData.status = 'FT'; matchSeconds = fullTimeSeconds; 
                         if(knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) { btn.innerText = "Start Extra Time"; document.getElementById('clock-controls').style.display='flex'; }
                         else if(knockout && matchData.scoreA === matchData.scoreB && settings.penalties) {
@@ -3840,19 +3856,24 @@
                         else { triggerEndMatch(); return; }
                         break;
                     case 'FT':
-                        if(knockout && settings.extraTime) { 
+                        if(knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) { 
+                            stopClockNow();
                             matchData.status = 'ET1'; matchSeconds = fullTimeSeconds; btn.innerText = "End ET 1st Half"; 
                             shouldStartClock = true;
                         }
-                        else if(knockout && settings.penalties) {
+                        else if(knockout && matchData.scoreA === matchData.scoreB && settings.penalties) {
                             const canStart = await startPenaltyShootout();
                             if(!canStart) return;
+                            stopClockNow();
                             btn.innerText = "End Match";
                         }
+                        else { triggerEndMatch(); return; }
                         break;
                     case 'ET1':
+                        stopClockNow();
                         matchData.status = 'ET HT'; matchSeconds = fullTimeSeconds + extraHalfSeconds; btn.innerText = "Start ET 2nd Half"; break;
                     case 'ET HT':
+                        stopClockNow();
                         matchData.status = 'ET2'; matchSeconds = fullTimeSeconds + extraHalfSeconds; btn.innerText = "End Extra Time"; 
                         shouldStartClock = true;
                         break;
@@ -3861,11 +3882,13 @@
                         if(matchData.scoreA === matchData.scoreB && settings.penalties) {
                             const canStart = await startPenaltyShootout();
                             if(!canStart) return;
+                            stopClockNow();
                             btn.innerText = "End Match";
                         }
-                        else { triggerEndMatch(); return; }
+                        else { stopClockNow(); triggerEndMatch(); return; }
                         break;
                     case 'PEN':
+                        stopClockNow();
                         triggerEndMatch(); return;
                 }
                 
@@ -3901,17 +3924,17 @@
         }
 
         async function triggerEndMatch() {
-            // Auto Advance Knockout Bracket (Only if official and has a node)
-            if (matchData.isOfficial && matchData.bracketNode && (matchData.bracketNode.startsWith('R') || matchData.bracketNode.startsWith('W') || matchData.bracketNode.startsWith('L') || matchData.bracketNode.startsWith('GF') || matchData.bracketNode.startsWith('TP'))) {
+            // Auto Advance Knockout Bracket (Only if official, has a node, and not already advanced)
+            if (!matchData.bracketAdvanced && matchData.isOfficial && matchData.bracketNode && (matchData.bracketNode.startsWith('R') || matchData.bracketNode.startsWith('W') || matchData.bracketNode.startsWith('L') || matchData.bracketNode.startsWith('GF') || matchData.bracketNode.startsWith('TP'))) {
                 let winner = null;
                 let loser = null;
-                if(matchData.scoreA > matchData.scoreB) { winner = matchData.teamA; winner.roster = getAvailableSquad('A'); }
-                else if(matchData.scoreB > matchData.scoreA) { winner = matchData.teamB; winner.roster = getAvailableSquad('B'); }
-                else if(matchData.penalties.A > matchData.penalties.B) { winner = matchData.teamA; winner.roster = getAvailableSquad('A'); }
-                else if(matchData.penalties.B > matchData.penalties.A) { winner = matchData.teamB; winner.roster = getAvailableSquad('B'); }
+                if(matchData.scoreA > matchData.scoreB) { winner = { ...matchData.teamA, roster: getAvailableSquad('A') }; }
+                else if(matchData.scoreB > matchData.scoreA) { winner = { ...matchData.teamB, roster: getAvailableSquad('B') }; }
+                else if((matchData.penalties?.A || 0) > (matchData.penalties?.B || 0)) { winner = { ...matchData.teamA, roster: getAvailableSquad('A') }; }
+                else if((matchData.penalties?.B || 0) > (matchData.penalties?.A || 0)) { winner = { ...matchData.teamB, roster: getAvailableSquad('B') }; }
                 if(winner) {
-                    loser = winner.id === matchData.teamA.id ? matchData.teamB : matchData.teamA;
-                    loser.roster = winner.id === matchData.teamA.id ? getAvailableSquad('B') : getAvailableSquad('A');
+                    const loserTeam = winner.id === matchData.teamA.id ? matchData.teamB : matchData.teamA;
+                    loser = { ...loserTeam, roster: winner.id === matchData.teamA.id ? getAvailableSquad('B') : getAvailableSquad('A') };
                 }
 
                 if(winner) { 
@@ -3984,6 +4007,8 @@
                             }
                         }
                         }
+                        matchData.bracketAdvanced = true;
+                        await updateDoc(doc(db, "matches", matchId), { bracketAdvanced: true });
                     } catch(e) { console.error("Bracket update error: ", e); }
                 }
             }
@@ -4022,17 +4047,30 @@
         let statKeys = [...defaultStatKeys];
         const extendedStatKeys = [...EXTENDED_STAT_KEYS];
 
-        function toFirestoreRatingUpdates(ratingDeltas = []) {
+        function toFirestoreRatingsPayload(ratingDeltas = []) {
             const sums = new Map();
             ratingDeltas.forEach(({ player, delta }) => {
                 if (!player || !Number.isFinite(delta) || delta === 0) return;
                 sums.set(player, (sums.get(player) || 0) + delta);
             });
-            const updates = {};
+            if (sums.size === 0) return null;
+            const ratings = {};
             sums.forEach((total, player) => {
-                updates[`ratings.${player}.modifier`] = increment(total);
+                ratings[player] = { modifier: increment(total) };
             });
-            return updates;
+            return { ratings };
+        }
+        async function persistMatchStatsAndRatings(ratingDeltas = []) {
+            const ref = doc(db, "matches", matchId);
+            await updateDoc(ref, {
+                stats: matchData.stats,
+                scoreA: matchData.scoreA,
+                scoreB: matchData.scoreB
+            });
+            const ratingsPayload = toFirestoreRatingsPayload(ratingDeltas);
+            if (ratingsPayload) {
+                await setDoc(ref, ratingsPayload, { merge: true });
+            }
         }
         
         function buildStatsUI(team) {
@@ -4067,9 +4105,11 @@
                 return showWarning("Permission denied: You do not have write access for this match.");
             }
             try {
-                let valA = parseInt(document.getElementById('posA').value) || 0;
-                let valB = parseInt(document.getElementById('posB').value) || 0;
-                if (changedTeam === 'A') { valB = 100 - valA; document.getElementById('posB').value = valB; } else { valA = 100 - valB; document.getElementById('posA').value = valA; }
+                let valA = Math.max(0, Math.min(100, parseInt(document.getElementById('posA').value, 10) || 0));
+                let valB = Math.max(0, Math.min(100, parseInt(document.getElementById('posB').value, 10) || 0));
+                if (changedTeam === 'A') { valB = 100 - valA; } else { valA = 100 - valB; }
+                document.getElementById('posA').value = valA;
+                document.getElementById('posB').value = valB;
                 matchData.stats.A.possession = valA; matchData.stats.B.possession = valB;
                 await updateDoc(doc(db, "matches", matchId), { "stats.A.possession": valA, "stats.B.possession": valB });
             } catch(e) { console.error(e); }
@@ -4141,7 +4181,7 @@
                         else label = `${key.replace(/([A-Z])/g, ' $1')} - ${name} - ${minute}'`;
                         listHtml += `<label style="display:flex; align-items:center; gap:10px; padding:10px; background:#f9f9f9; border-radius:6px; margin-bottom:6px; cursor:pointer; border:1px solid #ddd;">
                             <input type="radio" name="recall-event" value="${idx}" ${idx === events.length - 1 ? 'checked' : ''}>
-                            <span style="font-size:14px;">${label}</span>
+                            <span style="font-size:14px;">${escapeHtml(label)}</span>
                         </label>`;
                     });
                     document.getElementById('recall-events-list').innerHTML = listHtml;
@@ -4165,15 +4205,9 @@
                     return;
                 }
 
-                const ratingUpdates = toFirestoreRatingUpdates(res.ratingDeltas);
                 updateStatDisplays();
                 if (key === 'goals') updatePenaltyButton();
-                await updateDoc(doc(db, "matches", matchId), {
-                    stats: matchData.stats,
-                    scoreA: matchData.scoreA,
-                    scoreB: matchData.scoreB,
-                    ...ratingUpdates
-                });
+                await persistMatchStatsAndRatings(res.ratingDeltas);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${key.replace(/([A-Z])/g, ' $1')} updated (${res.cascaded.join(', ')}).`);
                 }
@@ -4197,6 +4231,7 @@
             if (!hasMatchWriteAccess()) {
                 return showWarning("Permission denied: You do not have write access for this match.");
             }
+            if (!pendingStat) return;
             try {
                 const team = pendingStat.team; const key = pendingStat.key;
                 const p = document.getElementById('ev-player').value || "Unknown"; 
@@ -4219,16 +4254,11 @@
                     return;
                 }
 
-                const ratingUpdates = toFirestoreRatingUpdates(res.ratingDeltas);
                 document.getElementById('event-modal').style.display = 'none';
+                pendingStat = null;
                 updateStatDisplays();
                 if (key === 'goals') updatePenaltyButton();
-                await updateDoc(doc(db, "matches", matchId), {
-                    stats: matchData.stats,
-                    scoreA: matchData.scoreA,
-                    scoreB: matchData.scoreB,
-                    ...ratingUpdates
-                });
+                await persistMatchStatsAndRatings(res.ratingDeltas);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${p} — ${res.cascaded.join(', ')}`);
                 }
@@ -4241,12 +4271,12 @@
                     const detailText = key === 'goals' ? (isOg ? `${p} (OG)` : p) : p;
                     const subDetail = res.secondYellowRed
                         ? 'Second Yellow Card'
-                        : ((ast && ast !== 'None') ? `Assist: ${ast}` : '');
+                        : ((ast && ast !== 'None' && ast !== p) ? `Assist: ${ast}` : '');
                     const photoTeam = isOg ? (team === 'A' ? 'B' : 'A') : team;
                     const meta = buildAlertMeta(team, p, { includeScore: key === 'goals', subDetail });
-                    if (isOg && !meta.playerPhoto) {
+                    if (isOg) {
                         const oppMeta = buildAlertMeta(photoTeam, p);
-                        meta.playerPhoto = oppMeta.playerPhoto;
+                        if (oppMeta.playerPhoto) meta.playerPhoto = oppMeta.playerPhoto;
                     }
                     directorEngine.emitLiveAlert(alertType, teamName, detailText, minLabel, meta);
                 }
@@ -4279,16 +4309,10 @@
                     return;
                 }
 
-                const ratingUpdates = toFirestoreRatingUpdates(res.ratingDeltas);
                 document.getElementById('recall-modal').style.display = 'none';
                 updateStatDisplays();
                 updatePenaltyButton();
-                await updateDoc(doc(db, "matches", matchId), {
-                    stats: matchData.stats,
-                    scoreA: matchData.scoreA,
-                    scoreB: matchData.scoreB,
-                    ...ratingUpdates
-                });
+                await persistMatchStatsAndRatings(res.ratingDeltas);
                 const cascadeNote = res.cascaded.length > 0 ? ` • ${res.cascaded.join(', ')}` : '';
                 showSuccess(`Event recalled (${reason})${cascadeNote}.`);
                 pendingRecall = null;
@@ -4327,20 +4351,20 @@
                         html += `<div style="background:#f9f9f9; padding:10px; border-radius:6px; margin-bottom:8px; border:1px solid #ddd;">
                             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                                 <label style="font-size:12px; font-weight:600;">Scorer</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${name}" style="flex:1; min-width:120px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${escapeHtml(name)}" style="flex:1; min-width:120px; padding:6px; border-radius:4px; border:1px solid #ccc;">
                                 <label style="font-size:12px; font-weight:600;">Min</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${minute}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${escapeHtml(minute)}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
                                 <label style="font-size:12px; font-weight:600;">Assist</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-assist" value="${assist}" style="flex:1; min-width:100px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-assist" value="${escapeHtml(assist)}" style="flex:1; min-width:100px; padding:6px; border-radius:4px; border:1px solid #ccc;">
                             </div>
                         </div>`;
                     } else {
                         html += `<div style="background:#f9f9f9; padding:10px; border-radius:6px; margin-bottom:8px; border:1px solid #ddd;">
                             <div style="display:flex; gap:8px; align-items:center;">
                                 <label style="font-size:12px; font-weight:600;">Player</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${name}" style="flex:1; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${escapeHtml(name)}" style="flex:1; padding:6px; border-radius:4px; border:1px solid #ccc;">
                                 <label style="font-size:12px; font-weight:600;">Min</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${minute}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${escapeHtml(minute)}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
                             </div>
                         </div>`;
                     }
@@ -4360,16 +4384,20 @@
                         const nameEl = document.getElementById(`edit-${team}-${editEventsTab}-${idx}-name`);
                         const minEl = document.getElementById(`edit-${team}-${editEventsTab}-${idx}-min`);
                         if(nameEl) {
+                            const updatedName = nameEl.value;
+                            const updatedMin = minEl?.value || '';
+                            const assistEl = editEventsTab === 'goals' ? document.getElementById(`edit-${team}-${editEventsTab}-${idx}-assist`) : null;
                             if(typeof ev === 'string') {
-                                matchData.stats[team][editEventsTab][idx] = { name: nameEl.value, minute: minEl?.value || '' };
+                                events[idx] = {
+                                    name: updatedName,
+                                    minute: updatedMin,
+                                    ...(editEventsTab === 'goals' && assistEl ? { assist: assistEl.value } : {})
+                                };
                             } else {
-                                ev.name = nameEl.value;
-                                ev.minute = minEl?.value || '';
+                                ev.name = updatedName;
+                                ev.minute = updatedMin;
+                                if(assistEl) ev.assist = assistEl.value;
                             }
-                        }
-                        if(editEventsTab === 'goals') {
-                            const assistEl = document.getElementById(`edit-${team}-${editEventsTab}-${idx}-assist`);
-                            if(assistEl && typeof ev === 'object') ev.assist = assistEl.value;
                         }
                     });
                     if(editEventsTab === 'goals') {

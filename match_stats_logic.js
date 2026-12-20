@@ -90,7 +90,8 @@ export function applyStatIncrement(matchData, team, key, opts = {}) {
     const playerName = String(opts.playerName || '').trim();
     const minute = opts.minute ?? '';
     const isOg = Boolean(opts.isOg);
-    const assist = isOg ? 'None' : (String(opts.assist || 'None').trim() || 'None');
+    const rawAssist = isOg ? 'None' : (String(opts.assist || 'None').trim() || 'None');
+    const assist = (rawAssist !== 'None' && playerName && normName(rawAssist) === normName(playerName)) ? 'None' : rawAssist;
     const extendedEnabled = Boolean(opts.extendedEnabled);
     const ratings = opts.ratings || matchData.ratings || {};
     const isNamed = Boolean(playerName && normName(playerName) !== 'anonymous' && normName(playerName) !== 'unknown' && normName(playerName) !== 'goal');
