@@ -1127,9 +1127,15 @@
         .t-table-light .t-tbl-row.is-team { border-bottom: 1.5px solid #e2e8f0; }
         .t-table-dark .t-tbl-row.is-team, .t-table-royal .t-tbl-row.is-team, .t-table-gold .t-tbl-row.is-team { border-bottom: 1px solid rgba(255,255,255,0.08); }
         .t-tbl-row.is-team:last-child { border-bottom: none; }
-        .t-tbl-row.is-top { border-left: 8px solid #10b981; }
-        .t-table-royal .t-tbl-row.is-top { border-left-color: #38bdf8; }
-        .t-table-gold .t-tbl-row.is-top { border-left-color: #f59e0b; }
+        .t-tbl-row.is-promo { border-left: 8px solid #2563eb; }
+        .t-table-dark .t-tbl-row.is-promo, .t-table-royal .t-tbl-row.is-promo, .t-table-gold .t-tbl-row.is-promo { border-left-color: #3b82f6; }
+        .t-tbl-row.is-releg { border-left: 8px solid #dc2626; }
+        .t-table-dark .t-tbl-row.is-releg, .t-table-royal .t-tbl-row.is-releg, .t-table-gold .t-tbl-row.is-releg { border-left-color: #ef4444; }
+        .t-tbl-row.is-promo-cut { border-bottom: 2.5px solid rgba(59, 130, 246, 0.45) !important; }
+        .t-tbl-row.is-releg-cut { border-top: 2.5px solid rgba(239, 68, 68, 0.48) !important; }
+        .t-tbl-legend { display: inline-flex; align-items: center; gap: 22px; }
+        .t-tbl-legend-item { display: inline-flex; align-items: center; gap: 8px; }
+        .t-tbl-legend-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
         .t-tbl-cell { text-align: center; }
         .t-tbl-team { display: flex; align-items: center; gap: 14px; min-width: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; }
         .t-tbl-team img { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
@@ -2045,6 +2051,16 @@
                 const validStandingsThemes = ['t-table-light', 't-table-dark', 't-table-royal', 't-table-gold'];
                 const themeCls = validStandingsThemes.includes(currentTheme) ? currentTheme : 't-table-light';
                 const rightFooter = rows.length > 16 ? `TOP 16 OF ${rows.length} TEAMS` : 'SCOREPO LIVE';
+                const totalR = visibleRows.length;
+                const rawPromo = activeTourney?.settings?.promoSpots !== undefined ? parseInt(activeTourney.settings.promoSpots, 10) : 2;
+                const rawReleg = activeTourney?.settings?.relegSpots !== undefined ? parseInt(activeTourney.settings.relegSpots, 10) : 2;
+                const promoCount = Math.min(totalR, Math.max(0, Number.isNaN(rawPromo) ? 2 : rawPromo));
+                const relegCount = Math.min(Math.max(0, totalR - promoCount), Math.max(0, Number.isNaN(rawReleg) ? 2 : rawReleg));
+                const promoLbl = activeTourney?.settings?.promoLabel || 'PROMOTION';
+                const relegLbl = activeTourney?.settings?.relegLabel || 'RELEGATION';
+                const legendHtml = (promoCount > 0 || relegCount > 0)
+                    ? `<span class="t-tbl-legend">${promoCount > 0 ? `<span class="t-tbl-legend-item"><span class="t-tbl-legend-dot" style="background:#3b82f6;"></span><span>${escapeHtml(promoLbl)}</span></span>` : ''}${relegCount > 0 ? `<span class="t-tbl-legend-item"><span class="t-tbl-legend-dot" style="background:#ef4444;"></span><span>${escapeHtml(relegLbl)}</span></span>` : ''}</span>`
+                    : `<span>${escapeHtml(tName)}</span>`;
 
                 mount.innerHTML = `<div class="${themeCls} ${denseClass}">
                     <div class="t-tbl-header">
@@ -2068,8 +2084,14 @@
                             <div class="t-tbl-cell">PTS</div>
                         </div>
                         <div class="t-tbl-body">
-                            ${visibleRows.map((r, i) => `
-                                <div class="t-tbl-row is-team ${i < 2 ? 'is-top' : ''}">
+                            ${visibleRows.map((r, i) => {
+                                const cls = ['t-tbl-row', 'is-team'];
+                                if (promoCount > 0 && i < promoCount) cls.push('is-promo');
+                                if (promoCount > 0 && promoCount < totalR && i === promoCount - 1) cls.push('is-promo-cut');
+                                if (relegCount > 0 && i >= totalR - relegCount) cls.push('is-releg');
+                                if (relegCount > 0 && relegCount < totalR && i === totalR - relegCount) cls.push('is-releg-cut');
+                                return `
+                                <div class="${cls.join(' ')}">
                                     <div class="t-tbl-cell" style="opacity:0.75;">${i + 1}</div>
                                     <div class="t-tbl-team"><img src="${escapeHtml(r.logo)}"><span>${escapeHtml(r.name)}</span></div>
                                     <div class="t-tbl-cell">${r.p}</div>
@@ -2078,12 +2100,12 @@
                                     <div class="t-tbl-cell">${r.l}</div>
                                     <div class="t-tbl-cell">${r.gd > 0 ? '+' + r.gd : r.gd}</div>
                                     <div class="t-tbl-cell t-tbl-pts">${r.pts}</div>
-                                </div>
-                            `).join('')}
+                                </div>`;
+                            }).join('')}
                         </div>
                     </div>
                     <div class="t-tbl-footer">
-                        <span>${escapeHtml(tName)}</span>
+                        ${legendHtml}
                         <span>${escapeHtml(rightFooter)}</span>
                     </div>
                 </div>`;

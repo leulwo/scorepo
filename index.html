@@ -601,96 +601,16 @@
                 <div id="tc-matches-container"></div>
             </div>
             <div id="tc-tab-stats" class="view-section">
-                <h4 style="color:var(--primary); display:flex; align-items:center;"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" style="width:16px; height:16px; margin-right:6px;">
-                        <polygon
-                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                        </polygon>
-                    </svg> Top Rated</h4>
-                <table class="lb-table">
-                    <tbody id="tc-lb-ratings"></tbody>
-                </table>
-                <h4 style="color:var(--primary); display:flex; align-items:center;"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" style="width:16px; height:16px; margin-right:6px;">
-                        <path
-                            d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z">
-                        </path>
-                    </svg> Top G/A (Goals + Assists)</h4>
-                <table class="lb-table">
-                    <tbody id="tc-lb-ga"></tbody>
-                </table>
-                <h4 style="color:var(--gold); display:flex; align-items:center;"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" style="width:16px; height:16px; margin-right:6px;">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-                        <path d="M2 12h20"></path>
-                    </svg> Top Scorers</h4>
-                <table class="lb-table">
-                    <tbody id="tc-lb-goals"></tbody>
-                </table>
-                <h4 style="color:#3498db; display:flex; align-items:center;"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" style="width:16px; height:16px; margin-right:6px;">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg> Top Assisters</h4>
-                <table class="lb-table">
-                    <tbody id="tc-lb-assists"></tbody>
-                </table>
-                <h4 style="color:#f1c40f; display:flex; align-items:center;">
-                    <div style="width:12px; height:16px; background:#f1c40f; border-radius:2px; margin-right:6px;">
-                    </div> Yellow Cards
-                </h4>
-                <table class="lb-table">
-                    <tbody id="tc-lb-yellows"></tbody>
-                </table>
-                <h4 style="color:#e74c3c; display:flex; align-items:center;">
-                    <div style="width:12px; height:16px; background:#e74c3c; border-radius:2px; margin-right:6px;">
-                    </div> Red Cards
-                </h4>
-                <table class="lb-table">
-                    <tbody id="tc-lb-reds"></tbody>
-                </table>
-                
-                <div id="tc-extended-leaderboards" style="display:none; margin-top: 25px; border-top: 1px dashed #444; padding-top: 15px;">
-                    <h3 style="color:var(--primary); text-transform:uppercase; font-size:14px; letter-spacing:1px; margin-bottom:15px; display:flex; align-items:center; gap:6px;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                        Extended Mode Statistics
-                    </h3>
-                    <h4 style="color:#1abc9c; display:flex; align-items:center;">Top Passes</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-passes"></tbody>
-                    </table>
-                    <h4 style="color:#2ecc71; display:flex; align-items:center;">Top Tackles</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-tackles"></tbody>
-                    </table>
-                    <h4 style="color:#e67e22; display:flex; align-items:center;">Top Offsides</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-offsides"></tbody>
-                    </table>
-                    <h4 style="color:#9b59b6; display:flex; align-items:center;">Top Chances Created</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-chances"></tbody>
-                    </table>
-                    <h4 style="color:#e74c3c; display:flex; align-items:center;">Top Big Chances Created</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-bigChances"></tbody>
-                    </table>
-                    <h4 style="color:#3498db; display:flex; align-items:center;">Top Box Touches</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-touchesBox"></tbody>
-                    </table>
-                    <h4 style="color:#e67e22; display:flex; align-items:center;">Top Blocks</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-blocks"></tbody>
-                    </table>
-                    <h4 style="color:#d35400; display:flex; align-items:center;">Most Fouls Committed</h4>
-                    <table class="lb-table">
-                        <tbody id="tc-lb-fouls"></tbody>
-                    </table>
+                <div class="stats-filter-bar" id="tc-stats-filter-bar">
+                    <button type="button" class="stats-filter-pill active" onclick="setTcStatsFilter('all', this)">All Stats</button>
+                    <button type="button" class="stats-filter-pill" onclick="setTcStatsFilter('goals', this)">Goals</button>
+                    <button type="button" class="stats-filter-pill" onclick="setTcStatsFilter('assists', this)">Assists</button>
+                    <button type="button" class="stats-filter-pill" onclick="setTcStatsFilter('ga', this)">G + A</button>
+                    <button type="button" class="stats-filter-pill" onclick="setTcStatsFilter('rating', this)">Ratings</button>
+                    <button type="button" class="stats-filter-pill" onclick="setTcStatsFilter('discipline', this)">Discipline</button>
                 </div>
+                <div id="tc-stats-cards-grid" class="stats-lb-grid"></div>
+                <div id="tc-extended-leaderboards" style="display:none; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border);"></div>
             </div>
             <div id="tc-tab-teams" class="view-section">
                 <div id="tc-teams-container" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;"></div>
@@ -1869,6 +1789,23 @@
                 <label>Points for Draw</label>
                 <input type="number" id="ts-ptsDraw" value="1" min="0" max="10">
             </div>
+
+            <div id="ts-zones-wrap" class="ts-zones-box">
+                <div style="font-size:12px; font-weight:800; color:var(--text-primary); letter-spacing:0.02em;">Standings Table Lines (Promotion &amp; Relegation)</div>
+                <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Highlight top qualification/promotion spots in blue and bottom relegation spots in red (0 = off).</div>
+                <div class="ts-zones-grid">
+                    <div class="ts-zone-field">
+                        <label><span class="standings-zone-dot is-promo"></span> Promotion / Qualification Spots</label>
+                        <input type="number" id="ts-promoSpots" value="2" min="0" max="16" style="margin-bottom:6px;">
+                        <input type="text" id="ts-promoLabel" placeholder="Qualification / Promotion" style="margin-bottom:0; font-size:12px;">
+                    </div>
+                    <div class="ts-zone-field">
+                        <label><span class="standings-zone-dot is-releg"></span> Relegation Spots</label>
+                        <input type="number" id="ts-relegSpots" value="2" min="0" max="16" style="margin-bottom:6px;">
+                        <input type="text" id="ts-relegLabel" placeholder="Relegation" style="margin-bottom:0; font-size:12px;">
+                    </div>
+                </div>
+            </div>
             
             <label style="display:flex; align-items:center; gap:8px; margin-top: 15px;">
                 <input type="checkbox" id="ts-extended-record"> Enable Extended Match Records
@@ -2118,12 +2055,14 @@
             window.location.href = `graphics.html?tournamentId=${window.activeTournamentId}`;
         };
         const svgIcons = {
-            ball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polygon points="12,7.8 16,10.7 14.5,15.3 9.5,15.3 8,10.7" fill="currentColor"/><line x1="12" y1="7.8" x2="12" y2="2.5"/><line x1="16" y1="10.7" x2="21" y2="9"/><line x1="14.5" y1="15.3" x2="17.8" y2="19.6"/><line x1="9.5" y1="15.3" x2="6.2" y2="19.6"/><line x1="8" y1="10.7" x2="3" y2="9"/></svg>',
-            boot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7v8c0 .8.7 1.5 1.5 1.5H19c1.4 0 2.5-.9 2.5-2.1 0-1.1-.8-1.9-2-2.2l-4.5-1.1-2-3.4a1.5 1.5 0 0 0-1.3-.7H9.5c-.7 1.2-1.8 1.8-3 1.8C5.3 8.8 4.4 8 4 7z" fill="currentColor" fill-opacity="0.18"/><line x1="12" y1="10.2" x2="14" y2="9.4"/><line x1="13.5" y1="11.6" x2="15.5" y2="10.8"/><path d="M6 16.5v2.2M10 16.5v2.2M14.5 16.5v2.2M18.5 16.5v2.2" stroke-width="2"/></svg>',
-            yellow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="4" width="10" height="16" rx="1.5" fill="#f1c40f" stroke="#eab308"></rect></svg>',
-            red: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="4" width="10" height="16" rx="1.5" fill="#ef4444" stroke="#dc2626"></rect></svg>',
+            ball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polygon points="12,7.4 16.2,10.5 14.6,15.4 9.4,15.4 7.8,10.5" fill="currentColor" stroke="none"/><line x1="12" y1="7.4" x2="12" y2="2.6"/><line x1="16.2" y1="10.5" x2="20.9" y2="9.0"/><line x1="14.6" y1="15.4" x2="17.6" y2="19.5"/><line x1="9.4" y1="15.4" x2="6.4" y2="19.5"/><line x1="7.8" y1="10.5" x2="3.1" y2="9.0"/></svg>',
+            goalNet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5V5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9.5a1 1 0 0 1-1 1h-3.5"/><path d="M11 6.5h7.5v6.5" stroke-width="1.3" opacity="0.65"/><line x1="8.8" y1="4.1" x2="11" y2="6.5" stroke-width="1.3" opacity="0.65"/><line x1="20.8" y1="4.1" x2="18.5" y2="6.5" stroke-width="1.3" opacity="0.65"/><circle cx="9.2" cy="15.2" r="6.2" fill="var(--bg-surface, #ffffff)" stroke="currentColor" stroke-width="1.8"/><polygon points="9.2,12.1 12.1,14.2 11.0,17.5 7.4,17.5 6.3,14.2" fill="currentColor" stroke="none"/><line x1="9.2" y1="12.1" x2="9.2" y2="9.0" stroke-width="1.3"/><line x1="12.1" y1="14.2" x2="15.1" y2="13.2" stroke-width="1.3"/><line x1="11.0" y1="17.5" x2="13.0" y2="20.2" stroke-width="1.3"/><line x1="7.4" y1="17.5" x2="5.4" y2="20.2" stroke-width="1.3"/><line x1="6.3" y1="14.2" x2="3.3" y2="13.2" stroke-width="1.3"/></svg>',
+            boot: '<svg viewBox="0 0 24 24" fill="currentColor"><g transform="rotate(-20 12 12)"><path fill-rule="evenodd" d="M2.4 13.7c0-1.45 1.15-2.45 3.35-3.25l3.9-1.45c.85-.32 1.55-.88 2.05-1.55.35-.48.98-.52 1.38-.12.78.78 1.92 1.18 3.22 1.02 1.05-.13 1.95-.68 2.52-1.42.38-.5 1.12-.45 1.44.08.62 1.04 1.04 2.48 1.04 4.19v2.25c0 .72-.58 1.3-1.3 1.3H3.7c-.72 0-1.3-.58-1.3-1.3v-.75Zm7.0-3.1 2.1-.55 2.3 3.35-2.15.5-2.25-3.3Z"/><rect x="2.6" y="15.45" width="18.4" height="0.95" rx="0.45"/><rect x="3.9" y="16.3" width="1.5" height="1.55" rx="0.45"/><rect x="6.6" y="16.3" width="1.5" height="1.55" rx="0.45"/><rect x="9.3" y="16.3" width="1.5" height="1.55" rx="0.45"/><rect x="15.1" y="16.3" width="1.5" height="1.55" rx="0.45"/><rect x="18.0" y="16.3" width="1.5" height="1.55" rx="0.45"/></g></svg>',
+            yellow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="4" width="10" height="16" rx="1.8" fill="#facc15" stroke="#ca8a04"></rect></svg>',
+            red: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="4" width="10" height="16" rx="1.8" fill="#ef4444" stroke="#b91c1c"></rect></svg>',
+            star: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+            ga: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
             bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4-5.7V4a2 2 0 1 0-4 0v1.3A6 6 0 0 0 6 11v3.2c0 .5-.2 1-.6 1.4L4 17h5"></path><path d="M10 21a2 2 0 0 0 4 0"></path></svg>',
-
             bellOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.3 5.2A6 6 0 0 1 18 11v3.2c0 .5.2 1 .6 1.4L20 17h-5"></path><path d="M4 4l16 16"></path><path d="M6 11v3.2c0 .5-.2 1-.6 1.4L4 17h10"></path><path d="M10 21a2 2 0 0 0 4 0"></path></svg>'
         };
         const weatherMeta = {
@@ -2591,10 +2530,22 @@
                 yellowAccum: 0,
                 ptsWin: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 3 : 0,
                 ptsDraw: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 1 : 0,
+                promoSpots: typeKey === 'group_stage' ? (parseInt(existing?.qualifiersPerGroup, 10) || 2) : (['league', 'swiss'].includes(typeKey) ? 2 : 0),
+                relegSpots: typeKey === 'league' ? 2 : 0,
+                promoLabel: typeKey === 'group_stage' ? 'Qualification' : 'Promotion / Qualification',
+                relegLabel: 'Relegation',
                 maxSquad: 20,
                 extendedRecord: false
             };
             const merged = { ...defaults, ...(existing || {}) };
+            if (existing && existing.promoSpots !== undefined && existing.promoSpots !== null && existing.promoSpots !== '') {
+                merged.promoSpots = Math.max(0, Math.min(16, parseInt(existing.promoSpots, 10) || 0));
+            }
+            if (existing && existing.relegSpots !== undefined && existing.relegSpots !== null && existing.relegSpots !== '') {
+                merged.relegSpots = Math.max(0, Math.min(16, parseInt(existing.relegSpots, 10) || 0));
+            }
+            merged.promoLabel = String(merged.promoLabel || defaults.promoLabel).trim() || defaults.promoLabel;
+            merged.relegLabel = String(merged.relegLabel || defaults.relegLabel).trim() || defaults.relegLabel;
             if (!isRoundRobin) merged.matchesPerOpponent = 1;
             else merged.matchesPerOpponent = Math.max(1, Math.min(typeKey === 'group_stage' ? 2 : 4, parseInt(merged.matchesPerOpponent, 10) || 1));
             if (!isKnockout) merged.knockoutLegs = 1;
@@ -3448,8 +3399,19 @@
             document.getElementById('t-size-box').style.display = ['knockout', 'double_elimination', 'playoffs'].includes(e.target.value) ? 'block' : 'none';
         });
 
+        let currentTcStatsFilter = 'all';
+        let lastStatsTournamentId = null;
+
+        window.setTcStatsFilter = (filterKey, btnEl) => {
+            currentTcStatsFilter = filterKey || 'all';
+            document.querySelectorAll('#tc-stats-filter-bar .stats-filter-pill').forEach((b) => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            if (lastStatsTournamentId) recalculateTournamentStats(lastStatsTournamentId);
+        };
+
         function recalculateTournamentStats(tId) {
             if (!tId) return;
+            lastStatsTournamentId = tId;
             globalStats = {};
             const recordedPlayerStatKeys = new Set();
             const initP = (n, t) => {
@@ -3494,50 +3456,97 @@
                 }
             });
 
-            const buildTable = (statKey) => {
-                let arr = Object.keys(globalStats).map(k => ({ name: k, ...globalStats[k] })).filter(p => p[statKey] > 0).sort((a, b) => b[statKey] - a[statKey]);
-                let html = '';
-                arr.forEach((p, i) => html += `<tr onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(p.team)}')"><td><b>${i + 1}</b></td><td>${escapeHtml(p.name)} <div onclick="event.stopPropagation(); openTeamByIdOrName('', '${safeJsString(p.team)}', '${tId}')" style="font-size:11px; color:var(--primary); cursor:pointer; text-decoration:underline; display:inline-block;">${escapeHtml(p.team)}</div></td><td style="text-align:right; font-weight:bold; color:var(--primary);">${p[statKey]}</td></tr>`);
-                return html || `<tr><td colspan="3" style="text-align:center; color:#888;">No data yet</td></tr>`;
+            const tTeams = allTeams.filter(t => t.tournamentId === tId);
+            const getPlayerAvatar = (playerName, teamName) => {
+                const team = tTeams.find(x => x.name === teamName) || allTeams.find(x => x.name === teamName);
+                const rosterMatch = team?.roster?.find(r => r.name === playerName);
+                return rosterMatch?.image || team?.logo || 'logo.png';
             };
 
-            const buildRatingTable = () => {
-                let arr = Object.keys(globalStats).filter(k => globalStats[k].ratingVotes > 0 || globalStats[k].ratingModifier !== 0).map(k => {
+            const isFocused = currentTcStatsFilter !== 'all';
+            const rowLimit = isFocused ? 20 : 5;
+
+            const buildCard = ({ title, unit, iconSvg, iconClass, items, emptyText, isRating = false }) => {
+                const rowsHtml = items.length > 0
+                    ? `<div class="stats-lb-list">${items.slice(0, rowLimit).map((p, i) => `
+                        <div class="stats-lb-row ${i === 0 ? 'is-leader' : ''}" onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(p.team)}')">
+                            <span class="stats-rank">${i + 1}</span>
+                            <img class="stats-player-avatar" src="${escapeHtml(getPlayerAvatar(p.name, p.team))}" alt="">
+                            <div class="stats-player-meta">
+                                <span class="stats-player-name">${escapeHtml(p.name)}</span>
+                                <span class="stats-player-team" onclick="event.stopPropagation(); openTeamByIdOrName('', '${safeJsString(p.team)}', '${tId}')">${escapeHtml(p.team)}</span>
+                            </div>
+                            <span class="stats-val-pill ${isRating ? 'is-rating-pill' : ''}">${isRating ? `${p.val.toFixed(1)} ★` : p.val}</span>
+                        </div>
+                    `).join('')}</div>`
+                    : `<div class="stats-lb-empty">${escapeHtml(emptyText)}</div>`;
+
+                return `<div class="stats-lb-card">
+                    <div class="stats-lb-head">
+                        <div class="stats-lb-head-left">
+                            <span class="stats-lb-icon ${iconClass}" aria-hidden="true">${iconSvg}</span>
+                            <h4 class="stats-lb-title">${escapeHtml(title)}</h4>
+                        </div>
+                        <span class="stats-lb-unit">${escapeHtml(unit)}</span>
+                    </div>
+                    ${rowsHtml}
+                </div>`;
+            };
+
+            const getItems = (statKey) => Object.keys(globalStats)
+                .map(k => ({ name: k, team: globalStats[k].team, val: globalStats[k][statKey] || 0 }))
+                .filter(p => p.val > 0)
+                .sort((a, b) => b.val - a.val || a.name.localeCompare(b.name));
+
+            const ratingItems = Object.keys(globalStats)
+                .filter(k => globalStats[k].ratingVotes > 0 || globalStats[k].ratingModifier !== 0)
+                .map(k => {
                     let v = globalStats[k];
                     let baseAvg = v.ratingVotes > 0 ? (v.ratingSum / v.ratingVotes) : 6.0;
                     let finalAvg = Math.max(1.0, Math.min(10.0, baseAvg + v.ratingModifier));
-                    return { name: k, avg: finalAvg, team: v.team };
-                }).sort((a, b) => b.avg - a.avg);
-                let html = '';
-                arr.forEach((p, i) => html += `<tr onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(p.team)}')"><td><b>${i + 1}</b></td><td>${escapeHtml(p.name)} <div onclick="event.stopPropagation(); openTeamByIdOrName('', '${safeJsString(p.team)}', '${tId}')" style="font-size:11px; color:var(--primary); cursor:pointer; text-decoration:underline; display:inline-block;">${escapeHtml(p.team)}</div></td><td style="text-align:right; font-weight:bold; color:var(--primary);">★ ${p.avg.toFixed(1)}</td></tr>`);
-                return html || `<tr><td colspan="3" style="text-align:center; color:#888;">No ratings yet</td></tr>`;
-            };
+                    return { name: k, val: finalAvg, team: v.team };
+                })
+                .sort((a, b) => b.val - a.val || a.name.localeCompare(b.name));
 
-            document.getElementById('tc-lb-ratings').innerHTML = buildRatingTable();
-            document.getElementById('tc-lb-ga').innerHTML = buildTable('ga');
-            document.getElementById('tc-lb-goals').innerHTML = buildTable('goals');
-            document.getElementById('tc-lb-assists').innerHTML = buildTable('assists');
-            document.getElementById('tc-lb-yellows').innerHTML = buildTable('yellows');
-            document.getElementById('tc-lb-reds').innerHTML = buildTable('reds');
+            const cardDefs = [
+                { cat: 'goals', title: 'Top Scorers', unit: 'Goals', iconSvg: svgIcons.goalNet, iconClass: 'is-goals', items: getItems('goals'), emptyText: 'No goals recorded yet' },
+                { cat: 'assists', title: 'Top Assisters', unit: 'Assists', iconSvg: svgIcons.boot, iconClass: 'is-assists', items: getItems('assists'), emptyText: 'No assists recorded yet' },
+                { cat: 'ga', title: 'Goal Contributions', unit: 'G + A', iconSvg: svgIcons.ga, iconClass: 'is-ga', items: getItems('ga'), emptyText: 'No goal contributions yet' },
+                { cat: 'rating', title: 'Top Rated', unit: 'Avg', iconSvg: svgIcons.star, iconClass: 'is-rating', items: ratingItems, emptyText: 'No player ratings yet', isRating: true },
+                { cat: 'discipline', title: 'Yellow Cards', unit: 'Yellows', iconSvg: svgIcons.yellow, iconClass: 'is-yellow', items: getItems('yellows'), emptyText: 'No yellow cards issued yet' },
+                { cat: 'discipline', title: 'Red Cards', unit: 'Reds', iconSvg: svgIcons.red, iconClass: 'is-red', items: getItems('reds'), emptyText: 'No red cards issued yet' }
+            ];
+
+            const visibleCards = currentTcStatsFilter === 'all'
+                ? cardDefs
+                : cardDefs.filter(c => c.cat === currentTcStatsFilter);
+
+            const gridEl = document.getElementById('tc-stats-cards-grid');
+            if (gridEl) {
+                gridEl.classList.toggle('is-single', visibleCards.length === 1);
+                gridEl.innerHTML = visibleCards.map(buildCard).join('');
+            }
 
             let tourney = allTournaments.find(t => t.id === tId);
             let showExt = tourney?.extendedRecord || recordedPlayerStatKeys.size > 0 || Object.values(globalStats).some((stats) => hasAnyPlayerStatData(stats));
             let extContainer = document.getElementById('tc-extended-leaderboards');
             if (extContainer) {
-                if (showExt) {
-                    extContainer.style.display = 'block';
-                    extContainer.innerHTML = `
-                        <h3 style="color:var(--primary); text-transform:uppercase; font-size:14px; letter-spacing:1px; margin-bottom:15px; display:flex; align-items:center; gap:6px;">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                            Player Tracker Statistics
-                        </h3>
-                        ${playerStatDefs
-                            .filter((stat) => tourney?.extendedRecord || recordedPlayerStatKeys.has(stat.key) || Object.values(globalStats).some((p) => (p[stat.key] || 0) > 0))
-                            .map((stat) => `
-                                <h4 style="color:${stat.color}; display:flex; align-items:center;">${stat.title}</h4>
-                                <table class="lb-table"><tbody>${buildTable(stat.key)}</tbody></table>
-                            `).join('')}
-                    `;
+                if (showExt && currentTcStatsFilter === 'all') {
+                    const extCards = playerStatDefs
+                        .filter((stat) => tourney?.extendedRecord || recordedPlayerStatKeys.has(stat.key) || Object.values(globalStats).some((p) => (p[stat.key] || 0) > 0))
+                        .map((stat) => buildCard({
+                            title: stat.title,
+                            unit: stat.label || 'Total',
+                            iconSvg: svgIcons.ga,
+                            iconClass: 'is-goals',
+                            items: getItems(stat.key),
+                            emptyText: `No ${stat.title.toLowerCase()} yet`
+                        }));
+                    extContainer.style.display = extCards.length ? 'block' : 'none';
+                    extContainer.innerHTML = extCards.length ? `
+                        <h3 class="section-title" style="border:none; margin:0 0 12px; padding:0; font-size:15px;">Extended Match Statistics</h3>
+                        <div class="stats-lb-grid">${extCards.join('')}</div>
+                    ` : '';
                 } else {
                     extContainer.style.display = 'none';
                 }
@@ -3638,12 +3647,28 @@
                         section += `<h5 style="color:var(--gold); margin-bottom:5px; display:flex; justify-content:space-between; align-items:center;">${label} ${meta.usesGroups && canManageTournament(tourney.id) ? `<button onclick="openGroupMatchModal('${tourney.id}', '${label.split(' ').pop()}')" style="background:var(--primary); color:#000; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:11px;">Schedule Match</button>` : ''}</h5>`;
                     }
                     section += `<table class="lb-table group-table"><tr><th>#</th><th>Team</th><th>PL</th><th>W</th><th>D</th><th>L</th><th>+/-</th><th>GD</th><th>PTS</th></tr>`;
-                    const qualifiersCount = Math.max(1, parseInt(tourney.settings?.qualifiersPerGroup, 10) || 2);
+                    const tSettings = buildTournamentSettings(tourney.typeKey, tourney.settings);
+                    const totalRows = sorted.length;
+                    const rawPromo = meta.usesGroups
+                        ? (tourney.settings?.promoSpots !== undefined ? tSettings.promoSpots : (parseInt(tSettings.qualifiersPerGroup, 10) || 2))
+                        : (tSettings.promoSpots ?? 2);
+                    const promoCount = Math.min(totalRows, Math.max(0, parseInt(rawPromo, 10) || 0));
+                    const relegCount = Math.min(Math.max(0, totalRows - promoCount), Math.max(0, parseInt(tSettings.relegSpots, 10) || 0));
                     sorted.forEach((team, index) => {
-                        let border = meta.usesGroups && index < qualifiersCount ? 'border-left: 3px solid var(--primary);' : '';
-                        section += `<tr><td style="${border}">${index + 1}</td><td onclick="openTeamByIdOrName('${team.id}', '${safeJsString(team.name)}', '${tourney.id}')" style="cursor:pointer;"><div style="display:flex; align-items:center; gap:6px;"><img src="${team.logo}" style="width:22px; height:22px; object-fit:contain;"> <span style="font-weight:600;">${escapeHtml(team.name)}</span></div></td><td>${team.p}</td><td>${team.w}</td><td>${team.d}</td><td>${team.l}</td><td>${team.gf}-${team.ga}</td><td>${team.gd > 0 ? '+' : ''}${team.gd}</td><td style="color:var(--primary); font-weight:bold;">${team.pts}</td></tr>`;
+                        const rowClasses = [];
+                        if (promoCount > 0 && index < promoCount) rowClasses.push('zone-promo');
+                        if (promoCount > 0 && promoCount < totalRows && index === promoCount - 1) rowClasses.push('zone-promo-cutoff');
+                        if (relegCount > 0 && index >= totalRows - relegCount) rowClasses.push('zone-releg');
+                        if (relegCount > 0 && relegCount < totalRows && index === totalRows - relegCount) rowClasses.push('zone-releg-cutoff');
+                        section += `<tr class="${rowClasses.join(' ')}"><td>${index + 1}</td><td onclick="openTeamByIdOrName('${team.id}', '${safeJsString(team.name)}', '${tourney.id}')" style="cursor:pointer;"><div style="display:flex; align-items:center; gap:6px;"><img src="${team.logo}" style="width:22px; height:22px; object-fit:contain;"> <span style="font-weight:600;">${escapeHtml(team.name)}</span></div></td><td>${team.p}</td><td>${team.w}</td><td>${team.d}</td><td>${team.l}</td><td>${team.gf}-${team.ga}</td><td>${team.gd > 0 ? '+' : ''}${team.gd}</td><td style="color:var(--primary); font-weight:bold;">${team.pts}</td></tr>`;
                     });
                     section += `</table>`;
+                    if (promoCount > 0 || relegCount > 0) {
+                        section += `<div class="standings-zone-legend">`;
+                        if (promoCount > 0) section += `<span class="standings-zone-item"><span class="standings-zone-dot is-promo"></span><span>${escapeHtml(tSettings.promoLabel || 'Promotion / Qualification')}</span></span>`;
+                        if (relegCount > 0) section += `<span class="standings-zone-item"><span class="standings-zone-dot is-releg"></span><span>${escapeHtml(tSettings.relegLabel || 'Relegation')}</span></span>`;
+                        section += `</div>`;
+                    }
                     return section;
                 };
 
@@ -6257,10 +6282,10 @@
                 const kitMini = showKitThumb
                     ? `<div style="position:absolute; top:8px; left:8px; width:26px; height:26px; border-radius:6px; background:var(--bg-surface-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; padding:2px;" title="Team Kit">${renderTeamKitHtml(t, 20)}</div>`
                     : '';
-                html += `<div class="match-card" style="text-align:center; position:relative; padding:20px 14px;">
+                html += `<div class="match-card" onclick="viewTeamProfile('${t.id}')" style="text-align:center; position:relative; padding:20px 14px; cursor:pointer;">
                             ${kitMini}
-                            ${canManageTournament(t.tournamentId) ? `<button style="position:absolute; top:8px; right:8px; background:var(--bg-surface-2); color:var(--text-secondary); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:11px; font-weight:600;" onclick="openTeamModal('${t.id}')">Edit</button>` : ''}
-                            <div onclick="viewTeamProfile('${t.id}')" style="cursor:pointer;">
+                            ${canManageTournament(t.tournamentId) ? `<button style="position:absolute; top:8px; right:8px; background:var(--bg-surface-2); color:var(--text-secondary); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:11px; font-weight:600;" onclick="event.stopPropagation(); openTeamModal('${t.id}')">Edit</button>` : ''}
+                            <div>
                                 <img src="${t.logo || 'logo.png'}" style="width:52px; height:52px; object-fit:contain; margin-bottom:8px;">
                                 <div style="font-weight:600; font-size:14px;">${escapeHtml(t.name)}${t.shortName ? ` <span style="font-size:11px; color:var(--text-secondary); font-weight:800;">(${escapeHtml(t.shortName)})</span>` : ''}</div>
                             </div>
@@ -7353,6 +7378,8 @@
             }
 
             currentTcMatchesTabId = null;
+            currentTcStatsFilter = 'all';
+            document.querySelectorAll('#tc-stats-filter-bar .stats-filter-pill').forEach((b, idx) => b.classList.toggle('active', idx === 0));
             syncTournamentHubRoleControls(id);
 
             // Render specific components
@@ -7517,9 +7544,9 @@
                 if (avg > 0 && (topRated.val === '-' || avg > topRated.val)) { topRated = { name: n, val: avg }; }
             });
             const statSvg = {
-                scorer: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polygon points="12,7.8 16,10.7 14.5,15.3 9.5,15.3 8,10.7" fill="var(--accent)" stroke="var(--accent)" stroke-width="0.6"/><line x1="12" y1="7.8" x2="12" y2="2.5"/><line x1="16" y1="10.7" x2="21" y2="9"/><line x1="14.5" y1="15.3" x2="17.8" y2="19.6"/><line x1="9.5" y1="15.3" x2="6.2" y2="19.6"/><line x1="8" y1="10.7" x2="3" y2="9"/></svg>',
-                assist: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7v8c0 .8.7 1.5 1.5 1.5H19c1.4 0 2.5-.9 2.5-2.1 0-1.1-.8-1.9-2-2.2l-4.5-1.1-2-3.4a1.5 1.5 0 0 0-1.3-.7H9.5c-.7 1.2-1.8 1.8-3 1.8C5.3 8.8 4.4 8 4 7z" fill="var(--accent)" fill-opacity="0.16"/><line x1="12" y1="10.2" x2="14" y2="9.4"/><line x1="13.5" y1="11.6" x2="15.5" y2="10.8"/><path d="M6 16.5v2.2M10 16.5v2.2M14.5 16.5v2.2M18.5 16.5v2.2" stroke-width="2"/></svg>',
-                rated: '<svg viewBox="0 0 24 24" width="22" height="22" fill="var(--gold)" stroke="var(--gold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+                scorer: `<span style="display:inline-flex; width:24px; height:24px; color:var(--accent);">${svgIcons.goalNet}</span>`,
+                assist: `<span style="display:inline-flex; width:24px; height:24px; color:var(--assist-color, #3b82f6);">${svgIcons.boot}</span>`,
+                rated: `<span style="display:inline-flex; width:22px; height:22px; color:var(--gold);">${svgIcons.star}</span>`
             };
             const statCard = (iconHtmlStr, label, name, val) => `<div class="tp-stat-card"><div style="display:flex; justify-content:center;">${iconHtmlStr}</div><div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-tertiary); margin:6px 0 4px;">${label}</div><div style="font-weight:700; font-size:13.5px; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</div><div class="stat-val" style="font-size:20px; font-weight:800; color:var(--accent); margin-top:2px;">${val}</div></div>`;
             document.getElementById('tp-top-stats').innerHTML =
@@ -7837,8 +7864,8 @@
                             <div style="position:relative;">
                                 <img src="${pImg}" style="width:48px; height:48px; border-radius:50%; background:#fff; object-fit:cover; border:2px solid #fff; box-shadow:0 2px 4px rgba(0,0,0,0.3);">
                                 <div style="position:absolute; bottom:-4px; left:50%; transform:translateX(-50%); background:${ratingBg}; color:#fff; padding:2px 6px; font-size:11px; font-weight:800; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,0.4);">${avg}</div>
-                                ${goals > 0 ? `<div style="position:absolute; top:-4px; right:-4px; background:#22c55e; color:#fff; width:20px; height:20px; border-radius:50%; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-sizing:content-box; box-shadow:0 1px 2px rgba(0,0,0,0.3); z-index:4;"><svg style="width:12px;height:12px;position:absolute;opacity:0.25;" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg><span style="position:relative;z-index:1">${goals}</span></div>` : ''}
-                                ${assists > 0 ? `<div style="position:absolute; top:${goals > 0 ? '14px' : '-4px'}; right:-8px; background:#94a3b8; color:#fff; width:20px; height:20px; border-radius:50%; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-sizing:content-box; box-shadow:0 1px 2px rgba(0,0,0,0.3); z-index:3;"><svg style="width:12px;height:12px;position:absolute;opacity:0.25;" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span style="position:relative;z-index:1">${assists}</span></div>` : ''}
+                                ${goals > 0 ? `<div title="${goals} Goal${goals > 1 ? 's' : ''}" style="position:absolute; top:-4px; right:-6px; background:#ffffff; color:#0f172a; min-width:21px; height:21px; padding:0 3px; border-radius:999px; font-size:10px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:2px; border:1.5px solid #e2e8f0; box-shadow:0 2px 5px rgba(0,0,0,0.35); z-index:4;"><span style="width:13px;height:13px;display:inline-flex;">${svgIcons.ball}</span>${goals > 1 ? `<span>${goals}</span>` : ''}</div>` : ''}
+                                ${assists > 0 ? `<div title="${assists} Assist${assists > 1 ? 's' : ''}" style="position:absolute; bottom:10px; left:-8px; background:#ffffff; color:#0f172a; min-width:21px; height:21px; padding:0 3px; border-radius:999px; font-size:10px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:2px; border:1.5px solid #e2e8f0; box-shadow:0 2px 5px rgba(0,0,0,0.35); z-index:4;"><span style="width:13px;height:13px;display:inline-flex;">${svgIcons.boot}</span>${assists > 1 ? `<span>${assists}</span>` : ''}</div>` : ''}
                                 ${isMOTM ? `<div style="position:absolute; bottom:2px; left:-6px; background:#3b82f6; color:#fff; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-sizing:content-box; box-shadow:0 1px 2px rgba(0,0,0,0.3); z-index:3;"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" style="width:11px; height:11px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></div>` : ''}
                             </div>
                             <div style="margin-top:7px; font-size:11px; font-weight:700; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,0.9); text-align:center; white-space:nowrap;">${p.isCap ? '(c) ' : ''}${p.name.split(' ').map((n, i, arr) => i === 0 && arr.length > 1 ? n[0] + '.' : n).join(' ')}</div>
@@ -8104,6 +8131,10 @@
                 yellowAccum: meta.usesStandings ? (parseInt(document.getElementById('ts-yellowAccum')?.value, 10) || 0) : 0,
                 ptsWin: meta.supportsPoints ? (parseInt(document.getElementById('ts-ptsWin')?.value, 10) ?? 3) : 0,
                 ptsDraw: meta.supportsPoints ? (parseInt(document.getElementById('ts-ptsDraw')?.value, 10) ?? 1) : 0,
+                promoSpots: meta.usesStandings ? Math.max(0, Math.min(16, parseInt(document.getElementById('ts-promoSpots')?.value, 10) || 0)) : 0,
+                relegSpots: meta.usesStandings ? Math.max(0, Math.min(16, parseInt(document.getElementById('ts-relegSpots')?.value, 10) || 0)) : 0,
+                promoLabel: (document.getElementById('ts-promoLabel')?.value || '').trim() || (meta.key === 'group_stage' ? 'Qualification' : 'Promotion / Qualification'),
+                relegLabel: (document.getElementById('ts-relegLabel')?.value || '').trim() || 'Relegation',
                 extendedRecord: !!document.getElementById('ts-extended-record')?.checked,
                 maxSquad: parseInt(document.getElementById('ts-maxSquad')?.value, 10) || 20
             };
@@ -8238,6 +8269,10 @@
             document.getElementById('ts-yellowAccum').value = s.yellowAccum || 0;
             document.getElementById('ts-ptsWin').value = s.ptsWin ?? 3;
             document.getElementById('ts-ptsDraw').value = s.ptsDraw ?? 1;
+            if (document.getElementById('ts-promoSpots')) document.getElementById('ts-promoSpots').value = s.promoSpots ?? 2;
+            if (document.getElementById('ts-relegSpots')) document.getElementById('ts-relegSpots').value = s.relegSpots ?? 0;
+            if (document.getElementById('ts-promoLabel')) document.getElementById('ts-promoLabel').value = s.promoLabel || 'Promotion / Qualification';
+            if (document.getElementById('ts-relegLabel')) document.getElementById('ts-relegLabel').value = s.relegLabel || 'Relegation';
             document.getElementById('ts-extended-record').checked = s.extendedRecord || false;
             document.getElementById('ts-maxSquad').value = s.maxSquad || 20;
 
@@ -8256,6 +8291,8 @@
             document.getElementById('ts-yellowAccum-wrap').style.display = meta.usesStandings ? 'block' : 'none';
             document.getElementById('ts-ptsWin-wrap').style.display = meta.supportsPoints ? 'block' : 'none';
             document.getElementById('ts-ptsDraw-wrap').style.display = meta.supportsPoints ? 'block' : 'none';
+            const zonesWrap = document.getElementById('ts-zones-wrap');
+            if (zonesWrap) zonesWrap.style.display = meta.usesStandings ? 'block' : 'none';
             updateTsDrawCalcPreview();
             syncDrawButtonState(t.id);
             // Show extend expiry section only for super_admin
@@ -8446,6 +8483,7 @@
             await updateDoc(doc(db, "tournaments", activeTournamentId), updateData);
             tournament.name = newName;
             tournament.settings = settings;
+            buildTournamentBrackets(tournament);
             if (Object.prototype.hasOwnProperty.call(updateData, 'logo')) {
                 tournament.logo = updateData.logo;
                 const tcLogo = document.getElementById('tc-logo');
