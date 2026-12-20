@@ -435,18 +435,60 @@
 
         /* Workspace Views */
         .control-pane { display: none; min-width: 0; }
+        #pane-scoring { container-type: inline-size; }
+        .split-resizer {
+            display: none;
+            align-self: stretch;
+            width: 16px;
+            cursor: col-resize;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            user-select: none;
+            border-radius: 8px;
+            transition: background-color 0.14s ease;
+        }
+        .split-resizer::before {
+            content: '';
+            width: 4px;
+            height: 52px;
+            border-radius: 999px;
+            background: var(--border-strong);
+            transition: background-color 0.14s ease, height 0.14s ease, width 0.14s ease;
+        }
+        .split-resizer:hover,
+        .split-resizer:focus-visible,
+        .split-resizer.is-dragging {
+            background: var(--accent-soft);
+            outline: none;
+        }
+        .split-resizer:hover::before,
+        .split-resizer:focus-visible::before,
+        .split-resizer.is-dragging::before {
+            background: var(--accent);
+            height: 76px;
+            width: 5px;
+        }
+        body.is-resizing-split {
+            cursor: col-resize !important;
+            user-select: none !important;
+        }
         #control-workspace[data-active-view="split"] .workspace-primary-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
-            gap: 18px;
+            grid-template-columns: minmax(320px, var(--split-left, 47%)) 16px minmax(340px, 1fr);
+            gap: 0;
             align-items: start;
         }
+        #control-workspace[data-active-view="split"] .split-resizer { display: flex; }
         #control-workspace[data-active-view="split"] #pane-scoring,
         #control-workspace[data-active-view="split"] #pane-broadcast { display: block; }
         #control-workspace[data-active-view="scoring"] #pane-scoring { display: block; }
         #control-workspace[data-active-view="broadcast"] #pane-broadcast { display: block; }
         #control-workspace[data-active-view="events"] #pane-events { display: block; }
         #control-workspace[data-active-view="links"] #pane-links { display: block; }
+        @container (max-width: 500px) {
+            .stats-grid { grid-template-columns: 1fr; }
+        }
 
         .panel-card {
             background: var(--bg-elevated);
@@ -1110,7 +1152,8 @@
 
         @media (max-width: 1099px) {
             #ws-tab-split { display: none !important; }
-            #control-workspace[data-active-view="split"] .workspace-primary-grid { grid-template-columns: 1fr; }
+            #control-workspace[data-active-view="split"] .workspace-primary-grid { grid-template-columns: 1fr; gap: 16px; }
+            #control-workspace[data-active-view="split"] .split-resizer { display: none !important; }
         }
         @media (max-width: 780px) {
             body { padding: 8px; }
@@ -1675,7 +1718,7 @@
         </div>
 
         <div id="control-workspace" data-active-view="scoring">
-            <div class="workspace-primary-grid">
+            <div class="workspace-primary-grid" id="workspace-primary-grid">
                 <!-- PANE 1: SCORING & LIVE EVENTS -->
                 <section id="pane-scoring" class="control-pane">
                     <div class="commentary-bar">
@@ -1724,6 +1767,8 @@
                         </div>
                     </div>
                 </section>
+
+                <div id="split-resizer" class="split-resizer" role="separator" aria-orientation="vertical" aria-label="Resize scoring and broadcast panels" title="Drag to resize panels (double-click to reset)" tabindex="0"></div>
 
                 <!-- PANE 2: BROADCAST & MULTI-CAM STUDIO (ORGANIZER / SUPER ADMIN ONLY) -->
                 <section id="pane-broadcast" class="control-pane">
@@ -2974,6 +3019,66 @@
             document.documentElement.setAttribute('data-theme', next);
             try { localStorage.setItem('scoreapp-theme', next); } catch (_) {}
         };
+        (function initSplitResizer() {
+            const SPLIT_KEY = 'scorepo-ctrl-split-pct';
+            const DEFAULT_PCT = 47;
+            const MIN_PCT = 26;
+            const MAX_PCT = 74;
+            const grid = document.getElementById('workspace-primary-grid');
+            const handle = document.getElementById('split-resizer');
+            if (!grid || !handle) return;
+
+            let currentPct = DEFAULT_PCT;
+            const applyPct = (pct, persist = false) => {
+                currentPct = Math.max(MIN_PCT, Math.min(MAX_PCT, Math.round(pct * 10) / 10));
+                grid.style.setProperty('--split-left', `${currentPct}%`);
+                if (persist) {
+                    try { localStorage.setItem(SPLIT_KEY, String(currentPct)); } catch (_) {}
+                }
+            };
+
+            try {
+                const saved = parseFloat(localStorage.getItem(SPLIT_KEY));
+                if (Number.isFinite(saved)) applyPct(saved, false);
+            } catch (_) {}
+
+            let dragging = false;
+            const onMove = (ev) => {
+                if (!dragging) return;
+                const rect = grid.getBoundingClientRect();
+                if (!rect.width) return;
+                const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+                applyPct(pct, false);
+            };
+            const endDrag = (ev) => {
+                if (!dragging) return;
+                dragging = false;
+                handle.classList.remove('is-dragging');
+                document.body.classList.remove('is-resizing-split');
+                if (ev?.pointerId !== undefined) {
+                    try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
+                }
+                applyPct(currentPct, true);
+            };
+
+            handle.addEventListener('pointerdown', (ev) => {
+                if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+                dragging = true;
+                handle.classList.add('is-dragging');
+                document.body.classList.add('is-resizing-split');
+                try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
+                ev.preventDefault();
+            });
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', endDrag);
+            handle.addEventListener('pointercancel', endDrag);
+            handle.addEventListener('dblclick', () => applyPct(DEFAULT_PCT, true));
+            handle.addEventListener('keydown', (ev) => {
+                if (ev.key === 'ArrowLeft') { ev.preventDefault(); applyPct(currentPct - 3, true); }
+                else if (ev.key === 'ArrowRight') { ev.preventDefault(); applyPct(currentPct + 3, true); }
+                else if (ev.key === 'Home') { ev.preventDefault(); applyPct(DEFAULT_PCT, true); }
+            });
+        })();
         window.setControlView = (view) => {
             const isOrg = hasOrganizerBroadcastAccess();
             let target = view;
