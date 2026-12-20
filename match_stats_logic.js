@@ -103,13 +103,25 @@ export function applyStatIncrement(matchData, team, key, opts = {}) {
         const displayName = playerName || 'Goal';
         const finalName = isOg ? `${displayName} (OG)` : displayName;
         const autoChance = Boolean(!isOg && extendedEnabled && assist && assist !== 'None');
+        let scorerRatingDelta = 0;
+        let assistRatingDelta = 0;
+        if (!isOg && isNamed) {
+            scorerRatingDelta = calcGoalRatingDelta(ratings, playerName, false);
+            if (assist && assist !== 'None') {
+                assistRatingDelta = calcGoalRatingDelta(ratings, assist, true);
+            }
+        } else if (isOg && isNamed) {
+            scorerRatingDelta = -1.0;
+        }
         s.scorers.push({
             name: finalName,
             minute,
             assist,
             isOg,
             autoShots: !isOg,
-            autoChance
+            autoChance,
+            ...(scorerRatingDelta ? { ratingDelta: scorerRatingDelta } : {}),
+            ...(assistRatingDelta ? { assistRatingDelta } : {})
         });
         s.goals = s.scorers;
         matchData[`score${team}`] = s.scorers.length;
@@ -123,14 +135,14 @@ export function applyStatIncrement(matchData, team, key, opts = {}) {
                 s.chances.push({ name: assist, minute, autoFrom: 'goalAssist' });
                 cascaded.push(`+1 Chance (${assist})`);
             }
-            if (isNamed) {
-                ratingDeltas.push({ player: playerName, delta: calcGoalRatingDelta(ratings, playerName, false) });
-                if (assist && assist !== 'None') {
-                    ratingDeltas.push({ player: assist, delta: calcGoalRatingDelta(ratings, assist, true) });
-                }
+            if (scorerRatingDelta) {
+                ratingDeltas.push({ player: playerName, delta: scorerRatingDelta });
             }
-        } else if (isNamed) {
-            ratingDeltas.push({ player: playerName, delta: -1.0 });
+            if (assistRatingDelta && assist && assist !== 'None') {
+                ratingDeltas.push({ player: assist, delta: assistRatingDelta });
+            }
+        } else if (scorerRatingDelta) {
+            ratingDeltas.push({ player: playerName, delta: scorerRatingDelta });
         }
 
         return { ok: true, cascaded, ratingDeltas, secondYellowRed };
@@ -244,13 +256,16 @@ export function applyStatDecrementOrRecall(matchData, team, key, opts = {}) {
                 if (removedChance) cascaded.push('-1 Chance');
             }
             if (isNamed) {
-                ratingDeltas.push({ player: baseName, delta: -calcGoalRatingDelta(ratings, baseName, false) });
+                const storedDelta = typeof removed?.ratingDelta === 'number' ? removed.ratingDelta : calcGoalRatingDelta(ratings, baseName, false);
+                ratingDeltas.push({ player: baseName, delta: -storedDelta });
                 if (removed?.assist && removed.assist !== 'None') {
-                    ratingDeltas.push({ player: removed.assist, delta: -calcGoalRatingDelta(ratings, removed.assist, true) });
+                    const storedAssistDelta = typeof removed?.assistRatingDelta === 'number' ? removed.assistRatingDelta : calcGoalRatingDelta(ratings, removed.assist, true);
+                    ratingDeltas.push({ player: removed.assist, delta: -storedAssistDelta });
                 }
             }
         } else if (isNamed) {
-            ratingDeltas.push({ player: baseName, delta: 1.0 });
+            const storedOgDelta = typeof removed?.ratingDelta === 'number' ? removed.ratingDelta : -1.0;
+            ratingDeltas.push({ player: baseName, delta: -storedOgDelta });
         }
 
         return { ok: true, removed, cascaded, ratingDeltas };
@@ -332,7 +347,12 @@ export function applyStatDecrementOrRecall(matchData, team, key, opts = {}) {
         const linkedChance = removeLastMatching(
             s.chances,
             (c) => c?.autoFrom === 'bigChances' && normName(getEventName(c)) === normName(playerName)
-        ) || (s.chances.length > s.bigChances.length ? s.chances.pop() : null);
+        ) || removeLastMatching(
+            s.chances,
+            (c) => c?.autoFrom !== 'goalAssist' && normName(getEventName(c)) === normName(playerName)
+        ) || (s.chances.length > s.bigChances.length
+            ? removeLastMatching(s.chances, (c) => c?.autoFrom !== 'goalAssist')
+            : null);
         if (linkedChance) cascaded.push('-1 Chance');
         return { ok: true, removed, cascaded, ratingDeltas };
     }

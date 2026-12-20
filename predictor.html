@@ -438,16 +438,40 @@
     <script>
         let generatedImageDataUrl = null;
 
+        const DOWNSTREAM_MAP = {
+            qf1_1: ['sf1_1', 'final_1', 'champion'],
+            qf1_2: ['sf1_1', 'final_1', 'champion'],
+            qf2_1: ['sf1_2', 'final_1', 'champion'],
+            qf2_2: ['sf1_2', 'final_1', 'champion'],
+            qf3_1: ['sf2_1', 'final_2', 'champion'],
+            qf3_2: ['sf2_1', 'final_2', 'champion'],
+            qf4_1: ['sf2_2', 'final_2', 'champion'],
+            qf4_2: ['sf2_2', 'final_2', 'champion'],
+            sf1_1: ['final_1', 'champion'],
+            sf1_2: ['final_1', 'champion'],
+            sf2_1: ['final_2', 'champion'],
+            sf2_2: ['final_2', 'champion'],
+            final_1: ['champion'],
+            final_2: ['champion']
+        };
+
         function advance(element, targetId) {
             const teamName = element.innerText;
             if (teamName !== "-" && teamName !== "" && !element.classList.contains('empty')) {
                 const targetEl = document.getElementById(targetId);
+                const prevName = targetEl.innerText;
                 targetEl.innerText = teamName;
                 targetEl.classList.remove('empty');
-                
-                // Clear the winner if a previous round choice is changed
-                if(targetId.startsWith('qf')) {
-                    // Logic could be added here to reset downstream picks
+
+                // Clear any downstream picks that depended on the replaced team
+                if (prevName && prevName !== "-" && prevName !== teamName) {
+                    (DOWNSTREAM_MAP[targetId] || []).forEach((downId) => {
+                        const downEl = document.getElementById(downId);
+                        if (downEl && downEl.innerText === prevName) {
+                            downEl.innerText = downId === 'champion' ? 'WINNER' : '-';
+                            downEl.classList.add('empty');
+                        }
+                    });
                 }
             }
         }

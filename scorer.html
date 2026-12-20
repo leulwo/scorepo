@@ -204,11 +204,12 @@
                     statsHtml = `<span class="stat-highlight">${assists} Assists</span> (${goals} G, ${totalGA} G/A)`;
                 }
 
+                const safeName = String(player.name || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
                 const row = document.createElement('div');
                 row.className = 'player-row';
                 row.innerHTML = `
                     <div class="player-info">
-                        <div class="player-name">${index + 1}. ${player.name}</div>
+                        <div class="player-name">${index + 1}. ${safeName}</div>
                         <div class="player-stats">${statsHtml}</div>
                     </div>
                     <div class="actions no-print">
@@ -237,9 +238,9 @@
             
             players.push({
                 id: Date.now(), // Unique ID
-                name: nameInput.value,
-                goals: parseInt(goalsInput.value) || 0,
-                assists: parseInt(assistsInput.value) || 0
+                name: nameInput.value.trim(),
+                goals: Math.max(0, parseInt(goalsInput.value, 10) || 0),
+                assists: Math.max(0, parseInt(assistsInput.value, 10) || 0)
             });
 
             nameInput.value = '';

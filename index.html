@@ -2172,8 +2172,17 @@
             : 0;
         const hasAnyPlayerStatData = (stats, keys = playerStatKeys) => keys.some((key) => (stats?.[key] || 0) > 0);
         const safeJsString = (value = '') => String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
-        const isLiveMatch = (match) => !['Pending', 'FINISHED'].includes(match.status) && !!match.status;
+        const isLiveMatch = (match) => !['Pending', 'FINISHED', 'FT'].includes(match.status) && !!match.status;
         const isFinishedMatch = (match) => ['FINISHED', 'FT'].includes(match.status);
+        const isOwnGoalScorer = (ev) => Boolean(ev && ((typeof ev === 'object' && ev.isOg === true) || String(typeof ev === 'string' ? ev : ev.name || '').includes('(OG)')));
+        const computePlayerRatingAvg = (ratingSum = 0, ratingVotes = 0, ratingModifier = 0) => {
+            const votes = Number(ratingVotes) || 0;
+            const sum = Number(ratingSum) || 0;
+            const mod = Number(ratingModifier) || 0;
+            if (votes <= 0 && mod === 0) return null;
+            const base = votes > 0 ? (sum / votes) : 6.0;
+            return Math.max(1.0, Math.min(10.0, base + mod));
+        };
         const applyFilterToMatches = (matches) => {
             let filtered = [...matches];
             const leagueValue = document.getElementById('filter-league')?.value || '';
@@ -3423,11 +3432,12 @@
             let tMatches = allMatches.filter(m => m.tournamentId === tId && m.isOfficial !== false);
             tMatches.forEach(m => {
                 if (m.status !== 'Pending') {
-                    if (m.motm) { initP(m.motm, "Tournament"); globalStats[m.motm].motms++; } ['A', 'B'].forEach(side => {
+                    if (m.motm) { initP(m.motm, "Tournament"); globalStats[m.motm].motms++; }
+                    ['A', 'B'].forEach(side => {
                         let tName = m[`team${side}`]?.name || "Unknown";
                         m.stats?.[side]?.scorers?.forEach(s => {
-                            if (s.name) { initP(s.name, tName); globalStats[s.name].goals++; globalStats[s.name].ga++; }
-                            if (s.assist && s.assist !== "None") { initP(s.assist, tName); globalStats[s.assist].assists++; globalStats[s.assist].ga++; }
+                            if (s.name && !isOwnGoalScorer(s)) { initP(s.name, tName); globalStats[s.name].goals++; globalStats[s.name].ga++; }
+                            if (!isOwnGoalScorer(s) && s.assist && s.assist !== "None") { initP(s.assist, tName); globalStats[s.assist].assists++; globalStats[s.assist].ga++; }
                         });
                         m.stats?.[side]?.yellows?.forEach(s => { let n = typeof s === 'string' ? s : s.name; if (n) { initP(n, tName); globalStats[n].yellows++; } });
                         m.stats?.[side]?.reds?.forEach(s => { let n = typeof s === 'string' ? s : s.name; if (n) { initP(n, tName); globalStats[n].reds++; } });
@@ -3443,16 +3453,24 @@
                                 }
                             });
                         });
-
-                        if (m.ratings) {
-                            for (let rPlayer in m.ratings) {
-                                initP(rPlayer, tName);
-                                globalStats[rPlayer].ratingSum += m.ratings[rPlayer].sum || 0;
-                                globalStats[rPlayer].ratingVotes += m.ratings[rPlayer].votes || 0;
-                                globalStats[rPlayer].ratingModifier += m.ratings[rPlayer].modifier || 0;
-                            }
-                        }
                     });
+
+                    // Accumulate match ratings ONCE per match (not twice per side!)
+                    if (m.ratings) {
+                        const findPlayerTeam = (rPlayer) => {
+                            const inA = (m.squadA || []).some(p => p?.name === rPlayer) || (m.lineupA?.starters || []).some(p => p?.name === rPlayer) || (m.lineupA?.subs || []).some(p => p?.name === rPlayer);
+                            if (inA) return m.teamA?.name || '';
+                            const inB = (m.squadB || []).some(p => p?.name === rPlayer) || (m.lineupB?.starters || []).some(p => p?.name === rPlayer) || (m.lineupB?.subs || []).some(p => p?.name === rPlayer);
+                            if (inB) return m.teamB?.name || '';
+                            return '';
+                        };
+                        for (let rPlayer in m.ratings) {
+                            initP(rPlayer, findPlayerTeam(rPlayer) || globalStats[rPlayer]?.team || 'Tournament');
+                            globalStats[rPlayer].ratingSum += Number(m.ratings[rPlayer]?.sum) || 0;
+                            globalStats[rPlayer].ratingVotes += Number(m.ratings[rPlayer]?.votes) || 0;
+                            globalStats[rPlayer].ratingModifier += Number(m.ratings[rPlayer]?.modifier) || 0;
+                        }
+                    }
                 }
             });
 
@@ -3632,12 +3650,14 @@
                     relevantMatches.forEach((m) => {
                         let tA = m.teamA?.id; let tB = m.teamB?.id;
                         if (table[tA] && table[tB] && (m.status === 'FINISHED' || m.status === 'FT')) {
+                            const scA = Number(m.scoreA) || 0;
+                            const scB = Number(m.scoreB) || 0;
                             table[tA].p++; table[tB].p++;
-                            table[tA].gf += m.scoreA; table[tA].ga += m.scoreB; table[tA].gd = table[tA].gf - table[tA].ga;
-                            table[tB].gf += m.scoreB; table[tB].ga += m.scoreA; table[tB].gd = table[tB].gf - table[tB].ga;
+                            table[tA].gf += scA; table[tA].ga += scB; table[tA].gd = table[tA].gf - table[tA].ga;
+                            table[tB].gf += scB; table[tB].ga += scA; table[tB].gd = table[tB].gf - table[tB].ga;
 
-                            if (m.scoreA > m.scoreB) { table[tA].w++; table[tA].pts += ptsWin; table[tB].l++; }
-                            else if (m.scoreB > m.scoreA) { table[tB].w++; table[tB].pts += ptsWin; table[tA].l++; }
+                            if (scA > scB) { table[tA].w++; table[tA].pts += ptsWin; table[tB].l++; }
+                            else if (scB > scA) { table[tB].w++; table[tB].pts += ptsWin; table[tA].l++; }
                             else { table[tA].d++; table[tB].d++; table[tA].pts += ptsDraw; table[tB].pts += ptsDraw; }
                         }
                     });
@@ -3695,11 +3715,11 @@
                     let match = officialMatches.find(x => x.bracketNode === nodeId);
                     if (match) {
                         let s = match.status === 'Pending' ? (cleanMatchTime(match.timeInfo) || 'VS') : `${match.scoreA} - ${match.scoreB}`;
-                        let pen = (match.status === 'FINISHED' && (match.penalties?.A > 0 || match.penalties?.B > 0)) ? ` (P: ${match.penalties.A}-${match.penalties.B})` : '';
+                        let pen = (isFinishedMatch(match) && (match.penalties?.A > 0 || match.penalties?.B > 0)) ? ` (P: ${match.penalties.A}-${match.penalties.B})` : '';
                         return `<div class="bracket-node" onclick="openMatchCenter('${match.id}')">
                             <div class="b-team" onclick="event.stopPropagation(); openTeamByIdOrName('${match.teamA?.id || ''}', '${safeJsString(match.teamA?.name || '')}', '${tourney.id}')" style="cursor:pointer;"><span class="b-name">${escapeHtml(match.teamA.name)}</span><span class="b-score">${match.status === 'Pending' ? '-' : match.scoreA}</span></div>
                             <div class="b-team" onclick="event.stopPropagation(); openTeamByIdOrName('${match.teamB?.id || ''}', '${safeJsString(match.teamB?.name || '')}', '${tourney.id}')" style="cursor:pointer;"><span class="b-name">${escapeHtml(match.teamB.name)}</span><span class="b-score">${match.status === 'Pending' ? '-' : match.scoreB}</span></div>
-                            <div style="font-size:10px; color:var(--text-secondary); text-align:center; margin-top:4px;">${match.status === 'FINISHED' ? 'FT' + pen : (match.status === 'Pending' ? s : match.clock)}</div>
+                            <div style="font-size:10px; color:var(--text-secondary); text-align:center; margin-top:4px;">${isFinishedMatch(match) ? 'FT' + pen : (match.status === 'Pending' ? s : match.clock)}</div>
                         </div>`;
                     }
                     return `<div class="bracket-node" style="border-style:dashed;" ${canManageTournament(tourney.id) ? `onclick="openBracketMatchModal('${tourney.id}', '${nodeId}')"` : ''}>
@@ -4518,7 +4538,7 @@
             list.innerHTML = assigned.map(m => {
                 const tA = m.teamA?.name || 'Team A';
                 const tB = m.teamB?.name || 'Team B';
-                const statusBadge = m.status === 'FINISHED' ? '<span style="background:var(--bg-surface-3); color:var(--text-secondary); font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px;">FT</span>' : (m.status === 'Pending' ? '<span style="background:var(--bg-surface-3); color:var(--text-secondary); font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px;">SCHEDULED</span>' : '<span style="background:#dc2626; color:#fff; font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px;">LIVE</span>');
+                const statusBadge = isFinishedMatch(m) ? '<span style="background:var(--bg-surface-3); color:var(--text-secondary); font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px;">FT</span>' : (m.status === 'Pending' ? '<span style="background:var(--bg-surface-3); color:var(--text-secondary); font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px;">SCHEDULED</span>' : '<span style="background:#dc2626; color:#fff; font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px;">LIVE</span>');
 
                 return `
                     <div style="background:var(--bg-surface-2); border:1px solid var(--border); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px;">
@@ -6693,8 +6713,8 @@
         };
 
         const renderMatchCard = (m) => {
-            const isLive = !['Pending', 'FINISHED'].includes(m.status) && !!m.status;
-            const isFinished = m.status === 'FINISHED' || m.status === 'FT';
+            const isLive = isLiveMatch(m);
+            const isFinished = isFinishedMatch(m);
             
             const cleanTime = cleanMatchTime(m.timeInfo);
             const weatherInfo = extractMatchWeather(m);
@@ -6784,8 +6804,8 @@
             return [...matches].sort((a, b) => {
                 let dA = a.matchDate ? new Date(a.matchDate + 'T00:00:00') : new Date(8640000000000000);
                 let dB = b.matchDate ? new Date(b.matchDate + 'T00:00:00') : new Date(8640000000000000);
-                let liveA = !['Pending', 'FINISHED'].includes(a.status) && a.status ? 0 : 1;
-                let liveB = !['Pending', 'FINISHED'].includes(b.status) && b.status ? 0 : 1;
+                let liveA = isLiveMatch(a) ? 0 : 1;
+                let liveB = isLiveMatch(b) ? 0 : 1;
                 if (liveA !== liveB) return liveA - liveB;
                 if (dA.getTime() !== dB.getTime()) return dA.getTime() - dB.getTime();
                 let parsedA = parseTimeValue(a.timeInfo || '');
@@ -7423,8 +7443,8 @@
                 const side = window.currentMatch.teamA?.name === teamName ? 'A' : (window.currentMatch.teamB?.name === teamName ? 'B' : null);
                 if (side) {
                     const scorers = window.currentMatch.stats?.[side]?.scorers;
-                    const goals = Array.isArray(scorers) ? scorers.filter((item) => item && item.name === pName).length : 0;
-                    const assists = Array.isArray(scorers) ? scorers.filter((item) => item && item.assist === pName).length : 0;
+                    const goals = Array.isArray(scorers) ? scorers.filter((item) => item && !isOwnGoalScorer(item) && item.name === pName).length : 0;
+                    const assists = Array.isArray(scorers) ? scorers.filter((item) => item && !isOwnGoalScorer(item) && item.assist === pName).length : 0;
                     
                     const yellowsArr = window.currentMatch.stats?.[side]?.yellows;
                     const yellows = Array.isArray(yellowsArr) ? yellowsArr.filter((item) => item && (typeof item === 'string' ? item : item.name) === pName).length : 0;
@@ -7447,7 +7467,8 @@
                         ...ext,
                         motms: window.currentMatch.motm === pName ? 1 : 0,
                         ratingSum: rating?.sum || 0,
-                        ratingVotes: rating?.votes || 0
+                        ratingVotes: rating?.votes || 0,
+                        ratingModifier: rating?.modifier || 0
                     };
                 }
             } else {
@@ -7472,9 +7493,10 @@
                     .join('');
             }
 
-            let avg = pStats.ratingVotes > 0 ? (pStats.ratingSum / pStats.ratingVotes).toFixed(1) : '-';
+            const avgNum = computePlayerRatingAvg(pStats.ratingSum, pStats.ratingVotes, pStats.ratingModifier);
+            let avg = avgNum !== null ? avgNum.toFixed(1) : '-';
             document.getElementById('pp-avg-rating').innerText = avg;
-            document.getElementById('pp-rating-votes').innerText = `(${pStats.ratingVotes} votes)`;
+            document.getElementById('pp-rating-votes').innerText = `(${pStats.ratingVotes} vote${pStats.ratingVotes === 1 ? '' : 's'})`;
 
             if (window.currentMatch && !['Pending'].includes(window.currentMatch.status)) {
                 document.getElementById('pp-rating-block').style.display = 'block'; window.setStar(5);
@@ -7541,8 +7563,8 @@
                 if (!s) return;
                 if (s.goals > topScorer.val) { topScorer = { name: n, val: s.goals }; }
                 if (s.assists > topAssister.val) { topAssister = { name: n, val: s.assists }; }
-                const avg = s.ratingVotes > 0 ? (s.ratingSum / s.ratingVotes) : 0;
-                if (avg > 0 && (topRated.val === '-' || avg > topRated.val)) { topRated = { name: n, val: avg }; }
+                const avg = computePlayerRatingAvg(s.ratingSum, s.ratingVotes, s.ratingModifier);
+                if (avg !== null && (topRated.val === '-' || avg > topRated.val)) { topRated = { name: n, val: avg }; }
             });
             const statSvg = {
                 scorer: `<span style="display:inline-flex; width:24px; height:24px; color:var(--accent);">${svgIcons.goalNet}</span>`,
@@ -7666,11 +7688,14 @@
             if (!root || !match) return;
             const aId = match.teamA?.id;
             const bId = match.teamB?.id;
-            const meetings = sortMatches(allMatches.filter((item) => item.id !== match.id && ((item.teamA?.id === aId && item.teamB?.id === bId) || (item.teamA?.id === bId && item.teamB?.id === aId)) && item.status !== 'Pending')).reverse();
+            const validPair = Boolean(aId && bId && aId !== 'TBD' && bId !== 'TBD');
+            const meetings = validPair
+                ? sortMatches(allMatches.filter((item) => item.id !== match.id && ((item.teamA?.id === aId && item.teamB?.id === bId) || (item.teamA?.id === bId && item.teamB?.id === aId)) && item.status !== 'Pending')).reverse()
+                : [];
             let aWins = 0, bWins = 0, draws = 0;
-            meetings.forEach((item) => {
-                const aScore = item.teamA?.id === aId ? item.scoreA : item.scoreB;
-                const bScore = item.teamA?.id === aId ? item.scoreB : item.scoreA;
+            meetings.filter(isFinishedMatch).forEach((item) => {
+                const aScore = Number(item.teamA?.id === aId ? item.scoreA : item.scoreB) || 0;
+                const bScore = Number(item.teamA?.id === aId ? item.scoreB : item.scoreA) || 0;
                 if (aScore > bScore) aWins++;
                 else if (bScore > aScore) bWins++;
                 else draws++;
@@ -7703,9 +7728,7 @@
 
                 // Also update the match doc with chatCount so it displays on the card
                 if (window.currentMatch && chatCount !== window.currentMatch.chatCount) {
-                    try {
-                        updateDoc(doc(db, "matches", matchId), { chatCount: chatCount });
-                    } catch (e) { }
+                    updateDoc(doc(db, "matches", matchId), { chatCount: chatCount }).catch(() => {});
                 }
 
                 snap.docs.forEach(doc => {
@@ -7743,7 +7766,7 @@
                 } else {
                     if (scoreWrap) scoreWrap.style.display = '';
                     document.getElementById('mc-score-a').innerText = m.scoreA || 0; document.getElementById('mc-score-b').innerText = m.scoreB || 0;
-                    if (!['Pending', 'FINISHED'].includes(m.status) && m.status) {
+                    if (isLiveMatch(m)) {
                         document.getElementById('mc-clock').innerText = getDisplayMinute(m.status, m.rawSeconds, m);
                         document.getElementById('mc-clock').classList.add('live-match-clock');
                         document.getElementById('mc-clock').setAttribute('data-match-id', m.id);
@@ -7751,7 +7774,7 @@
                         document.getElementById('mc-clock').innerText = getDisplayMinute(m.status, m.rawSeconds, m);
                         document.getElementById('mc-clock').classList.remove('live-match-clock');
                     }
-                    if (m.status === 'PEN' || (m.status === 'FINISHED' && (m.penalties?.A > 0 || m.penalties?.B > 0))) { document.getElementById('mc-pens').innerText = `(Pen: ${m.penalties?.A || 0} - ${m.penalties?.B || 0})`; document.getElementById('mc-pens').style.display = 'block'; } else { document.getElementById('mc-pens').style.display = 'none'; }
+                    if (m.status === 'PEN' || (isFinishedMatch(m) && (m.penalties?.A > 0 || m.penalties?.B > 0))) { document.getElementById('mc-pens').innerText = `(Pen: ${m.penalties?.A || 0} - ${m.penalties?.B || 0})`; document.getElementById('mc-pens').style.display = 'block'; } else { document.getElementById('mc-pens').style.display = 'none'; }
                 }
                 syncMatchCenterRoleControls(m);
                 updateMatchFollowButton();
