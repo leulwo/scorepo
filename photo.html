@@ -189,6 +189,7 @@
         const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
 
         let currentImageObj = null; // Stores the raw Image object for cropping
+        let currentObjectUrl = null;
         let autoCropCount = 0;
         let manualCropCount = 0;
 
@@ -223,7 +224,11 @@
             status.innerText = "🔍 Scanning image for faces... Please wait.";
             status.style.color = "#4F46E5";
 
+            if (currentObjectUrl) {
+                try { URL.revokeObjectURL(currentObjectUrl); } catch (_) {}
+            }
             const imgUrl = URL.createObjectURL(file);
+            currentObjectUrl = imgUrl;
             sourcePreview.src = imgUrl;
 
             currentImageObj = new Image();
@@ -333,14 +338,19 @@
             if (displayWidth > 20 && displayHeight > 20) {
                 
                 // Calculate scale (Preview size vs Actual original image size)
-                const scaleX = currentImageObj.width / sourcePreview.width;
-                const scaleY = currentImageObj.height / sourcePreview.height;
+                const previewRect = sourcePreview.getBoundingClientRect();
+                const dispW = previewRect.width || sourcePreview.width || 1;
+                const dispH = previewRect.height || sourcePreview.height || 1;
+                const natW = currentImageObj.naturalWidth || currentImageObj.width;
+                const natH = currentImageObj.naturalHeight || currentImageObj.height;
+                const scaleX = natW / dispW;
+                const scaleY = natH / dispH;
 
-                // Map CSS coordinates to Real Image coordinates
-                const realX = displayLeft * scaleX;
-                const realY = displayTop * scaleY;
-                const realW = displayWidth * scaleX;
-                const realH = displayHeight * scaleY;
+                // Map CSS coordinates to clamped Real Image coordinates
+                const realX = Math.max(0, Math.min(natW - 1, displayLeft * scaleX));
+                const realY = Math.max(0, Math.min(natH - 1, displayTop * scaleY));
+                const realW = Math.max(1, Math.min(natW - realX, displayWidth * scaleX));
+                const realH = Math.max(1, Math.min(natH - realY, displayHeight * scaleY));
 
                 manualCropCount++;
                 createCropCard(realX, realY, realW, realH, `Manual Crop ${manualCropCount}`);

@@ -303,11 +303,11 @@
             try {
                 const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(queryText)}&count=5&language=en&format=json`);
                 const data = await res.json();
+                const esc = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
                 if (data.results && data.results.length > 0) {
                     resultsDiv.innerHTML = data.results.map(r => {
                         const label = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
-                        const safeLabel = label.replace(/'/g, "\\'");
-                        return `<div class="search-item" onclick="loadWeather(${r.latitude}, ${r.longitude}, '${safeLabel}')">${label}</div>`;
+                        return `<div class="search-item" data-lat="${Number(r.latitude)}" data-lon="${Number(r.longitude)}" data-label="${esc(label)}" onclick="loadWeather(Number(this.dataset.lat), Number(this.dataset.lon), this.dataset.label)">${esc(label)}</div>`;
                     }).join('');
                 } else {
                     resultsDiv.innerHTML = '<div class="search-item">No matching city found.</div>';
@@ -362,7 +362,8 @@
                 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                 let forecastHtml = '';
                 for (let i = 1; i < Math.min(7, daily.time.length); i++) {
-                    const date = new Date(daily.time[i]);
+                    const [dy, dm, dd] = String(daily.time[i] || '').split('-').map(Number);
+                    const date = (dy && dm && dd) ? new Date(dy, dm - 1, dd) : new Date(daily.time[i]);
                     const fm = weatherMeta[weatherBucket(daily.weather_code[i])] || weatherMeta.clear;
                     forecastHtml += `<div class="day-card"><div class="day-name">${days[date.getDay()]}</div><div class="day-icon">${fm.icon}</div><div class="day-temp">${Math.round(daily.temperature_2m_max[i])}° / <span style="opacity:0.65;">${Math.round(daily.temperature_2m_min[i])}°</span></div></div>`;
                 }

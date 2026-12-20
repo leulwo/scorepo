@@ -2846,7 +2846,7 @@
         const formatClock = (seconds = matchSeconds, status = matchData?.status) => {
             if(status === 'Pending') return '00:00';
             if(status === 'PEN') return 'PEN';
-            if(status === 'FINISHED') return `${Math.ceil((seconds || 0) / 60) || 0}'`;
+            if(status === 'FINISHED' || status === 'FT') return `${Math.ceil((seconds || 0) / 60) || 0}'`;
             const halfSeconds = getHalfDurationSeconds();
             const fullSeconds = halfSeconds * 2;
             const extraHalfSeconds = getExtraHalfSeconds();
@@ -3202,9 +3202,10 @@
             const btn = document.getElementById('phase-btn');
             const settings = getMatchSettings();
             const knockout = isKnockoutMatch();
-            document.getElementById('clock-controls').style.display = matchData.status === 'FINISHED' ? 'none' : 'flex';
+            const isMatchEnded = matchData.status === 'FINISHED' || matchData.status === 'FT';
+            document.getElementById('clock-controls').style.display = isMatchEnded ? 'none' : 'flex';
             document.getElementById('penalties-ui').style.display = matchData.status === 'PEN' ? 'flex' : 'none';
-            document.getElementById('pen-score-display').style.display = matchData.status === 'PEN' ? 'block' : (matchData.penalties.A || matchData.penalties.B ? 'block' : 'none');
+            document.getElementById('pen-score-display').style.display = (matchData.status === 'PEN' || (matchData.penalties?.A || matchData.penalties?.B)) ? 'block' : 'none';
             if(matchData.status === 'Pending') btn.innerText = 'Next Phase';
             if(matchData.status === 'HT') btn.innerText = 'Start 2nd Half';
             if(matchData.status === '2H') btn.innerText = (knockout && matchData.scoreA === matchData.scoreB && settings.extraTime) ? 'End 2nd Half (Go to ET)' : 'End Match';
@@ -4404,6 +4405,8 @@
             }
             try {
                 if(!matchData.penaltyEvents) matchData.penaltyEvents = { A: [], B: [] };
+                if(!matchData.penalties) matchData.penalties = { A: 0, B: 0 };
+                matchData.penalties[team] = Number(matchData.penalties[team]) || 0;
                 if(amt > 0) {
                     await recordPenalty(team, 'scored');
                     return;
@@ -4422,6 +4425,8 @@
             }
             try {
                 if(!matchData.penaltyEvents) matchData.penaltyEvents = { A: [], B: [] };
+                if(!matchData.penalties) matchData.penalties = { A: 0, B: 0 };
+                matchData.penalties[team] = Number(matchData.penalties[team]) || 0;
                 const taker = getPenaltyTakerName(team, matchData.penaltyEvents[team].length);
                 matchData.penaltyEvents[team].push({ taker, outcome, minute: 'PEN' });
                 if(outcome === 'scored') matchData.penalties[team]++;

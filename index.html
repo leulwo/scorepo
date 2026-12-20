@@ -6004,7 +6004,11 @@
                 closeTeamModal();
                 allTeams = allTeams.filter(t => t.id !== targetId);
                 renderTeamsTab();
-                if (activeTournamentId) renderTournamentTeams(activeTournamentId);
+                if (activeTournamentId) {
+                    renderTournamentTeams(activeTournamentId);
+                    const activeT = allTournaments.find(x => x.id === activeTournamentId);
+                    if (activeT) buildTournamentBrackets(activeT);
+                }
                 await deleteDoc(doc(db, "teams", targetId));
                 showSuccess("Team deleted.");
             }
@@ -6967,7 +6971,8 @@
             const select = document.getElementById('filter-league');
             if (!select) return;
             const current = select.value;
-            select.innerHTML = '<option value="">All Leagues</option>' + allTournaments.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+            const visibleTourneys = allTournaments.filter((t) => userRole === 'super_admin' || isTournamentActive(t));
+            select.innerHTML = '<option value="">All Leagues</option>' + visibleTourneys.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
             select.value = current;
         };
         let activeFavTab = 'teams';
@@ -7029,8 +7034,8 @@
                 ...allTournaments.slice(0, 3).map((t) => t.name)
             ].filter(Boolean))];
             suggestions.innerHTML = `<strong style="font-size:12px; color:var(--text-secondary);">Suggestions</strong><div>${trending.map((term) => `<span class="suggestion-pill" onclick="document.getElementById('global-search-input').value=this.textContent; renderGlobalSearch(this.textContent)">${escapeHtml(term)}</span>`).join('')}</div>`;
-            const teamResults = allTeams.filter((team) => !q || team.name.toLowerCase().includes(q)).slice(0, 6);
-            const leagueResults = allTournaments.filter((t) => !q || t.name.toLowerCase().includes(q)).slice(0, 6);
+            const teamResults = allTeams.filter((team) => !q || String(team.name || '').toLowerCase().includes(q) || String(team.shortName || team.abbr || '').toLowerCase().includes(q)).slice(0, 6);
+            const leagueResults = allTournaments.filter((t) => (userRole === 'super_admin' || isTournamentActive(t)) && (!q || String(t.name || '').toLowerCase().includes(q))).slice(0, 6);
             const matchResults = allMatches.filter((m) => !q || [m.teamA?.name, m.teamB?.name, m.tournamentName].some((value) => String(value || '').toLowerCase().includes(q))).slice(0, 6);
             results.innerHTML = `
                 <div class="search-result-section"><h4>Teams</h4>${teamResults.map((team) => `<div class="search-result-item" onclick="document.getElementById('search-modal').style.display='none'; viewTeamProfile('${team.id}')"><div><strong>${escapeHtml(team.name)}</strong><small>${escapeHtml(allTournaments.find((t) => t.id === team.tournamentId)?.name || 'Team')}</small></div><span>›</span></div>`).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No teams found.</p>'}</div>
