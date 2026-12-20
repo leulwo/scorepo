@@ -1377,12 +1377,6 @@
                         <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="openEditEventsModal()">Edit Events</button>
                     </div>
                     <div class="utility-card">
-                        <h3>Penalty Taker Order</h3>
-                        <p id="pen-order-summary">No order set yet.</p>
-                        <button type="button" id="btn-pen-order" class="ctrl-btn ctrl-btn-info" onclick="openPenaltyOrderModal()">Set Penalty Takers</button>
-                        <p id="pen-order-hint" style="font-size:11px; margin:8px 0 0 0; display:none;">Penalty takers can only be set when scores are level.</p>
-                    </div>
-                    <div class="utility-card">
                         <h3>Added Time</h3>
                         <p id="added-time-summary">No added time set.</p>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
@@ -1637,25 +1631,6 @@
             <label style="display:block; text-align:left;">Minute</label><input type="text" id="sub-min-input" placeholder="e.g. 60">
             <button onclick="confirmSub()" style="background:#8e44ad;">Confirm Sub</button>
             <button style="background:#555;" onclick="document.getElementById('sub-modal').style.display='none'">Cancel</button>
-        </div>
-    </div>
-
-    <div id="pen-order-modal" class="modal">
-        <div class="modal-content" style="width:95%; max-width:640px;">
-            <h2 style="margin-top:0;">Penalty Taker Order</h2>
-            <p style="font-size:13px; color:#666; margin-top:0;">Set the taker order before the shootout starts. This order is saved on the match.</p>
-            <div style="display:flex; gap:20px; flex-direction:column;">
-                <div>
-                    <h3 id="pen-order-teamA-name" style="margin-bottom:10px;"></h3>
-                    <div id="pen-order-listA"></div>
-                </div>
-                <div>
-                    <h3 id="pen-order-teamB-name" style="margin-bottom:10px;"></h3>
-                    <div id="pen-order-listB"></div>
-                </div>
-            </div>
-            <button onclick="savePenaltyOrder()" style="margin-top:18px; background:#1d4ed8;">Save Penalty Order</button>
-            <button style="background:#555;" onclick="document.getElementById('pen-order-modal').style.display='none'">Cancel</button>
         </div>
     </div>
 
@@ -3079,7 +3054,6 @@
                             document.getElementById('scoreB-name').innerHTML = `${rBHtml} ${matchData.teamB.name}`; document.getElementById('scoreB-logo').src = matchData.teamB.logo;
                             document.getElementById('posA').value = matchData.stats.A.possession; document.getElementById('posB').value = matchData.stats.B.possession;
                             syncLineupBroadcastButtons(directorEngine.getLineupOverlayState());
-                            updatePenaltyOrderSummary();
                             document.getElementById('half-duration-display').innerText = `${getMatchSettings().halfDuration || 45} minutes per half`;
                             updateAddedTimeSummary();
                             checkAddedTimePrompt();
@@ -3165,7 +3139,6 @@
                             document.getElementById('scoreA-name').innerHTML = `${matchData.teamA.name} ${rAHtml}`;
                             document.getElementById('scoreB-name').innerHTML = `${rBHtml} ${matchData.teamB.name}`;
 
-                            updatePenaltyOrderSummary();
                             updateAddedTimeSummary();
                             checkAddedTimePrompt();
                             updatePenaltyButton();
@@ -3229,14 +3202,7 @@
                 .filter(Boolean);
             return [...new Set(ordered)];
         };
-        function updatePenaltyOrderSummary() {
-            const aOrder = (matchData.penaltyOrder?.A || []).join(', ');
-            const bOrder = (matchData.penaltyOrder?.B || []).join(', ');
-            const summary = [];
-            if(aOrder) summary.push(`${matchData.teamA.name}: ${aOrder}`);
-            if(bOrder) summary.push(`${matchData.teamB.name}: ${bOrder}`);
-            document.getElementById('pen-order-summary').innerText = summary.length ? summary.join(' | ') : 'No order set yet.';
-        }
+        function updatePenaltyOrderSummary() { /* removed: penalty order is optional */ }
         const getPenaltyTakerName = (team, index) => {
             const order = matchData.penaltyOrder?.[team] || [];
             const pool = getPenaltyPool(team);
@@ -3411,55 +3377,7 @@
         window.openPossessionTracker = () => {
             window.open(`possession.html?id=${matchId}`, '_blank', 'noopener');
         };
-        window.openPenaltyOrderModal = () => {
-            if(!matchData.lineupA.confirmed || !matchData.lineupB.confirmed) return showWarning('Confirm both lineups first.');
-            document.getElementById('pen-order-teamA-name').innerText = matchData.teamA.name;
-            document.getElementById('pen-order-teamB-name').innerText = matchData.teamB.name;
-            const buildRows = (team) => {
-                const pool = getPenaltyPool(team);
-                const existing = matchData.penaltyOrder?.[team] || [];
-                const picks = [...existing];
-                while(picks.length < Math.min(5, pool.length)) {
-                    const fallback = pool.find((name) => !picks.includes(name));
-                    if(!fallback) break;
-                    picks.push(fallback);
-                }
-                return Array.from({ length: Math.min(5, pool.length) }, (_, index) => {
-                    const options = pool.map((name) => `<option value="${escapeHtml(name)}" ${picks[index] === name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
-                    return `<div class="pen-order-row"><span>Taker ${index + 1}</span><select id="pen-order-${team}-${index}">${options}</select></div>`;
-                }).join('');
-            };
-            document.getElementById('pen-order-listA').innerHTML = buildRows('A');
-            document.getElementById('pen-order-listB').innerHTML = buildRows('B');
-            document.getElementById('pen-order-modal').style.display = 'flex';
-        };
-        window.savePenaltyOrder = async () => {
-            if (!hasMatchWriteAccess()) {
-                return showWarning("Permission denied: You do not have write access for this match.");
-            }
-            try {
-                const buildOrder = (team) => {
-                    const poolSize = Math.min(5, getPenaltyPool(team).length);
-                    const picks = Array.from({ length: poolSize }, (_, index) => document.getElementById(`pen-order-${team}-${index}`)?.value).filter(Boolean);
-                    if(new Set(picks).size !== picks.length) throw new Error(`Choose unique takers for ${matchData[`team${team}`].name}.`);
-                    return picks;
-                };
-                matchData.penaltyOrder = { A: buildOrder('A'), B: buildOrder('B') };
-                await updateDoc(doc(db, "matches", matchId), { penaltyOrder: matchData.penaltyOrder });
-                document.getElementById('pen-order-modal').style.display = 'none';
-                updatePenaltyOrderSummary();
-                showSuccess('Penalty taker order saved.');
-            } catch(e) {
-                showError(e.message || 'Failed to save penalty order.');
-            }
-        };
         async function startPenaltyShootout() {
-            const needsOrder = !matchData.penaltyOrder?.A?.length || !matchData.penaltyOrder?.B?.length;
-            if(needsOrder) {
-                openPenaltyOrderModal();
-                showWarning('Set the penalty taker order before starting the shootout.');
-                return false;
-            }
             const prevStatus = matchData.status;
             matchData.status = 'PEN';
             const fullTimeSeconds = getHalfDurationSeconds() * 2;
