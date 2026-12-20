@@ -942,8 +942,127 @@
         .t-d-multi.is-dense .t-d-multi-vs { font-size: 25px; min-width: 78px; }
         .t-d-multi.is-dense .t-d-multi-meta { font-size: 10px; }
 
-        /* ===== THEME: STANDINGS TABLE (LIGHT EDITORIAL & DARK BROADCAST) ===== */
-        .t-table-light, .t-table-dark {
+        /* ===== NEW MULTI-MATCH THEMES: UCL STARLIGHT, PITCH GREEN, CRIMSON EDITORIAL, GOLD & OBSIDIAN ===== */
+        .t-ucl-multi, .t-pitch-multi, .t-crimson-multi, .t-gold-multi {
+            width: 1080px; height: 1080px; position: relative; display: flex; flex-direction: column;
+            padding: 52px 56px; overflow: hidden; font-family: 'Inter', sans-serif;
+        }
+        .t-multi-bg-svg { position: absolute; inset: 0; pointer-events: none; opacity: 0.16; z-index: 0; }
+        .t-multi-head { position: relative; z-index: 2; text-align: center; margin-bottom: 24px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .t-multi-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 94px; text-transform: uppercase; line-height: 0.96; letter-spacing: 1.5px; }
+        .t-multi-sub { display: inline-flex; align-items: center; gap: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; letter-spacing: 3px; font-weight: 800; text-transform: uppercase; }
+        .t-multi-list { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 13px; flex: 1; min-height: 0; justify-content: center; }
+        .t-multi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 16px 24px; border-radius: 14px; }
+        .t-multi-team { display: flex; align-items: center; gap: 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 25px; font-weight: 800; min-width: 0; }
+        .t-multi-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .t-multi-team img { width: 54px; height: 54px; object-fit: contain; flex-shrink: 0; }
+        .t-multi-center { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .t-multi-pill { font-family: 'Anton', 'Impact', sans-serif; font-size: 42px; padding: 6px 22px; border-radius: 10px; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums; min-width: 112px; text-align: center; }
+        .t-multi-meta { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+        .is-compact .t-multi-list { gap: 8px; }
+        .is-compact .t-multi-row { padding: 10px 18px; }
+        .is-compact .t-multi-team { font-size: 20px; gap: 10px; }
+        .is-compact .t-multi-team img { width: 40px; height: 40px; }
+        .is-compact .t-multi-pill { font-size: 30px; padding: 5px 16px; min-width: 88px; }
+        .is-compact .t-multi-meta { font-size: 11px; }
+        .is-dense .t-multi-list { gap: 6px; }
+        .is-dense .t-multi-row { padding: 8px 14px; }
+        .is-dense .t-multi-team { font-size: 18px; gap: 8px; }
+        .is-dense .t-multi-team img { width: 32px; height: 32px; }
+        .is-dense .t-multi-pill { font-size: 25px; padding: 4px 12px; min-width: 78px; }
+        .is-dense .t-multi-meta { font-size: 10px; }
+
+        /* UCL Starlight Multi */
+        .t-ucl-multi { background: radial-gradient(circle at 50% 0%, #1d4ed8 0%, #0b1136 52%, #05081d 100%); color: #ffffff; }
+        .t-ucl-multi .t-multi-title { color: #ffffff; text-shadow: 0 6px 24px rgba(56, 189, 248, 0.35); }
+        .t-ucl-multi .t-multi-sub { color: #38bdf8; }
+        .t-ucl-multi .t-multi-row { background: rgba(15, 23, 66, 0.72); border: 1.5px solid rgba(56, 189, 248, 0.28); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
+        .t-ucl-multi .t-multi-team { color: #f8fafc; text-transform: uppercase; }
+        .t-ucl-multi .t-multi-pill { background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%); color: #ffffff; }
+        .t-ucl-multi .t-multi-pill.is-pending { background: rgba(255, 255, 255, 0.14); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.35); }
+        .t-ucl-multi .t-multi-meta { color: #bae6fd; }
+
+        /* Pitch Green Multi */
+        .t-pitch-multi { background: radial-gradient(circle at 50% 35%, #166534 0%, #052e16 100%); color: #ffffff; }
+        .t-pitch-multi .t-multi-title { color: #4ade80; }
+        .t-pitch-multi .t-multi-sub { color: #fef08a; }
+        .t-pitch-multi .t-multi-row { background: rgba(5, 22, 13, 0.62); border: 1.5px solid rgba(74, 222, 128, 0.24); border-left: 8px solid #4ade80; }
+        .t-pitch-multi .t-multi-team { color: #ffffff; }
+        .t-pitch-multi .t-multi-pill { background: #4ade80; color: #052e16; }
+        .t-pitch-multi .t-multi-pill.is-pending { background: rgba(255, 255, 255, 0.12); color: #fef08a; }
+        .t-pitch-multi .t-multi-meta { color: #bbf7d0; }
+
+        /* Crimson Editorial Multi */
+        .t-crimson-multi { background: #fafaf9; color: #0f172a; padding: 0 0 44px; }
+        .t-crimson-multi .t-multi-head { background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%); width: 100%; padding: 40px 56px 32px; margin-bottom: 24px; }
+        .t-crimson-multi .t-multi-title { color: #ffffff; }
+        .t-crimson-multi .t-multi-sub { color: #fecaca; }
+        .t-crimson-multi .t-multi-list { padding: 0 56px; }
+        .t-crimson-multi .t-multi-row { background: #ffffff; border: 1.5px solid #e7e5e4; border-left: 10px solid #991b1b; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05); }
+        .t-crimson-multi .t-multi-team { color: #1c1917; text-transform: uppercase; }
+        .t-crimson-multi .t-multi-pill { background: #991b1b; color: #ffffff; }
+        .t-crimson-multi .t-multi-pill.is-pending { background: #1c1917; color: #ffffff; }
+        .t-crimson-multi .t-multi-meta { color: #78716c; }
+
+        /* Gold & Obsidian Multi */
+        .t-gold-multi { background: radial-gradient(circle at 50% 0%, #27272a 0%, #09090b 65%); color: #ffffff; box-shadow: inset 0 0 0 18px #09090b, inset 0 0 0 21px rgba(245, 158, 11, 0.52); }
+        .t-gold-multi .t-multi-title { color: #fde047; letter-spacing: 2px; }
+        .t-gold-multi .t-multi-sub { color: #d4d4d8; }
+        .t-gold-multi .t-multi-row { background: rgba(24, 24, 27, 0.92); border: 1.5px solid rgba(245, 158, 11, 0.30); }
+        .t-gold-multi .t-multi-team { color: #fafafa; text-transform: uppercase; }
+        .t-gold-multi .t-multi-pill { background: linear-gradient(135deg, #f59e0b 0%, #fde047 100%); color: #09090b; }
+        .t-gold-multi .t-multi-pill.is-pending { background: rgba(245, 158, 11, 0.16); color: #fde047; border: 1px solid rgba(245, 158, 11, 0.45); }
+        .t-gold-multi .t-multi-meta { color: #a1a1aa; }
+
+        /* ===== NEW SINGLE FIXTURE THEMES: SPLIT CLASH, MINIMAL EDITORIAL, STADIUM NIGHT ===== */
+        .t-clash-md { width: 1080px; height: 1080px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 56px 56px 52px; font-family: 'Inter', sans-serif; color: #ffffff; background: linear-gradient(112deg, #0f172a 0%, #0f172a 49.6%, #059669 50.4%, #047857 100%); }
+        .t-clash-md-top { display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 2; }
+        .t-clash-md-sub { display: inline-flex; align-items: center; gap: 12px; padding: 9px 24px; border-radius: 999px; background: rgba(9, 13, 20, 0.72); border: 1.5px solid rgba(255, 255, 255, 0.22); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 2.4px; text-transform: uppercase; color: #f8fafc; }
+        .t-clash-md-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 124px; line-height: 0.94; text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); text-align: center; }
+        .t-clash-md-arena { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 28px; z-index: 2; padding: 0 12px; }
+        .t-clash-md-side { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+        .t-clash-md-side img { width: 224px; height: 224px; object-fit: contain; filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45)); }
+        .t-clash-md-name { font-family: 'Anton', 'Impact', sans-serif; font-size: 46px; line-height: 1.04; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); word-break: break-word; }
+        .t-clash-md-vs { width: 132px; height: 132px; border-radius: 24px; transform: rotate(-6deg); background: #ffffff; color: #0f172a; display: flex; align-items: center; justify-content: center; font-family: 'Anton', 'Impact', sans-serif; font-size: 68px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38); }
+        .t-clash-md-bar { z-index: 2; align-self: center; background: #090d14; border: 2px solid rgba(255, 255, 255, 0.20); border-radius: 16px; padding: 18px 44px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #fde047; }
+
+        .t-minimal-md { width: 1080px; height: 1080px; background: #f8fafc; padding: 56px; display: flex; flex-direction: column; justify-content: space-between; font-family: 'Inter', sans-serif; color: #0f172a; overflow: hidden; }
+        .t-minimal-md-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 4px solid #0f172a; padding-bottom: 22px; }
+        .t-minimal-md-brand { display: inline-flex; align-items: center; gap: 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #059669; }
+        .t-minimal-md-tag { font-family: 'Anton', 'Impact', sans-serif; font-size: 46px; letter-spacing: 1px; text-transform: uppercase; color: #0f172a; }
+        .t-minimal-md-card { flex: 1; margin: 34px 0; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 28px; padding: 48px 44px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.06); }
+        .t-minimal-md-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 112px; line-height: 0.94; color: #0f172a; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; }
+        .t-minimal-md-teams { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 28px; }
+        .t-minimal-md-club { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+        .t-minimal-md-club img { width: 184px; height: 184px; object-fit: contain; }
+        .t-minimal-md-club span { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 32px; font-weight: 800; text-transform: uppercase; line-height: 1.15; word-break: break-word; }
+        .t-minimal-md-vs { font-family: 'Anton', 'Impact', sans-serif; font-size: 62px; color: #059669; background: #ecfdf5; border: 2px solid rgba(5, 150, 105, 0.25); padding: 14px 28px; border-radius: 18px; }
+        .t-minimal-md-foot { background: #0f172a; color: #ffffff; border-radius: 18px; padding: 22px 36px; display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+
+        .t-ucl-md { width: 1080px; height: 1080px; background: radial-gradient(circle at 50% 42%, #1d4ed8 0%, #0b1136 55%, #05081d 100%); padding: 64px 60px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; position: relative; overflow: hidden; font-family: 'Inter', sans-serif; color: #ffffff; }
+        .t-ucl-md-pill { z-index: 2; display: inline-flex; align-items: center; gap: 12px; padding: 10px 28px; border-radius: 999px; background: rgba(56, 189, 248, 0.16); border: 1.5px solid rgba(56, 189, 248, 0.45); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #bae6fd; }
+        .t-ucl-md-title { z-index: 2; font-family: 'Anton', 'Impact', sans-serif; font-size: 126px; line-height: 0.94; letter-spacing: 2px; text-transform: uppercase; color: #ffffff; text-shadow: 0 8px 30px rgba(56, 189, 248, 0.35); text-align: center; }
+        .t-ucl-md-stage { z-index: 2; width: 100%; background: rgba(15, 23, 66, 0.65); border: 1.5px solid rgba(255, 255, 255, 0.18); border-radius: 28px; padding: 48px 40px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 28px; }
+        .t-ucl-md-club { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+        .t-ucl-md-club img { width: 196px; height: 196px; object-fit: contain; filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.5)); }
+        .t-ucl-md-club span { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 32px; font-weight: 800; text-transform: uppercase; line-height: 1.15; word-break: break-word; }
+        .t-ucl-md-vs { font-family: 'Anton', 'Impact', sans-serif; font-size: 74px; color: #fde047; }
+        .t-ucl-md-kickoff { z-index: 2; padding: 18px 46px; border-radius: 999px; background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #ffffff; box-shadow: 0 12px 32px rgba(37, 99, 235, 0.45); }
+
+        /* ===== NEW SINGLE RESULT THEME: GOLD & OBSIDIAN ===== */
+        .t-gold-res { width: 1080px; height: 1080px; background: radial-gradient(circle at 50% 24%, #27272a 0%, #09090b 68%); padding: 66px 68px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; position: relative; overflow: hidden; font-family: 'Inter', sans-serif; color: #ffffff; box-shadow: inset 0 0 0 18px #09090b, inset 0 0 0 21px rgba(245, 158, 11, 0.52); }
+        .t-gold-res-eyebrow { display: inline-flex; align-items: center; gap: 12px; padding: 9px 26px; border-radius: 999px; background: rgba(245, 158, 11, 0.14); border: 1.5px solid rgba(245, 158, 11, 0.42); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #fde047; }
+        .t-gold-res-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 118px; line-height: 0.94; letter-spacing: 2.5px; text-transform: uppercase; color: #fde047; text-align: center; }
+        .t-gold-res-board { width: 100%; background: rgba(24, 24, 27, 0.92); border: 2px solid rgba(245, 158, 11, 0.40); border-radius: 26px; padding: 44px 36px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+        .t-gold-res-club { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+        .t-gold-res-club img { width: 164px; height: 164px; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55)); }
+        .t-gold-res-club span { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 28px; font-weight: 800; text-transform: uppercase; line-height: 1.15; word-break: break-word; }
+        .t-gold-res-score { font-family: 'Anton', 'Impact', sans-serif; font-size: 184px; line-height: 0.9; color: #ffffff; letter-spacing: -2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .t-gold-res-goals { width: 100%; display: flex; justify-content: space-between; gap: 36px; padding: 14px 16px 0; border-top: 1.5px solid rgba(245, 158, 11, 0.25); }
+        .t-gold-res-goals > div { flex: 1; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; font-weight: 700; color: #e4e4e7; line-height: 1.48; }
+
+        /* ===== THEME: STANDINGS TABLE (LIGHT, DARK, ROYAL MIDNIGHT, GOLD CHAMPIONSHIP) ===== */
+        .t-table-light, .t-table-dark, .t-table-royal, .t-table-gold {
             width: 1080px;
             height: 1080px;
             padding: 50px 56px;
@@ -955,13 +1074,18 @@
         }
         .t-table-light { background: #f8fafc; color: #0f172a; }
         .t-table-dark { background: radial-gradient(circle at 50% 0%, #132a1e 0%, #090d14 68%); color: #ffffff; }
+        .t-table-royal { background: radial-gradient(circle at 50% 0%, #1d4ed8 0%, #0b1136 55%, #05081d 100%); color: #ffffff; }
+        .t-table-gold { background: radial-gradient(circle at 50% 0%, #27272a 0%, #09090b 65%); color: #ffffff; }
         .t-tbl-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
         .t-tbl-title-wrap { display: flex; align-items: center; gap: 18px; min-width: 0; }
         .t-tbl-logo { width: 76px; height: 76px; object-fit: contain; flex-shrink: 0; }
         .t-tbl-title { font-family: 'Anton', 'Impact', sans-serif; font-size: 72px; line-height: 0.96; text-transform: uppercase; letter-spacing: 1px; }
+        .t-table-gold .t-tbl-title { color: #fde047; }
         .t-tbl-sub { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 4px; }
         .t-table-light .t-tbl-sub { color: #059669; }
         .t-table-dark .t-tbl-sub { color: #4ade80; }
+        .t-table-royal .t-tbl-sub { color: #38bdf8; }
+        .t-table-gold .t-tbl-sub { color: #d4d4d8; }
         .t-tbl-card {
             flex: 1;
             min-height: 0;
@@ -972,6 +1096,8 @@
         }
         .t-table-light .t-tbl-card { background: #ffffff; border: 2px solid #e2e8f0; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06); }
         .t-table-dark .t-tbl-card { background: rgba(17, 24, 36, 0.92); border: 1.5px solid rgba(255,255,255,0.12); }
+        .t-table-royal .t-tbl-card { background: rgba(15, 23, 66, 0.80); border: 1.5px solid rgba(56, 189, 248, 0.30); }
+        .t-table-gold .t-tbl-card { background: rgba(24, 24, 27, 0.94); border: 1.5px solid rgba(245, 158, 11, 0.35); }
         .t-tbl-row {
             display: grid;
             grid-template-columns: 64px minmax(0, 1fr) 68px 68px 68px 68px 82px 92px;
@@ -989,6 +1115,8 @@
         }
         .t-table-light .t-tbl-row.is-head { background: #0f172a; color: #f8fafc; }
         .t-table-dark .t-tbl-row.is-head { background: #059669; color: #ffffff; }
+        .t-table-royal .t-tbl-row.is-head { background: linear-gradient(90deg, #2563eb 0%, #0284c7 100%); color: #ffffff; }
+        .t-table-gold .t-tbl-row.is-head { background: linear-gradient(90deg, #d97706 0%, #f59e0b 100%); color: #09090b; }
         .t-tbl-body { flex: 1; display: flex; flex-direction: column; }
         .t-tbl-row.is-team {
             flex: 1;
@@ -997,9 +1125,11 @@
             font-weight: 700;
         }
         .t-table-light .t-tbl-row.is-team { border-bottom: 1.5px solid #e2e8f0; }
-        .t-table-dark .t-tbl-row.is-team { border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .t-table-dark .t-tbl-row.is-team, .t-table-royal .t-tbl-row.is-team, .t-table-gold .t-tbl-row.is-team { border-bottom: 1px solid rgba(255,255,255,0.08); }
         .t-tbl-row.is-team:last-child { border-bottom: none; }
         .t-tbl-row.is-top { border-left: 8px solid #10b981; }
+        .t-table-royal .t-tbl-row.is-top { border-left-color: #38bdf8; }
+        .t-table-gold .t-tbl-row.is-top { border-left-color: #f59e0b; }
         .t-tbl-cell { text-align: center; }
         .t-tbl-team { display: flex; align-items: center; gap: 14px; min-width: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; }
         .t-tbl-team img { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
@@ -1007,6 +1137,8 @@
         .t-tbl-pts { font-family: 'Anton', 'Impact', sans-serif; font-size: 32px; letter-spacing: 0.5px; }
         .t-table-light .t-tbl-pts { color: #059669; }
         .t-table-dark .t-tbl-pts { color: #4ade80; }
+        .t-table-royal .t-tbl-pts { color: #fde047; }
+        .t-table-gold .t-tbl-pts { color: #fde047; }
         .t-tbl-footer {
             display: flex;
             justify-content: space-between;
@@ -1172,6 +1304,36 @@
             return str;
         };
 
+        const parseKickoffMinutes = (raw = '') => {
+            const t = cleanMatchTime(raw);
+            if (!t) return 9999;
+            const m = t.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+            if (!m) return 9999;
+            let h = parseInt(m[1], 10);
+            const min = m[2] ? parseInt(m[2], 10) : 0;
+            const mer = (m[3] || '').toUpperCase();
+            if (mer === 'PM' && h < 12) h += 12;
+            if (mer === 'AM' && h === 12) h = 0;
+            if (h < 0 || h > 23 || min < 0 || min > 59) return 9999;
+            return h * 60 + min;
+        };
+
+        const compareMatchesByDateTime = (a, b) => {
+            const dA = (a?.matchDate && /^\d{4}-\d{2}-\d{2}$/.test(a.matchDate)) ? a.matchDate : '9999-99-99';
+            const dB = (b?.matchDate && /^\d{4}-\d{2}-\d{2}$/.test(b.matchDate)) ? b.matchDate : '9999-99-99';
+            if (dA !== dB) return dA.localeCompare(dB);
+            const tA = parseKickoffMinutes(a?.timeInfo);
+            const tB = parseKickoffMinutes(b?.timeInfo);
+            if (tA !== tB) return tA - tB;
+            const rA = getMatchRoundInfo(a).order;
+            const rB = getMatchRoundInfo(b).order;
+            if (rA !== rB) return rA - rB;
+            const tsA = a?.timestamp?.seconds || 0;
+            const tsB = b?.timestamp?.seconds || 0;
+            if (tsA !== tsB) return tsA - tsB;
+            return String(a?.teamA?.name || '').localeCompare(String(b?.teamA?.name || ''));
+        };
+
         const formatShortDate = (dateStr = '') => {
             const clean = String(dateStr || '').trim();
             if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return '';
@@ -1267,42 +1429,50 @@
         let currentTheme = 't-split-ft';
         let selectedMatchIds = new Set();
 
+        const MULTI_THEMES = [
+            { id: 't-w-multi', name: 'Clean Light', swatch: 'linear-gradient(135deg,#ffffff 60%,#059669 60%)' },
+            { id: 't-d-multi', name: 'Night Broadcast', swatch: 'linear-gradient(135deg,#090d14 60%,#4ade80 60%)' },
+            { id: 't-ucl-multi', name: 'UCL Starlight', swatch: 'linear-gradient(135deg,#0b1136 55%,#38bdf8 55%)' },
+            { id: 't-pitch-multi', name: 'Pitch Green', swatch: 'linear-gradient(135deg,#166534 55%,#4ade80 55%)' },
+            { id: 't-crimson-multi', name: 'Crimson Press', swatch: 'linear-gradient(135deg,#fafaf9 50%,#991b1b 50%)' },
+            { id: 't-gold-multi', name: 'Gold & Obsidian', swatch: 'linear-gradient(135deg,#09090b 55%,#f59e0b 55%)' }
+        ];
+
+        const STANDINGS_THEMES = [
+            { id: 't-table-light', name: 'Editorial Light', swatch: 'linear-gradient(135deg,#ffffff 60%,#059669 60%)' },
+            { id: 't-table-dark', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 60%,#22c55e 60%)' },
+            { id: 't-table-royal', name: 'Royal Midnight', swatch: 'linear-gradient(135deg,#0b1136 55%,#38bdf8 55%)' },
+            { id: 't-table-gold', name: 'Gold Trophy', swatch: 'linear-gradient(135deg,#09090b 55%,#f59e0b 55%)' }
+        ];
+
         const THEMES = {
             result: {
                 single: [
                     { id: 't-split-ft', name: 'Split Banner', swatch: 'linear-gradient(135deg,#0f172a 50%,#059669 50%)' },
                     { id: 't-pitch-ft', name: 'Pitch Line', swatch: 'linear-gradient(135deg,#14532d,#062214)' },
                     { id: 't-white-ft', name: 'Premier Light', swatch: 'linear-gradient(135deg,#ffffff 65%,#059669 65%)' },
+                    { id: 't-gold-res', name: 'Gold & Obsidian', swatch: 'linear-gradient(135deg,#09090b 55%,#f59e0b 55%)' },
                     { id: 't-pillar-res', name: 'Crimson Pillar', swatch: 'linear-gradient(135deg,#090d14 55%,#991b1b 55%)' },
                     { id: 't-blue-ft', name: 'Cobalt Slash', swatch: 'linear-gradient(135deg,#0284c7,#0369a1)' },
                     { id: 't-pop-ft', name: 'Gold Pop', swatch: 'linear-gradient(135deg,#1e3a8a 60%,#facc15 60%)' },
                     { id: 't-red-res', name: 'Red Box', swatch: 'linear-gradient(135deg,#ffffff 50%,#991b1b 50%)' }
                 ],
-                multiple: [
-                    { id: 't-w-multi', name: 'Clean Light', swatch: 'linear-gradient(135deg,#ffffff 65%,#059669 65%)' },
-                    { id: 't-d-multi', name: 'Night Broadcast', swatch: 'linear-gradient(135deg,#090d14 60%,#4ade80 60%)' }
-                ]
+                multiple: MULTI_THEMES
             },
             fixture: {
                 single: [
                     { id: 't-dark-md', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 60%,#10b981 60%)' },
+                    { id: 't-clash-md', name: 'Split Clash', swatch: 'linear-gradient(135deg,#0f172a 50%,#059669 50%)' },
+                    { id: 't-minimal-md', name: 'Minimal Light', swatch: 'linear-gradient(135deg,#ffffff 65%,#0f172a 65%)' },
+                    { id: 't-ucl-md', name: 'Stadium Night', swatch: 'linear-gradient(135deg,#0b1136 55%,#38bdf8 55%)' },
                     { id: 't-red-md', name: 'Matchday Red', swatch: 'linear-gradient(135deg,#f8fafc 50%,#991b1b 50%)' },
                     { id: 't-pop-ft', name: 'Gold Pop', swatch: 'linear-gradient(135deg,#1e3a8a 60%,#facc15 60%)' }
                 ],
-                multiple: [
-                    { id: 't-w-multi', name: 'Clean Light', swatch: 'linear-gradient(135deg,#ffffff 65%,#059669 65%)' },
-                    { id: 't-d-multi', name: 'Night Broadcast', swatch: 'linear-gradient(135deg,#090d14 60%,#4ade80 60%)' }
-                ]
+                multiple: MULTI_THEMES
             },
             standings: {
-                single: [
-                    { id: 't-table-light', name: 'Editorial Light', swatch: 'linear-gradient(135deg,#ffffff 60%,#059669 60%)' },
-                    { id: 't-table-dark', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 60%,#22c55e 60%)' }
-                ],
-                multiple: [
-                    { id: 't-table-light', name: 'Editorial Light', swatch: 'linear-gradient(135deg,#ffffff 60%,#059669 60%)' },
-                    { id: 't-table-dark', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 60%,#22c55e 60%)' }
-                ]
+                single: STANDINGS_THEMES,
+                multiple: STANDINGS_THEMES
             }
         };
 
@@ -1450,7 +1620,7 @@
                 const visible = getFilteredMatches();
                 if (visible.length > 0) {
                     const firstRoundKey = getMatchRoundInfo(visible[0]).key;
-                    const sameRound = visible.filter(m => getMatchRoundInfo(m).key === firstRoundKey).slice(0, MAX_MULTI_MATCHES);
+                    const sameRound = visible.filter(m => getMatchRoundInfo(m).key === firstRoundKey).sort(compareMatchesByDateTime).slice(0, MAX_MULTI_MATCHES);
                     selectedMatchIds = new Set(sameRound.map(m => m.id));
                 }
             }
@@ -1530,7 +1700,7 @@
         window.onMatchweekFilterChange = () => {
             const visible = getFilteredMatches();
             if (currentSelectionMode === 'multiple' && visible.length > 0) {
-                selectedMatchIds = new Set(visible.slice(0, MAX_MULTI_MATCHES).map(m => m.id));
+                selectedMatchIds = new Set([...visible].sort(compareMatchesByDateTime).slice(0, MAX_MULTI_MATCHES).map(m => m.id));
             } else if (visible.length > 0 && !visible.some(m => selectedMatchIds.has(m.id))) {
                 selectedMatchIds = new Set([visible[0].id]);
             }
@@ -1551,7 +1721,7 @@
         window.selectAllVisibleMatches = () => {
             const visible = getFilteredMatches();
             if (visible.length === 0) return;
-            const target = visible.slice(0, MAX_MULTI_MATCHES);
+            const target = [...visible].sort(compareMatchesByDateTime).slice(0, MAX_MULTI_MATCHES);
             const allChecked = target.every(m => selectedMatchIds.has(m.id));
             if (allChecked) {
                 selectedMatchIds.clear();
@@ -1572,7 +1742,7 @@
             if (mwSel && [...mwSel.options].some(o => o.value === roundKey)) {
                 mwSel.value = roundKey;
             }
-            const matchesInRound = allMatches.filter(m => getMatchRoundInfo(m).key === roundKey).slice(0, MAX_MULTI_MATCHES);
+            const matchesInRound = allMatches.filter(m => getMatchRoundInfo(m).key === roundKey).sort(compareMatchesByDateTime).slice(0, MAX_MULTI_MATCHES);
             selectedMatchIds = new Set(matchesInRound.map(m => m.id));
             applyAutoGraphicType(matchesInRound);
             renderMatchesList();
@@ -1723,15 +1893,12 @@
                 }
             });
 
-            // Sort chronologically by Matchweek (MW 1 -> MW 2 -> ...), then Date & Time
+            // Sort chronologically by Matchweek (MW 1 -> MW 2 -> ...), then Date & Kickoff Time
             allMatches.sort((a, b) => {
                 const rA = getMatchRoundInfo(a);
                 const rB = getMatchRoundInfo(b);
                 if (rA.order !== rB.order) return rA.order - rB.order;
-                const dA = a.matchDate || '9999-99-99';
-                const dB = b.matchDate || '9999-99-99';
-                if (dA !== dB) return dA.localeCompare(dB);
-                return (a.timestamp?.seconds || 0) - (b.timestamp?.seconds || 0);
+                return compareMatchesByDateTime(a, b);
             });
 
             const mwFilterEl = document.getElementById('matchweek-filter');
@@ -1875,7 +2042,8 @@
                 const subInfoText = subInput?.value.trim() || autoSub;
                 const visibleRows = rows.slice(0, 16);
                 const denseClass = visibleRows.length > 10 ? 'is-dense-table' : '';
-                const themeCls = currentTheme === 't-table-dark' ? 't-table-dark' : 't-table-light';
+                const validStandingsThemes = ['t-table-light', 't-table-dark', 't-table-royal', 't-table-gold'];
+                const themeCls = validStandingsThemes.includes(currentTheme) ? currentTheme : 't-table-light';
                 const rightFooter = rows.length > 16 ? `TOP 16 OF ${rows.length} TEAMS` : 'SCOREPO LIVE';
 
                 mount.innerHTML = `<div class="${themeCls} ${denseClass}">
@@ -1926,6 +2094,9 @@
 
             // ===== RESULT & FIXTURE GRAPHIC MODES =====
             const mData = allMatches.filter(m => selectedMatchIds.has(m.id) && (studioIsSuperAdmin || allowedTourneyIds.has(m.tournamentId)));
+            if (currentSelectionMode === 'multiple') {
+                mData.sort(compareMatchesByDateTime);
+            }
             if (mData.length === 0) {
                 mount.innerHTML = `<div class="empty-canvas-card"><strong>Select a Match</strong><p>Pick one match (or a whole Matchweek in Matchday List mode) from the left panel to preview your graphic.</p></div>`;
                 if (metaBar) metaBar.innerText = '1080 × 1080 • Waiting for selection';
@@ -2237,6 +2408,136 @@
                         </div>
                     </div>
                 </div>`;
+            } else if (currentTheme === 't-gold-res') {
+                const m = mData[0];
+                const scA = m.scoreA ?? 0;
+                const scB = m.scoreB ?? 0;
+                const penTxt = getPenaltyLabel(m);
+                html = `<div class="t-gold-res">
+                    <div class="t-gold-res-eyebrow">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
+                    <div class="t-gold-res-title">${escapeHtml(headerText)}</div>
+                    <div class="t-gold-res-board">
+                        <div class="t-gold-res-club">
+                            <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}">
+                            <span>${escapeHtml(m.teamA?.name || 'Team A')}</span>
+                        </div>
+                        <div style="text-align:center;">
+                            <div class="t-gold-res-score">${scA} - ${scB}</div>
+                            ${penTxt ? `<div class="poster-pen-line" style="color:#fde047;">${escapeHtml(penTxt)}</div>` : ''}
+                        </div>
+                        <div class="t-gold-res-club">
+                            <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}">
+                            <span>${escapeHtml(m.teamB?.name || 'Team B')}</span>
+                        </div>
+                    </div>
+                    <div class="t-gold-res-goals">
+                        <div>${getGoalScorersStr(m, 'A')}</div>
+                        <div style="text-align:right;">${getGoalScorersStr(m, 'B')}</div>
+                    </div>
+                </div>`;
+            } else if (currentTheme === 't-clash-md') {
+                const m = mData[0];
+                const schedLine = [formatShortDate(m.matchDate), cleanMatchTime(m.timeInfo)].filter(Boolean).join(' • ') || mwSegment || 'UPCOMING FIXTURE';
+                html = `<div class="t-clash-md">
+                    <div class="t-clash-md-top">
+                        <div class="t-clash-md-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
+                        <div class="t-clash-md-title">${escapeHtml(headerText)}</div>
+                    </div>
+                    <div class="t-clash-md-arena">
+                        <div class="t-clash-md-side">
+                            <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}">
+                            <div class="t-clash-md-name">${escapeHtml(m.teamA?.name || 'Team A')}</div>
+                        </div>
+                        <div class="t-clash-md-vs">VS</div>
+                        <div class="t-clash-md-side">
+                            <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}">
+                            <div class="t-clash-md-name">${escapeHtml(m.teamB?.name || 'Team B')}</div>
+                        </div>
+                    </div>
+                    <div class="t-clash-md-bar">${escapeHtml(schedLine)}</div>
+                </div>`;
+            } else if (currentTheme === 't-minimal-md') {
+                const m = mData[0];
+                const schedLine = [formatShortDate(m.matchDate), cleanMatchTime(m.timeInfo)].filter(Boolean).join(' • ') || 'UPCOMING FIXTURE';
+                html = `<div class="t-minimal-md">
+                    <div class="t-minimal-md-top">
+                        <div class="t-minimal-md-brand">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
+                        <div class="t-minimal-md-tag">${escapeHtml(firstRound.short || 'FIXTURE')}</div>
+                    </div>
+                    <div class="t-minimal-md-card">
+                        <div class="t-minimal-md-title">${escapeHtml(headerText)}</div>
+                        <div class="t-minimal-md-teams">
+                            <div class="t-minimal-md-club">
+                                <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}">
+                                <span>${escapeHtml(m.teamA?.name || 'Team A')}</span>
+                            </div>
+                            <div class="t-minimal-md-vs">VS</div>
+                            <div class="t-minimal-md-club">
+                                <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}">
+                                <span>${escapeHtml(m.teamB?.name || 'Team B')}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="t-minimal-md-foot">
+                        <span>${escapeHtml(schedLine)}</span>
+                        <span style="color:#4ade80;">SCOREPO LIVE</span>
+                    </div>
+                </div>`;
+            } else if (currentTheme === 't-ucl-md') {
+                const m = mData[0];
+                const schedLine = [formatShortDate(m.matchDate), cleanMatchTime(m.timeInfo)].filter(Boolean).join(' • ') || mwSegment || 'UPCOMING FIXTURE';
+                html = `<div class="t-ucl-md">
+                    <svg class="t-multi-bg-svg" viewBox="0 0 1080 1080" fill="none" stroke="#38bdf8" stroke-width="2">
+                        <circle cx="540" cy="540" r="240"/><circle cx="540" cy="540" r="390"/><circle cx="540" cy="540" r="520"/>
+                    </svg>
+                    <div class="t-ucl-md-pill">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
+                    <div class="t-ucl-md-title">${escapeHtml(headerText)}</div>
+                    <div class="t-ucl-md-stage">
+                        <div class="t-ucl-md-club">
+                            <img src="${escapeHtml(m.teamA?.logo || 'logo.png')}">
+                            <span>${escapeHtml(m.teamA?.name || 'Team A')}</span>
+                        </div>
+                        <div class="t-ucl-md-vs">VS</div>
+                        <div class="t-ucl-md-club">
+                            <img src="${escapeHtml(m.teamB?.logo || 'logo.png')}">
+                            <span>${escapeHtml(m.teamB?.name || 'Team B')}</span>
+                        </div>
+                    </div>
+                    <div class="t-ucl-md-kickoff">${escapeHtml(schedLine)}</div>
+                </div>`;
+            } else if (['t-ucl-multi', 't-pitch-multi', 't-crimson-multi', 't-gold-multi'].includes(currentTheme)) {
+                const displayMatches = mData.slice(0, MAX_MULTI_MATCHES);
+                const sizeClass = displayMatches.length >= 9 ? 'is-dense' : (displayMatches.length >= 5 ? 'is-compact' : '');
+                const bgSvg = currentTheme === 't-pitch-multi'
+                    ? `<svg class="t-multi-bg-svg" viewBox="0 0 1080 1080" fill="none" stroke="#ffffff" stroke-width="4"><rect x="44" y="44" width="992" height="992"/><line x1="44" y1="540" x2="1036" y2="540"/><circle cx="540" cy="540" r="140"/></svg>`
+                    : (currentTheme === 't-ucl-multi'
+                        ? `<svg class="t-multi-bg-svg" viewBox="0 0 1080 1080" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="540" cy="240" r="260"/><circle cx="540" cy="240" r="440"/></svg>`
+                        : '');
+                html = `<div class="${currentTheme} ${sizeClass}">
+                    ${bgSvg}
+                    <div class="t-multi-head">
+                        <div class="t-multi-title">${escapeHtml(headerText)}</div>
+                        <div class="t-multi-sub">${tLogoHtml}<span>${escapeHtml(subInfoText)}</span></div>
+                    </div>
+                    <div class="t-multi-list">`;
+                displayMatches.forEach(m => {
+                    const isPending = isPendingStatus(m.status);
+                    const statusStr = isPending ? (cleanMatchTime(m.timeInfo) || 'VS') : `${m.scoreA ?? '-'} - ${m.scoreB ?? '-'}`;
+                    const mInfo = getMatchRoundInfo(m);
+                    const subMeta = [
+                        (!allSameRound && showMw) ? mInfo.short : '',
+                        formatShortDate(m.matchDate)
+                    ].filter(Boolean).join(' • ');
+                    html += `<div class="t-multi-row">
+                        <div class="t-multi-team"><img src="${escapeHtml(m.teamA?.logo || 'logo.png')}"><span>${escapeHtml(m.teamA?.name || 'Team A')}</span></div>
+                        <div class="t-multi-center">
+                            <div class="t-multi-pill ${isPending ? 'is-pending' : ''}">${escapeHtml(statusStr)}</div>
+                            ${subMeta ? `<div class="t-multi-meta">${escapeHtml(subMeta)}</div>` : ''}
+                        </div>
+                        <div class="t-multi-team" style="flex-direction:row-reverse; text-align:right;"><img src="${escapeHtml(m.teamB?.logo || 'logo.png')}"><span>${escapeHtml(m.teamB?.name || 'Team B')}</span></div>
+                    </div>`;
+                });
+                html += `</div></div>`;
             } else if (currentTheme === 't-w-multi') {
                 const displayMatches = mData.slice(0, MAX_MULTI_MATCHES);
                 const sizeClass = displayMatches.length >= 9 ? 'is-dense' : (displayMatches.length >= 5 ? 'is-compact' : '');
