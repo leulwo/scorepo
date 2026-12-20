@@ -1333,12 +1333,66 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
 
     // 6. Starting XI Nodes with Staggered Line-by-Line Reveal (GK -> DEF -> MID -> FWD)
     const starters = Array.isArray(state.starters) ? state.starters : [];
-    const safeLeft = bx + 52;
-    const safeRight = bx + bw - 52;
-    const safeTop = by + 56;
-    const safeBottom = by + bh - 46;
+    const safeLeft = pitchX + 84;
+    const safeRight = pitchX + pitchW - 84;
+    const safeTop = by + 54;
+    const safeBottom = by + bh - 44;
 
-    starters.forEach((player) => {
+    const avatarR = 30;
+    const avatarY = -16;
+    const plateH = 26;
+    const plateY = 14;
+    const nameFont = '900 13.5px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+
+    ctx.font = nameFont;
+    const placedNodes = starters.map((player) => {
+        const label = formatBroadcastPlayerLabel(player.name);
+        const textW = ctx.measureText(label).width;
+        const plateW = Math.max(96, Math.min(144, textW + 20));
+        const nx = safeLeft + (Math.max(4, Math.min(96, Number(player.x) || 50)) / 100) * (safeRight - safeLeft);
+        const ny = safeTop + (Math.max(6, Math.min(95, Number(player.y) || 50)) / 100) * (safeBottom - safeTop);
+        return { player, label, plateW, nx, ny };
+    });
+
+    // Lightweight 2D anti-overlap relaxation so nameplates & avatars never collide
+    const minPitchX = pitchX + 14;
+    const maxPitchX = pitchX + pitchW - 14;
+    const minPitchY = by + 48;
+    const maxPitchY = by + bh - 42;
+    const minRowYGap = 86;
+    for (let iter = 0; iter < 8; iter++) {
+        for (let i = 0; i < placedNodes.length; i++) {
+            for (let j = i + 1; j < placedNodes.length; j++) {
+                const a = placedNodes[i];
+                const b = placedNodes[j];
+                const dx = b.nx - a.nx;
+                const dy = b.ny - a.ny;
+                const reqX = (a.plateW + b.plateW) / 2 + 12;
+                const overlapX = reqX - Math.abs(dx);
+                const overlapY = minRowYGap - Math.abs(dy);
+                if (overlapX > 0 && overlapY > 0) {
+                    if (Math.abs(dy) < 46) {
+                        const dirX = dx === 0 ? (i % 2 === 0 ? 1 : -1) : Math.sign(dx);
+                        const push = overlapX * 0.52;
+                        a.nx -= dirX * push;
+                        b.nx += dirX * push;
+                    } else {
+                        const dirY = dy === 0 ? 1 : Math.sign(dy);
+                        const pushY = overlapY * 0.52;
+                        a.ny -= dirY * pushY;
+                        b.ny += dirY * pushY;
+                    }
+                }
+            }
+        }
+        for (const n of placedNodes) {
+            const halfW = n.plateW / 2;
+            n.nx = Math.max(minPitchX + halfW, Math.min(maxPitchX - halfW, n.nx));
+            n.ny = Math.max(minPitchY, Math.min(maxPitchY, n.ny));
+        }
+    }
+
+    placedNodes.forEach(({ player, label, plateW, nx, ny }) => {
         const tier = inferTacticalLineTier(player);
         const revealDelay = 200 + tier * 150;
         const revealDur = 340;
@@ -1358,22 +1412,16 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
             }
         }
 
-        const nx = safeLeft + (Math.max(6, Math.min(94, Number(player.x) || 50)) / 100) * (safeRight - safeLeft);
-        const ny = safeTop + (Math.max(8, Math.min(94, Number(player.y) || 50)) / 100) * (safeBottom - safeTop);
-
         ctx.save();
         ctx.globalAlpha *= pAlpha;
         ctx.translate(nx, ny + pOffsetY);
         ctx.scale(pScale, pScale);
 
-        const avatarR = 37;
-        const avatarY = -18;
-
         // Soft broadcast shadow behind portrait
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
-        ctx.shadowBlur = 16;
-        ctx.shadowOffsetY = 5;
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 4;
         ctx.fillStyle = '#0b1220';
         ctx.beginPath();
         ctx.arc(0, avatarY, avatarR, 0, Math.PI * 2);
@@ -1384,14 +1432,14 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
         const photoEntry = player.image && getImage ? getImage(player.image) : null;
         ctx.save();
         ctx.beginPath();
-        ctx.arc(0, avatarY, avatarR - 3, 0, Math.PI * 2);
+        ctx.arc(0, avatarY, avatarR - 2.5, 0, Math.PI * 2);
         ctx.clip();
 
         if (photoEntry && photoEntry.loaded && !photoEntry.failed) {
             const img = photoEntry.img;
             const nw = img.naturalWidth || img.width || 1;
             const nh = img.naturalHeight || img.height || 1;
-            const diam = (avatarR - 3) * 2;
+            const diam = (avatarR - 2.5) * 2;
             const scale = Math.max(diam / nw, diam / nh);
             const dw = nw * scale;
             const dh = nh * scale;
@@ -1408,7 +1456,7 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
             ctx.fillRect(-avatarR, avatarY - avatarR, avatarR * 2, avatarR * 2);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = '900 24px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+            ctx.font = '900 20px "Cabinet Grotesk", Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(getPlayerInitials(player.name), 0, avatarY + 1);
@@ -1417,28 +1465,28 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
 
         // Crisp jersey-colored portrait ring
         ctx.strokeStyle = palette.avatarRing;
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(0, avatarY, avatarR - 1.5, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Position tag pill on the left edge of portrait (just like shirt # in reference)
+        // Position tag pill on the left edge of portrait
         const posText = String(player.pos || '').toUpperCase().slice(0, 3);
         if (posText) {
             const isGk = posText === 'GK';
-            const tagW = 40;
-            const tagH = 22;
-            const tagX = -avatarR - 22;
-            const tagY = avatarY + 6;
+            const tagW = 34;
+            const tagH = 19;
+            const tagX = -avatarR - 14;
+            const tagY = avatarY + 5;
             ctx.fillStyle = isGk ? '#f59e0b' : 'rgba(9, 13, 22, 0.90)';
             ctx.beginPath();
-            ctx.roundRect(tagX, tagY, tagW, tagH, 6);
+            ctx.roundRect(tagX, tagY, tagW, tagH, 5);
             ctx.fill();
             ctx.strokeStyle = isGk ? '#fef08a' : palette.primary;
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.4;
             ctx.stroke();
             ctx.fillStyle = isGk ? '#090e17' : '#ffffff';
-            ctx.font = '900 11.5px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+            ctx.font = '900 10px "Cabinet Grotesk", Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(posText, tagX + tagW / 2, tagY + tagH / 2 + 0.5);
@@ -1448,46 +1496,40 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
         if (player.isCap) {
             ctx.fillStyle = '#facc15';
             ctx.beginPath();
-            ctx.arc(avatarR - 4, avatarY - avatarR + 8, 12, 0, Math.PI * 2);
+            ctx.arc(avatarR - 3, avatarY - avatarR + 7, 10, 0, Math.PI * 2);
             ctx.fill();
             ctx.strokeStyle = '#090e17';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.8;
             ctx.stroke();
             ctx.fillStyle = '#090e17';
-            ctx.font = '900 12px Inter, system-ui, sans-serif';
+            ctx.font = '900 10.5px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('C', avatarR - 4, avatarY - avatarR + 8.5);
+            ctx.fillText('C', avatarR - 3, avatarY - avatarR + 7.5);
         }
 
         // Crisp White Broadcast Nameplate Pill below portrait
-        const label = formatBroadcastPlayerLabel(player.name);
-        ctx.font = '900 16px "Cabinet Grotesk", Inter, system-ui, sans-serif';
-        const textW = ctx.measureText(label).width;
-        const plateW = Math.max(114, Math.min(182, textW + 26));
-        const plateH = 30;
         const plateX = -plateW / 2;
-        const plateY = 17;
 
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 9;
         ctx.shadowOffsetY = 3;
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
-        ctx.roundRect(plateX, plateY, plateW, plateH, 6);
+        ctx.roundRect(plateX, plateY, plateW, plateH, 5);
         ctx.fill();
         ctx.restore();
 
         // Thin team-accent bottom edge on nameplate
         ctx.fillStyle = palette.primary;
-        ctx.fillRect(plateX + 6, plateY + plateH - 3.5, plateW - 12, 3.5);
+        ctx.fillRect(plateX + 5, plateY + plateH - 3, plateW - 10, 3);
 
         ctx.fillStyle = '#090e17';
-        ctx.font = '900 16px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+        ctx.font = nameFont;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, 0, plateY + plateH / 2 - 0.5, plateW - 14);
+        ctx.fillText(label, 0, plateY + plateH / 2 - 0.5, plateW - 12);
 
         ctx.restore();
     });
