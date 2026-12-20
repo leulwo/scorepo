@@ -5,6 +5,9 @@
     <link rel="icon" type="image/png" href="icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Match Control Room — ScorePo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script type="module" src="./ui_dialogs.js"></script>
     <script src="qrcode.min.js"></script>
     <script>
@@ -17,58 +20,106 @@
     </script>
     <style>
         :root {
-            --bg-page: #0b0f14;
-            --bg-card: #131922;
-            --bg-elevated: #1b2432;
-            --bg-inset: #0f151d;
+            --bg-page: #090d13;
+            --bg-card: #111722;
+            --bg-elevated: #17202e;
+            --bg-inset: #0c121b;
             --text-main: #f8fafc;
             --text-sub: #94a3b8;
-            --border: #243041;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
             --accent: #16a34a;
             --accent-hover: #15803d;
+            --accent-soft: rgba(22, 163, 74, 0.16);
+            --accent-text: #86efac;
             --neon: #90ff33;
-            --gold: #facc15;
+            --gold: #f59e0b;
+            --gold-soft: rgba(245, 158, 11, 0.16);
             --danger: #dc2626;
+            --danger-soft: rgba(220, 38, 38, 0.16);
+            --danger-text: #fca5a5;
             --info: #0284c7;
+            --info-soft: rgba(2, 132, 199, 0.16);
+            --info-text: #7dd3fc;
             --warn: #d97706;
+            --warn-soft: rgba(217, 119, 6, 0.16);
+            --warn-text: #fde68a;
             --primary: #f8fafc;
-            --white: #131922;
+            --white: #111722;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+            --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.36);
+            --scoreboard-bg: linear-gradient(135deg, #101827 0%, #152236 52%, #0e1624 100%);
+            --lobby-bg: rgba(217, 119, 6, 0.14);
+            --lobby-title: #fde68a;
+            color-scheme: dark;
         }
         [data-theme="light"] {
             --bg-page: #f1f5f9;
             --bg-card: #ffffff;
             --bg-elevated: #f8fafc;
-            --bg-inset: #e2e8f0;
+            --bg-inset: #f1f5f9;
             --text-main: #0f172a;
             --text-sub: #475569;
-            --border: #cbd5e1;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
             --accent: #16a34a;
             --accent-hover: #15803d;
+            --accent-soft: #dcfce7;
+            --accent-text: #166534;
             --neon: #16a34a;
             --gold: #d97706;
+            --gold-soft: #fef3c7;
             --danger: #dc2626;
+            --danger-soft: #fee2e2;
+            --danger-text: #991b1b;
             --info: #0284c7;
+            --info-soft: #e0f2fe;
+            --info-text: #075985;
             --warn: #d97706;
+            --warn-soft: #fef3c7;
+            --warn-text: #92400e;
             --primary: #0f172a;
             --white: #ffffff;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08);
+            --scoreboard-bg: linear-gradient(135deg, #ffffff 0%, #f8fafc 52%, #f1f5f9 100%);
+            --lobby-bg: #fffbeb;
+            --lobby-title: #92400e;
+            color-scheme: light;
         }
         [data-theme="amoled"] {
             --bg-page: #000000;
-            --bg-card: #0d0d0d;
-            --bg-elevated: #171717;
-            --bg-inset: #080808;
+            --bg-card: #0a0a0c;
+            --bg-elevated: #141418;
+            --bg-inset: #050507;
             --text-main: #ffffff;
             --text-sub: #a1a1aa;
-            --border: #262626;
+            --border: #242429;
+            --border-strong: #32323a;
             --accent: #16a34a;
             --accent-hover: #15803d;
+            --accent-soft: rgba(22, 163, 74, 0.18);
+            --accent-text: #86efac;
             --neon: #90ff33;
             --gold: #facc15;
+            --gold-soft: rgba(250, 204, 21, 0.15);
             --danger: #dc2626;
+            --danger-soft: rgba(220, 38, 38, 0.18);
+            --danger-text: #fca5a5;
             --info: #0284c7;
+            --info-soft: rgba(2, 132, 199, 0.18);
+            --info-text: #7dd3fc;
             --warn: #d97706;
+            --warn-soft: rgba(217, 119, 6, 0.18);
+            --warn-text: #fde68a;
             --primary: #ffffff;
-            --white: #0d0d0d;
+            --white: #0a0a0c;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.6);
+            --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.75);
+            --scoreboard-bg: linear-gradient(135deg, #0b0b0e 0%, #121218 52%, #08080a 100%);
+            --lobby-bg: rgba(217, 119, 6, 0.16);
+            --lobby-title: #fde68a;
+            color-scheme: dark;
         }
 
         * { box-sizing: border-box; }
@@ -78,117 +129,186 @@
             color: var(--text-main);
             margin: 0;
             padding: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, h4, .scoreboard, .ctrl-title-meta strong {
+            font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
         }
         .container {
-            max-width: 1440px;
+            max-width: 1460px;
             margin: 0 auto;
             background: var(--bg-card);
-            padding: 20px;
-            border-radius: 14px;
+            padding: 20px 22px 24px;
+            border-radius: 18px;
             border: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
         }
 
+        /* Top Command Bar */
         .ctrl-topbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
+            padding-bottom: 16px;
             margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
         }
         .ctrl-topbar-left {
             display: flex;
             align-items: center;
             gap: 12px;
             flex-wrap: wrap;
+            min-width: 0;
+        }
+        .ctrl-topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
         }
         .ctrl-title-meta {
             display: flex;
             flex-direction: column;
             gap: 2px;
+            min-width: 0;
         }
         .ctrl-title-meta strong {
             font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
             color: var(--text-main);
         }
         .ctrl-title-meta span {
             font-size: 12px;
+            font-weight: 500;
             color: var(--text-sub);
         }
         .ctrl-role-pill {
             display: inline-flex;
             align-items: center;
+            gap: 5px;
             padding: 4px 10px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.04em;
             background: var(--bg-elevated);
-            color: var(--text-main);
+            color: var(--text-sub);
             border: 1px solid var(--border);
         }
-        .ctrl-role-pill.is-organizer { background: #14532d; color: #bbf7d0; border-color: #166534; }
-        .ctrl-role-pill.is-scorekeeper { background: #0c4a6e; color: #bae6fd; border-color: #0369a1; }
-        .ctrl-role-pill.is-restricted { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
+        .ctrl-role-pill.is-organizer { background: var(--accent-soft); color: var(--accent-text); border-color: rgba(22, 163, 74, 0.35); }
+        .ctrl-role-pill.is-scorekeeper { background: var(--info-soft); color: var(--info-text); border-color: rgba(2, 132, 199, 0.35); }
+        .ctrl-role-pill.is-restricted { background: var(--danger-soft); color: var(--danger-text); border-color: rgba(220, 38, 38, 0.35); }
 
+        /* Buttons */
         .ctrl-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
-            padding: 9px 14px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
             background: var(--bg-elevated);
             color: var(--text-main);
-            font-size: 13px;
+            font-family: inherit;
+            font-size: 12.5px;
             font-weight: 700;
             cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
         }
-        .ctrl-btn:hover { border-color: var(--accent); }
+        .ctrl-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .ctrl-btn:hover { border-color: var(--accent); background: var(--bg-card); }
+        .ctrl-btn:active { transform: translateY(1px); }
+        .ctrl-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .ctrl-btn-icon { padding: 8px 10px; }
         .ctrl-btn-primary, .ctrl-btn.is-active {
             background: var(--accent);
             border-color: var(--accent);
             color: #ffffff;
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
+        }
+        .ctrl-btn-primary:hover, .ctrl-btn.is-active:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
         }
         .ctrl-btn-info {
             background: var(--info);
             border-color: var(--info);
             color: #ffffff;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.22);
         }
+        .ctrl-btn-info:hover { filter: brightness(1.06); border-color: var(--info); }
         .ctrl-btn-warn {
             background: var(--warn);
             border-color: var(--warn);
             color: #ffffff;
+            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.22);
         }
+        .ctrl-btn-warn:hover { filter: brightness(1.06); border-color: var(--warn); }
         .ctrl-btn-danger, .ctrl-btn.is-recording {
             background: var(--danger);
             border-color: var(--danger);
             color: #ffffff;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.24);
+        }
+        .ctrl-btn-danger:hover, .ctrl-btn.is-recording:hover { filter: brightness(1.06); border-color: var(--danger); }
+
+        /* Access Alert Banner */
+        #auth-warning-banner {
+            display: none;
+            background: var(--danger-soft);
+            color: var(--danger-text);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            font-size: 13px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1px solid rgba(220, 38, 38, 0.35);
         }
 
+        /* Broadcast Hero Scoreboard */
         .scoreboard {
-            display: flex;
-            justify-content: space-between;
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            background: var(--bg-inset);
+            background: var(--scoreboard-bg);
             color: var(--text-main);
-            padding: 16px 20px;
-            border-radius: 12px;
+            padding: 18px 24px;
+            border-radius: 16px;
             border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
             margin-bottom: 16px;
-            font-size: 22px;
-            font-weight: 800;
-            gap: 16px;
+            gap: 18px;
+            overflow: hidden;
+        }
+        .scoreboard::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent) 0%, var(--info) 50%, var(--accent) 100%);
+            opacity: 0.85;
         }
         .team-score-wrapper {
             display: flex;
             align-items: center;
-            gap: 12px;
-            flex: 1;
+            gap: 14px;
             min-width: 0;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .team-score-wrapper > div {
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .scoreboard-logo {
             width: 52px;
@@ -199,51 +319,106 @@
             background: transparent;
             object-fit: contain;
             flex-shrink: 0;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.16));
         }
-        .clock-container { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+        .clock-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .phase-pill {
+            background: var(--gold-soft);
+            color: var(--warn-text);
+            border: 1px solid rgba(217, 119, 6, 0.35);
+            padding: 3px 12px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .score-center-readout {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-variant-numeric: tabular-nums;
+        }
+        .score-digit {
+            font-size: 42px;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            min-width: 32px;
+            text-align: center;
+        }
         #match-clock-display {
-            font-size: 32px;
+            font-size: 28px;
             font-family: 'JetBrains Mono', monospace;
             font-weight: 800;
+            font-variant-numeric: tabular-nums;
             background: var(--bg-card);
             color: var(--text-main);
-            border: 1px solid var(--border);
-            padding: 4px 16px;
-            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            padding: 5px 16px;
+            border-radius: 10px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+            min-width: 94px;
+            text-align: center;
         }
-        #pen-score-display { font-size: 14px; color: var(--gold); display: none; margin-top: 4px; }
+        #pen-score-display {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--gold);
+            display: none;
+            margin-top: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+        .clock-controls-row {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
 
         /* Workspace Mode Tabs */
         .workspace-tabs {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
             padding: 6px;
             background: var(--bg-inset);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: 12px;
             margin-bottom: 18px;
         }
         .ws-tab {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
             padding: 9px 14px;
-            border-radius: 8px;
+            border-radius: 9px;
             border: 1px solid transparent;
             background: transparent;
             color: var(--text-sub);
+            font-family: inherit;
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
         }
-        .ws-tab:hover { color: var(--text-main); background: var(--bg-elevated); }
+        .ws-tab svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
+        .ws-tab:hover { color: var(--text-main); background: var(--bg-card); }
         .ws-tab.is-active {
             background: var(--accent);
             color: #ffffff;
             border-color: var(--accent);
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
         }
+        .ws-tab.is-active svg { opacity: 1; }
         .tab-badge {
             display: inline-flex;
             align-items: center;
@@ -262,7 +437,7 @@
         .control-pane { display: none; min-width: 0; }
         #control-workspace[data-active-view="split"] .workspace-primary-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+            grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
             gap: 18px;
             align-items: start;
         }
@@ -276,78 +451,158 @@
         .panel-card {
             background: var(--bg-elevated);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 16px;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
         }
-        .panel-card h3, .panel-card h4 { margin: 0 0 8px 0; color: var(--text-main); }
-        .panel-subtext { margin: 0 0 12px 0; font-size: 13px; color: var(--text-sub); line-height: 1.45; }
+        .panel-card h3, .panel-card h4 { margin: 0 0 6px 0; color: var(--text-main); letter-spacing: -0.015em; }
+        .panel-subtext { margin: 0 0 12px 0; font-size: 12.5px; color: var(--text-sub); line-height: 1.45; }
 
+        /* Commentary Bar */
         .commentary-bar {
             background: var(--bg-elevated);
             border: 1px solid var(--border);
-            padding: 12px;
-            border-radius: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
             display: flex;
+            align-items: center;
             gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
         }
         .commentary-bar input {
             flex: 1;
             min-width: 200px;
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--bg-inset);
+            padding: 9px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-card);
             color: var(--text-main);
-            font-size: 14px;
+            font-family: inherit;
+            font-size: 13.5px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .commentary-bar input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
         }
 
-        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        /* Quick Stats Bar */
+        .quick-stats-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 13px 16px;
+        }
+
+        /* Team Stat Columns */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
         .team-column {
             background: var(--bg-elevated);
             padding: 16px;
-            border-radius: 12px;
+            border-radius: 14px;
             border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
             min-width: 0;
         }
-        .team-column h3 { margin-top: 0; font-size: 16px; color: var(--text-main); }
+        .team-col-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .team-col-logo {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+            flex-shrink: 0;
+            display: none;
+        }
+        .team-col-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.015em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
         .stat-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border);
-            font-size: 14px;
+            margin-bottom: 8px;
+            padding: 8px 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 13px;
             font-weight: 600;
             flex-wrap: wrap;
             gap: 8px;
+            transition: border-color 0.15s ease;
         }
+        .stat-row:hover { border-color: var(--border-strong); }
+        .stat-row[data-stat="goals"] { border-left: 3px solid var(--accent); }
+        .stat-row[data-stat="yellows"] { border-left: 3px solid #eab308; }
+        .stat-row[data-stat="reds"] { border-left: 3px solid var(--danger); }
         .stat-controls { display: flex; align-items: center; gap: 6px; }
         .stat-controls button {
-            padding: 5px 12px;
+            min-width: 32px;
+            height: 30px;
+            padding: 0 10px;
+            font-family: inherit;
             font-size: 15px;
             font-weight: 800;
-            background: var(--bg-inset);
+            background: var(--bg-elevated);
             color: var(--text-main);
-            border: 1px solid var(--border);
+            border: 1px solid var(--border-strong);
             cursor: pointer;
-            border-radius: 6px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
         }
-        .stat-controls button:hover { border-color: var(--accent); }
-        .stat-value { font-weight: 800; font-size: 16px; min-width: 26px; text-align: center; display: inline-block; }
-        .possession-control input {
-            width: 64px;
-            padding: 6px;
-            text-align: center;
-            font-weight: 700;
+        .stat-controls button:hover { border-color: var(--accent); color: var(--accent); }
+        .stat-controls button:active { transform: scale(0.95); }
+        .stat-controls button.stat-btn-inc {
+            background: var(--accent-soft);
+            color: var(--accent-text);
+            border-color: rgba(22, 163, 74, 0.35);
+        }
+        .stat-controls button.stat-btn-inc:hover {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+        .stat-value {
+            font-weight: 800;
             font-size: 15px;
-            border: 1px solid var(--border);
-            background: var(--bg-inset);
+            font-variant-numeric: tabular-nums;
+            min-width: 28px;
+            text-align: center;
+            display: inline-block;
+        }
+        .possession-control input {
+            width: 68px;
+            padding: 6px 8px;
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 14px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-elevated);
             color: var(--text-main);
-            border-radius: 6px;
+            border-radius: 8px;
         }
 
         /* Broadcast & Cams Studio Panel */
@@ -357,23 +612,33 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
         }
         .director-action-row {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 7px;
             align-items: center;
         }
         #pending-cameras-lobby {
             display: none;
-            background: #2b1d07;
-            border: 1px solid #d97706;
-            border-radius: 10px;
-            padding: 12px;
-            margin-bottom: 12px;
+            background: var(--lobby-bg);
+            border: 1px solid rgba(217, 119, 6, 0.45);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
         }
         #pending-cameras-lobby.has-pending { display: block; }
+        .pending-lobby-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--lobby-title);
+        }
         .pending-cam-item {
             display: flex;
             justify-content: space-between;
@@ -382,86 +647,94 @@
             background: var(--bg-card);
             border: 1px solid var(--border);
             padding: 8px 10px;
-            border-radius: 8px;
+            border-radius: 9px;
             margin-top: 8px;
         }
-        .pending-cam-meta { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-main); }
-        .pending-cam-meta span { font-size: 11px; color: var(--text-sub); }
+        .pending-cam-meta { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-main); font-weight: 700; }
+        .pending-cam-meta span { font-size: 11px; color: var(--text-sub); font-weight: 500; }
         .pending-cam-actions { display: flex; gap: 6px; }
 
         .program-monitor-box {
             background: #05080d;
-            border: 1px solid var(--border);
-            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
             overflow: hidden;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
         }
         .program-monitor-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding: 8px 12px;
-            background: var(--bg-inset);
-            border-bottom: 1px solid var(--border);
+            background: #0c121c;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
             font-size: 12px;
             font-weight: 700;
+            color: #cbd5e1;
         }
         .tally-pill-live {
             color: #ffffff;
             background: var(--danger);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 11px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 10.5px;
             font-weight: 800;
+            letter-spacing: 0.05em;
         }
         #director-preview-canvas {
             width: 100%;
             aspect-ratio: 16 / 9;
             display: block;
-            background: #0b0f14;
+            background: #070b11;
         }
 
         .director-controls-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 10px;
-            margin-bottom: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
         }
         .mixer-box {
-            background: var(--bg-inset);
+            background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 10px 12px;
+            border-radius: 12px;
+            padding: 12px 14px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 9px;
         }
         .mixer-label {
             font-size: 11px;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.06em;
             color: var(--text-sub);
         }
         .vu-meter {
             display: flex;
             align-items: center;
             gap: 4px;
-            height: 14px;
+            height: 12px;
+            padding: 2px;
+            background: var(--bg-inset);
+            border-radius: 6px;
+            border: 1px solid var(--border);
         }
         .vu-bar {
             flex: 1;
             height: 100%;
-            border-radius: 2px;
-            background: var(--border);
+            border-radius: 3px;
+            background: var(--border-strong);
+            transition: background-color 0.08s ease;
         }
         .vu-bar.lit { background: var(--accent); }
         .vu-bar:nth-last-child(-n+2).lit { background: var(--danger); }
 
         .director-camera-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+            gap: 12px;
         }
         .cam-grid-empty {
             grid-column: 1 / -1;
@@ -469,24 +742,26 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 24px 16px;
-            background: var(--bg-inset);
-            border: 1px dashed var(--border);
-            border-radius: 10px;
+            padding: 28px 16px;
+            background: var(--bg-card);
+            border: 1.5px dashed var(--border-strong);
+            border-radius: 12px;
             text-align: center;
             gap: 8px;
             color: var(--text-sub);
             font-size: 13px;
         }
         .camera-tile {
-            background: var(--bg-inset);
+            background: var(--bg-card);
             border: 2px solid var(--border);
-            border-radius: 10px;
+            border-radius: 12px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
+            transition: border-color 0.15s ease, transform 0.12s ease;
         }
-        .camera-tile.is-active { border-color: var(--danger); }
+        .camera-tile:hover { border-color: var(--border-strong); }
+        .camera-tile.is-active { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22); }
         .camera-tile.is-preview { border-color: var(--accent); }
         .cam-tile-video-container {
             position: relative;
@@ -505,12 +780,13 @@
             gap: 4px;
         }
         .cam-name-pill, .cam-tally-pill {
-            padding: 2px 6px;
-            border-radius: 4px;
+            padding: 2px 7px;
+            border-radius: 5px;
             font-size: 10px;
             font-weight: 800;
-            background: #0b0f14;
+            background: rgba(9, 13, 19, 0.85);
             color: #ffffff;
+            backdrop-filter: blur(4px);
         }
         .camera-tile.is-active .cam-tally-pill { background: var(--danger); }
         .cam-tile-controls {
@@ -522,38 +798,41 @@
         .cam-tile-btn {
             flex: 1;
             padding: 6px 8px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
+            border-radius: 7px;
+            border: 1px solid var(--border-strong);
             background: var(--bg-elevated);
             color: var(--text-main);
+            font-family: inherit;
             font-size: 11px;
             font-weight: 800;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            transition: border-color 0.12s ease, background-color 0.12s ease;
         }
+        .cam-tile-btn:hover { border-color: var(--accent); }
         .camera-tile.is-active .cam-tile-btn.btn-take { background: var(--danger); border-color: var(--danger); color: #ffffff; }
         .cam-tile-btn.btn-pin { flex: 0 0 auto; color: var(--text-sub); }
         .cam-tile-btn.btn-pin.is-pinned { background: var(--info); border-color: var(--info); color: #ffffff; }
         .camera-tile.is-pinned { box-shadow: inset 0 0 0 1px var(--info); }
         .cam-pin-badge {
             padding: 2px 6px;
-            border-radius: 4px;
+            border-radius: 5px;
             font-size: 10px;
             font-weight: 800;
             background: var(--info);
             color: #ffffff;
         }
-        .cam-tile-btn.btn-kick { flex: 0 0 auto; color: #f87171; }
+        .cam-tile-btn.btn-kick { flex: 0 0 auto; color: #ef4444; }
         .mix-sliders-grid {
             display: none;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
-            padding: 8px 10px;
-            background: var(--bg-card);
+            padding: 9px 10px;
+            background: var(--bg-elevated);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 9px;
         }
         .mix-slider-row {
             display: flex;
@@ -570,14 +849,15 @@
             gap: 12px;
             padding: 10px;
             margin-bottom: 10px;
-            background: var(--bg-inset);
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 10px;
         }
         .qr-box {
             background: #ffffff;
             padding: 8px;
-            border-radius: 8px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -585,62 +865,197 @@
         }
         .qr-box img, .qr-box canvas { display: block; }
 
+        /* Utility Bento Grid */
         .utility-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 14px;
         }
         .utility-card {
             background: var(--bg-elevated);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 16px;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
         }
-        .utility-card h3 { margin: 0 0 6px 0; font-size: 16px; color: var(--text-main); }
-        .utility-card p { font-size: 13px; color: var(--text-sub); margin: 0 0 12px 0; line-height: 1.45; }
+        .utility-card h3 { margin: 0 0 6px 0; font-size: 15.5px; font-weight: 800; color: var(--text-main); letter-spacing: -0.015em; }
+        .utility-card p { font-size: 13px; color: var(--text-sub); margin: 0 0 12px 0; line-height: 1.48; }
         .utility-card input, .mixer-box select {
             width: 100%;
-            padding: 9px 10px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--bg-inset);
+            padding: 9px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-card);
             color: var(--text-main);
+            font-family: inherit;
             font-size: 13px;
+            outline: none;
+        }
+        .utility-card input:focus, .mixer-box select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
         }
         .utility-card .ctrl-btn { width: 100%; }
 
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 1000; }
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.72);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
         .modal-content {
             background: var(--bg-card);
             color: var(--text-main);
-            border: 1px solid var(--border);
-            padding: 24px;
-            border-radius: 12px;
-            width: min(460px, 92vw);
-            text-align: center;
-            max-height: 85vh;
+            border: 1px solid var(--border-strong);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+            padding: 22px 24px;
+            border-radius: 16px;
+            width: min(460px, 94vw);
+            text-align: left;
+            max-height: 88vh;
             overflow-y: auto;
+            animation: modalPop 0.16s ease-out;
         }
-        .modal-content select, .modal-content input {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 14px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--bg-inset);
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(8px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-content h2 {
+            margin: 0 0 14px 0;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
             color: var(--text-main);
-            font-size: 15px;
+        }
+        .modal-content label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-bottom: 6px;
+        }
+        .modal-content select, .modal-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+        .modal-content select:focus, .modal-content input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
         }
         .modal-content button {
             width: 100%;
-            padding: 11px;
+            padding: 11px 14px;
             background: var(--accent);
-            color: #fff;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13.5px;
             font-weight: 700;
-            border: none;
+            border: 1px solid transparent;
             cursor: pointer;
-            border-radius: 8px;
+            border-radius: 10px;
             margin-bottom: 8px;
+            transition: filter 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+        }
+        .modal-content button:hover { filter: brightness(1.05); }
+        .modal-content button.btn-modal-secondary {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border: 1px solid var(--border-strong);
+        }
+        .modal-content button.btn-modal-secondary:hover {
+            border-color: var(--text-sub);
+            filter: none;
+        }
+        .modal-content button.btn-modal-danger {
+            background: var(--danger);
+            color: #ffffff;
+        }
+        .modal-content button.btn-modal-info {
+            background: var(--info);
+            color: #ffffff;
+        }
+        .modal-content button.edit-tab-btn {
+            flex: 1;
+            margin-bottom: 0;
+            background: var(--bg-elevated);
+            color: var(--text-sub);
+            border: 1px solid var(--border-strong);
+        }
+        .modal-content button.edit-tab-btn.is-active {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+        .recall-event-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: border-color 0.12s ease;
+        }
+        .recall-event-option:hover { border-color: var(--accent); }
+        .recall-event-option input[type="radio"] {
+            width: auto !important;
+            margin: 0 !important;
+            accent-color: var(--danger);
+            flex-shrink: 0;
+        }
+        .edit-event-team-heading {
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin: 14px 0 10px;
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .edit-event-card {
+            background: var(--bg-elevated);
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+        .edit-event-card input {
+            margin-bottom: 0 !important;
+            padding: 7px 9px !important;
+            font-size: 13px !important;
+        }
+        .le-team-toggle-btn {
+            flex: 1;
+            margin-bottom: 0 !important;
+            background: var(--bg-elevated) !important;
+            color: var(--text-sub) !important;
+            border: 1px solid var(--border-strong) !important;
+            font-weight: 800 !important;
+        }
+        .le-team-toggle-btn.is-active {
+            background: var(--accent) !important;
+            color: #ffffff !important;
+            border-color: var(--accent) !important;
         }
 
         .lineup-edit-row {
@@ -659,8 +1074,7 @@
 
         #loading-screen {
             position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
+            inset: 0;
             background: var(--bg-page);
             color: var(--text-main);
             z-index: 9999;
@@ -668,46 +1082,58 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
+            gap: 10px;
+            font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+            font-size: 20px;
             font-weight: 800;
         }
+        .loading-spinner {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 3px solid var(--border-strong);
+            border-top-color: var(--accent);
+            animation: spin 0.75s linear infinite;
+            margin-bottom: 4px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
-        .red-card-icon { display: inline-block; width: 10px; height: 14px; background: #ef4444; border-radius: 2px; margin: 0 3px; vertical-align: middle; }
-        .pen-order-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; align-items: center; text-align: left; }
-        .pen-order-row span { font-weight: 600; color: var(--text-sub); }
+        .red-card-icon { display: inline-block; width: 10px; height: 14px; background: #ef4444; border-radius: 2px; margin: 0 3px; vertical-align: middle; box-shadow: 0 1px 3px rgba(239, 68, 68, 0.45); }
         .toast-stack { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 10px; z-index: 1400; }
-        .toast { min-width: 240px; max-width: min(420px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 10px; color: #fff; display: flex; gap: 10px; align-items: flex-start; animation: toastIn 0.22s ease-out; }
+        .toast { min-width: 240px; max-width: min(420px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 12px; color: #fff; display: flex; gap: 10px; align-items: flex-start; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); animation: toastIn 0.22s ease-out; }
         .toast.success { background: #16a34a; }
         .toast.warning { background: #d97706; }
         .toast.error { background: #dc2626; }
-        .toast-dot { width: 9px; height: 9px; border-radius: 999px; background: #ffffff; margin-top: 5px; flex-shrink: 0; }
-        .toast-text { font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+        .toast-dot { width: 8px; height: 8px; border-radius: 999px; background: #ffffff; margin-top: 5px; flex-shrink: 0; }
+        .toast-text { font-size: 13px; font-weight: 600; line-height: 1.45; white-space: pre-wrap; }
         @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
         @media (max-width: 1099px) {
             #ws-tab-split { display: none !important; }
             #control-workspace[data-active-view="split"] .workspace-primary-grid { grid-template-columns: 1fr; }
         }
-        @media (max-width: 720px) {
+        @media (max-width: 780px) {
             body { padding: 8px; }
-            .container { padding: 12px; }
-            .scoreboard { flex-direction: column; gap: 12px; text-align: center; font-size: 18px; }
-            .team-score-wrapper { justify-content: center; width: 100%; }
+            .container { padding: 14px; border-radius: 14px; }
+            .scoreboard { grid-template-columns: 1fr; gap: 12px; text-align: center; padding: 16px; }
+            .team-score-wrapper { justify-content: center; width: 100%; font-size: 17px; }
             .team-score-wrapper:last-child { flex-direction: row-reverse !important; }
+            .score-digit { font-size: 34px; }
+            #match-clock-display { font-size: 24px; }
             .stats-grid { grid-template-columns: 1fr; }
             .lineup-edit-row { grid-template-columns: 1fr; }
-            .pen-order-row { grid-template-columns: 1fr; }
         }
 
         /* Pitch Styles */
         #pitch-wrap {
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 14px;
             background: var(--bg-inset);
-            padding: 15px;
-            border-radius: 12px;
-            margin-bottom: 20px;
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
         }
         #pitch-canvas-container {
             position: relative;
@@ -715,12 +1141,13 @@
             max-width: 420px;
             margin: 0 auto;
             aspect-ratio: 3 / 4;
-            background: #15803d;
+            background: linear-gradient(180deg, #166534 0%, #15803d 50%, #166534 100%);
             border: 2px solid rgba(255,255,255,0.75);
-            border-radius: 10px;
+            border-radius: 12px;
             overflow: hidden;
             touch-action: none;
             user-select: none;
+            box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.25);
         }
         .pitch-line { position: absolute; background: rgba(255,255,255,0.55); pointer-events: none; }
         .pitch-half { top: 50%; left: 0; width: 100%; height: 2px; }
@@ -862,7 +1289,7 @@
             background: #0b0f14;
             color: #ffffff;
             padding: 2px 7px;
-            border-radius: 4px;
+            border-radius: 5px;
             white-space: nowrap;
             font-size: 10px;
             font-weight: 700;
@@ -876,9 +1303,9 @@
             gap: 8px;
             padding: 10px;
             background: var(--bg-card);
-            border-radius: 8px;
+            border-radius: 10px;
             min-height: 58px;
-            border: 2px dashed var(--border);
+            border: 1.5px dashed var(--border-strong);
         }
         .tray-player {
             background: var(--bg-elevated);
@@ -888,7 +1315,7 @@
             font-weight: 700;
             color: var(--text-main);
             cursor: grab;
-            border: 1px solid var(--border);
+            border: 1px solid var(--border-strong);
             user-select: none;
             touch-action: none;
             display: inline-flex;
@@ -936,8 +1363,8 @@
             position: absolute;
             cursor: pointer;
             top: 0; left: 0; right: 0; bottom: 0;
-            background-color: var(--border);
-            transition: .25s;
+            background-color: var(--border-strong);
+            transition: .22s;
             border-radius: 28px;
         }
         .quick-stats-slider:before {
@@ -948,8 +1375,9 @@
             left: 4px;
             bottom: 4px;
             background-color: white;
-            transition: .25s;
+            transition: .22s;
             border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
         }
         .quick-stats-switch input:checked + .quick-stats-slider:before { transform: translateX(26px); }
 
@@ -963,7 +1391,7 @@
             width: min(640px, 94vw);
             background: rgba(11, 17, 29, 0.97);
             border: 2px solid #f59e0b;
-            border-radius: 14px;
+            border-radius: 16px;
             padding: 14px 16px;
             box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(245, 158, 11, 0.25);
             display: none;
@@ -1039,6 +1467,10 @@
             padding: 7px 10px !important;
             font-size: 13px !important;
             font-weight: 700;
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 8px;
         }
     </style>
 </head>
@@ -1164,23 +1596,34 @@
     </script>
     <div id="toast-stack" class="toast-stack"></div>
 
-    <div id="loading-screen"><div>Connecting to Live Match</div><div style="font-size:14px; color:#888; margin-top:10px;">Fetching squads and syncing clock...</div></div>
+    <div id="loading-screen"><div class="loading-spinner" aria-hidden="true"></div><div>Connecting to Live Match</div><div style="font-size:13px; color:var(--text-sub); font-weight:500;">Fetching squads and syncing clock...</div></div>
 
         <div class="container" style="display:none;" id="main-ui">
         <div class="ctrl-topbar">
             <div class="ctrl-topbar-left">
-                <button type="button" class="ctrl-btn" onclick="window.location.href='index.html'">Back to Dashboard</button>
+                <button type="button" class="ctrl-btn" onclick="window.location.href='index.html'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+                    <span>Dashboard</span>
+                </button>
                 <div class="ctrl-title-meta">
                     <strong id="ctrl-match-title">Match Control Room</strong>
                     <span id="ctrl-match-subtitle">Loading tournament details...</span>
                 </div>
                 <span id="ctrl-role-badge" class="ctrl-role-pill">Checking access...</span>
             </div>
-            <button type="button" id="btn-edit-lineups" class="ctrl-btn ctrl-btn-primary" onclick="openLineupEditor()" style="display:none;">Confirm Match Lineups</button>
+            <div class="ctrl-topbar-right">
+                <button type="button" id="btn-ctrl-theme" class="ctrl-btn ctrl-btn-icon" onclick="toggleControlTheme()" title="Switch Light / Dark theme" aria-label="Switch theme">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                </button>
+                <button type="button" id="btn-edit-lineups" class="ctrl-btn ctrl-btn-primary" onclick="openLineupEditor()" style="display:none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Confirm Match Lineups</span>
+                </button>
+            </div>
         </div>
 
         <!-- Access banner -->
-        <div id="auth-warning-banner" style="display:none; background: #991b1b; color: #ffffff; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; font-size: 13px; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #ef4444;">
+        <div id="auth-warning-banner">
             <div style="display:flex; align-items:center; gap:8px;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px; height:18px; flex-shrink:0;">
                     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
@@ -1195,27 +1638,40 @@
         <div class="scoreboard">
             <div class="team-score-wrapper"><img id="scoreA-logo" class="scoreboard-logo" alt=""><div id="scoreA-name">Team A</div></div>
             <div class="clock-container">
-                <div id="match-phase-badge" style="background:var(--gold); color:#000; padding:3px 12px; border-radius:999px; font-size:12px; font-weight:800; margin-bottom:6px; text-transform:uppercase;">PRE-MATCH</div>
-                <div style="display:flex; align-items:center; gap:14px;"><span id="scoreA" style="font-size: 38px;">0</span><div id="match-clock-display">00:00</div><span id="scoreB" style="font-size: 38px;">0</span></div>
+                <div id="match-phase-badge" class="phase-pill">PRE-MATCH</div>
+                <div class="score-center-readout"><span id="scoreA" class="score-digit">0</span><div id="match-clock-display">00:00</div><span id="scoreB" class="score-digit">0</span></div>
                 <div id="pen-score-display">(Pen: <span id="penA">0</span> - <span id="penB">0</span>)</div>
-                <div style="margin-top:10px; display:flex; gap:8px;" id="clock-controls">
-                    <button type="button" class="ctrl-btn" onclick="toggleClock()" id="clock-toggle-btn">Start Clock</button>
+                <div class="clock-controls-row" id="clock-controls">
+                    <button type="button" class="ctrl-btn ctrl-btn-primary" onclick="toggleClock()" id="clock-toggle-btn">Start Clock</button>
                     <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="advancePhase()" id="phase-btn">Next Phase</button>
                 </div>
             </div>
-            <div class="team-score-wrapper" style="flex-direction:row-reverse;"><img id="scoreB-logo" class="scoreboard-logo" alt=""><div id="scoreB-name">Team B</div></div>
+            <div class="team-score-wrapper" style="flex-direction:row-reverse; text-align:right;"><img id="scoreB-logo" class="scoreboard-logo" alt=""><div id="scoreB-name">Team B</div></div>
         </div>
 
         <!-- Workspace Tabs -->
         <div class="workspace-tabs" id="workspace-tabs" role="tablist">
-            <button type="button" class="ws-tab" id="ws-tab-split" data-view="split" onclick="setControlView('split')" style="display:none;">Split View</button>
-            <button type="button" class="ws-tab" id="ws-tab-scoring" data-view="scoring" onclick="setControlView('scoring')">Scoring</button>
+            <button type="button" class="ws-tab" id="ws-tab-split" data-view="split" onclick="setControlView('split')" style="display:none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+                <span>Split View</span>
+            </button>
+            <button type="button" class="ws-tab" id="ws-tab-scoring" data-view="scoring" onclick="setControlView('scoring')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+                <span>Scoring</span>
+            </button>
             <button type="button" class="ws-tab" id="ws-tab-broadcast" data-view="broadcast" onclick="setControlView('broadcast')" style="display:none;">
-                Broadcast &amp; Cams
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                <span>Broadcast &amp; Cams</span>
                 <span id="tab-broadcast-badge" class="tab-badge" style="display:none;">0</span>
             </button>
-            <button type="button" class="ws-tab" id="ws-tab-events" data-view="events" onclick="setControlView('events')">Events &amp; Match</button>
-            <button type="button" class="ws-tab" id="ws-tab-links" data-view="links" onclick="setControlView('links')">Staff &amp; Links</button>
+            <button type="button" class="ws-tab" id="ws-tab-events" data-view="events" onclick="setControlView('events')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Events &amp; Match</span>
+            </button>
+            <button type="button" class="ws-tab" id="ws-tab-links" data-view="links" onclick="setControlView('links')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>Staff &amp; Links</span>
+            </button>
         </div>
 
         <div id="control-workspace" data-active-view="scoring">
@@ -1233,13 +1689,13 @@
                         <div class="stat-controls">Team B Pens <button type="button" onclick="changePen('B',-1)">Undo</button><button type="button" onclick="recordPenalty('B','scored')">Score</button><button type="button" onclick="recordPenalty('B','missed')">Miss</button></div>
                     </div>
 
-                    <div class="panel-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <div class="panel-card quick-stats-card">
                         <div>
-                            <strong style="color:var(--gold); font-size:14px; display:flex; align-items:center; gap:6px;">
+                            <strong style="color:var(--gold); font-size:13.5px; display:flex; align-items:center; gap:6px;">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px; color:var(--gold);"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
                                 Quick-Mark Stats Mode
                             </strong>
-                            <p class="panel-subtext" style="margin:4px 0 0 0; font-size:12px;">Skips player name prompts for rapid live stat updates.</p>
+                            <p class="panel-subtext" style="margin:3px 0 0 0; font-size:12px;">Skips player name prompts for rapid live stat updates.</p>
                         </div>
                         <label class="quick-stats-switch" style="position:relative; display:inline-block; width:54px; height:28px; flex-shrink:0;">
                             <input type="checkbox" id="quick-stats-toggle" style="opacity:0; width:0; height:0;" onchange="localStorage.setItem('scorepo-quick-stats', this.checked)">
@@ -1249,15 +1705,21 @@
 
                     <div class="stats-grid">
                         <div class="team-column" id="colA">
-                            <h3>Team A Stats</h3>
+                            <div class="team-col-header">
+                                <img id="colA-logo" class="team-col-logo" alt="">
+                                <h3 id="colA-title">Team A Stats</h3>
+                            </div>
                             <div class="stat-row"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posA" value="50" min="0" max="100" onchange="updatePossession('A')"></div></div>
-                            <div style="margin-bottom:14px;"><button type="button" class="ctrl-btn ctrl-btn-info" style="width:100%;" onclick="openSubModal('A')">Make Substitution</button></div>
+                            <div style="margin-bottom:12px;"><button type="button" class="ctrl-btn ctrl-btn-info" style="width:100%;" onclick="openSubModal('A')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Make Substitution</span></button></div>
                             <div id="statsA-container"></div>
                         </div>
                         <div class="team-column" id="colB">
-                            <h3>Team B Stats</h3>
+                            <div class="team-col-header">
+                                <img id="colB-logo" class="team-col-logo" alt="">
+                                <h3 id="colB-title">Team B Stats</h3>
+                            </div>
                             <div class="stat-row"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posB" value="50" min="0" max="100" onchange="updatePossession('B')"></div></div>
-                            <div style="margin-bottom:14px;"><button type="button" class="ctrl-btn ctrl-btn-info" style="width:100%;" onclick="openSubModal('B')">Make Substitution</button></div>
+                            <div style="margin-bottom:12px;"><button type="button" class="ctrl-btn ctrl-btn-info" style="width:100%;" onclick="openSubModal('B')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Make Substitution</span></button></div>
                             <div id="statsB-container"></div>
                         </div>
                     </div>
@@ -1281,7 +1743,7 @@
                         </div>
 
                         <div id="pending-cameras-lobby">
-                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:800; color:#fde68a;">
+                            <div class="pending-lobby-heading">
                                 <span>Pending Camera Requests (<span id="pending-cam-count">0</span>)</span>
                             </div>
                             <div id="pending-cameras-list"></div>
@@ -1580,7 +2042,7 @@
             <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Minute</label>
             <input type="text" id="ev-min" placeholder="Minute (e.g. 45)">
             <button onclick="saveEvent()">Save Event</button>
-            <button style="background:#555;" onclick="document.getElementById('event-modal').style.display='none'">Cancel</button>
+            <button class="btn-modal-secondary" onclick="document.getElementById('event-modal').style.display='none'">Cancel</button>
         </div>
     </div>
 
@@ -1601,8 +2063,8 @@
             </div>
             <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Select Event to Remove</label>
             <div id="recall-events-list" style="max-height:300px; overflow-y:auto; margin-bottom:15px;"></div>
-            <button onclick="confirmRecall()" style="background:#e74c3c;">Remove Selected Event</button>
-            <button style="background:#555;" onclick="document.getElementById('recall-modal').style.display='none'">Cancel</button>
+            <button onclick="confirmRecall()" class="btn-modal-danger">Remove Selected Event</button>
+            <button class="btn-modal-secondary" onclick="document.getElementById('recall-modal').style.display='none'">Cancel</button>
         </div>
     </div>
 
@@ -1610,18 +2072,18 @@
     <div id="edit-events-modal" class="modal">
         <div class="modal-content" style="width:95%; max-width:700px;">
             <h2 style="margin-top:0;">Edit Match Events</h2>
-            <div style="display:flex; gap:10px; margin-bottom:15px;">
-                <button onclick="showEditTab('goals')" id="edit-tab-goals" style="flex:1; background:#27ae60;">Goals</button>
-                <button onclick="showEditTab('yellows')" id="edit-tab-yellows" style="flex:1; background:#555;">Yellows</button>
-                <button onclick="showEditTab('reds')" id="edit-tab-reds" style="flex:1; background:#555;">Reds</button>
+            <div style="display:flex; gap:8px; margin-bottom:15px;">
+                <button onclick="showEditTab('goals')" id="edit-tab-goals" class="edit-tab-btn is-active">Goals</button>
+                <button onclick="showEditTab('yellows')" id="edit-tab-yellows" class="edit-tab-btn">Yellows</button>
+                <button onclick="showEditTab('reds')" id="edit-tab-reds" class="edit-tab-btn">Reds</button>
             </div>
             <div id="edit-events-container" style="max-height:400px; overflow-y:auto;"></div>
             <button onclick="saveEditedEvents()" style="margin-top:15px;">Save All Changes</button>
-            <button style="background:#555;" onclick="document.getElementById('edit-events-modal').style.display='none'">Cancel</button>
+            <button class="btn-modal-secondary" onclick="document.getElementById('edit-events-modal').style.display='none'">Cancel</button>
         </div>
     </div>
 
-    <div id="motm-modal" class="modal"><div class="modal-content"><h2 style="margin-top:0;">Assign MOTM</h2><p style="font-size:12px; color:#aaa;">The match is finished. Select Man of the Match.</p><select id="motm-select"></select><button onclick="confirmMOTM()">Confirm Full Time</button></div></div>
+    <div id="motm-modal" class="modal"><div class="modal-content"><h2 style="margin-top:0;">Assign MOTM</h2><p style="font-size:13px; color:var(--text-sub); margin-top:-6px;">The match is finished. Select Man of the Match.</p><select id="motm-select"></select><button onclick="confirmMOTM()">Confirm Full Time</button></div></div>
     
     <div id="sub-modal" class="modal">
         <div class="modal-content">
@@ -1629,19 +2091,19 @@
             <label style="display:block; text-align:left;">Player Coming Off</label><select id="sub-out-select"></select>
             <label style="display:block; text-align:left;">Player Coming On</label><select id="sub-in-select"></select>
             <label style="display:block; text-align:left;">Minute</label><input type="text" id="sub-min-input" placeholder="e.g. 60">
-            <button onclick="confirmSub()" style="background:#8e44ad;">Confirm Sub</button>
-            <button style="background:#555;" onclick="document.getElementById('sub-modal').style.display='none'">Cancel</button>
+            <button onclick="confirmSub()" class="btn-modal-info">Confirm Sub</button>
+            <button class="btn-modal-secondary" onclick="document.getElementById('sub-modal').style.display='none'">Cancel</button>
         </div>
     </div>
 
     <!-- LINEUP EDITOR MODAL -->
     <div id="lineup-modal" class="modal">
-        <div class="modal-content" style="width:95%; max-width:800px; padding: 20px;">
+        <div class="modal-content" style="width:95%; max-width:800px; padding: 22px;">
             <h2 style="margin-top:0;">Interactive Team Lineups</h2>
             
             <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
-                <button id="btn-le-toggleA" onclick="toggleLineupTeam('A')" style="flex:1; background:var(--accent); color:#fff; font-weight:bold;">Team A</button>
-                <button id="btn-le-toggleB" onclick="toggleLineupTeam('B')" style="flex:1; background:#333; color:#fff; font-weight:bold;">Team B</button>
+                <button id="btn-le-toggleA" class="le-team-toggle-btn is-active" onclick="toggleLineupTeam('A')">Team A</button>
+                <button id="btn-le-toggleB" class="le-team-toggle-btn" onclick="toggleLineupTeam('B')">Team B</button>
             </div>
 
             <div id="pitch-wrap">
@@ -1652,9 +2114,9 @@
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <select id="le-formation-select" onchange="applyFormationPresetToPitch()" style="width:auto; font-size:12px; padding:6px 8px; margin:0;"></select>
-                        <button type="button" onclick="formatLineupToFormation()" title="Snap messy dragged players into clean formation positions without scrambling them" style="background:var(--accent); color:#061007; font-weight:800; width:auto; padding:6px 10px; font-size:12px; margin:0;">Format Grid</button>
-                        <button type="button" onclick="autoFillPitchLineup()" style="background:var(--info); width:auto; padding:6px 10px; font-size:12px; margin:0;">Auto-Fill</button>
-                        <button type="button" onclick="clearPitch()" style="background:#dc2626; width:auto; padding:6px 10px; font-size:12px; margin:0;">Reset</button>
+                        <button type="button" onclick="formatLineupToFormation()" title="Snap messy dragged players into clean formation positions without scrambling them" style="width:auto; padding:6px 11px; font-size:12px; margin:0;">Format Grid</button>
+                        <button type="button" class="btn-modal-info" onclick="autoFillPitchLineup()" style="width:auto; padding:6px 11px; font-size:12px; margin:0;">Auto-Fill</button>
+                        <button type="button" class="btn-modal-danger" onclick="clearPitch()" style="width:auto; padding:6px 11px; font-size:12px; margin:0;">Reset</button>
                     </div>
                 </div>
 
@@ -1681,8 +2143,8 @@
             </div>
 
             <div style="display:flex; gap:10px;">
-                <button onclick="saveLineups()" style="flex:1;">Confirm & Sync Lineups</button>
-                <button style="background:#555; flex:none; width:auto; padding: 0 20px;" onclick="document.getElementById('lineup-modal').style.display='none'">Cancel</button>
+                <button onclick="saveLineups()" style="flex:1; margin-bottom:0;">Confirm &amp; Sync Lineups</button>
+                <button class="btn-modal-secondary" style="flex:none; width:auto; padding: 0 20px; margin-bottom:0;" onclick="document.getElementById('lineup-modal').style.display='none'">Cancel</button>
             </div>
         </div>
     </div>
@@ -2506,6 +2968,12 @@
             }
         }
 
+        window.toggleControlTheme = () => {
+            const cur = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = cur === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('scoreapp-theme', next); } catch (_) {}
+        };
         window.setControlView = (view) => {
             const isOrg = hasOrganizerBroadcastAccess();
             let target = view;
@@ -3052,6 +3520,12 @@
 
                             document.getElementById('scoreA-name').innerHTML = `${matchData.teamA.name} ${rAHtml}`; document.getElementById('scoreA-logo').src = matchData.teamA.logo;
                             document.getElementById('scoreB-name').innerHTML = `${rBHtml} ${matchData.teamB.name}`; document.getElementById('scoreB-logo').src = matchData.teamB.logo;
+                            const colATitle = document.getElementById('colA-title'); if (colATitle) colATitle.innerText = matchData.teamA.name || 'Team A Stats';
+                            const colBTitle = document.getElementById('colB-title'); if (colBTitle) colBTitle.innerText = matchData.teamB.name || 'Team B Stats';
+                            const colALogo = document.getElementById('colA-logo'); if (colALogo && matchData.teamA.logo) { colALogo.src = matchData.teamA.logo; colALogo.style.display = 'block'; }
+                            const colBLogo = document.getElementById('colB-logo'); if (colBLogo && matchData.teamB.logo) { colBLogo.src = matchData.teamB.logo; colBLogo.style.display = 'block'; }
+                            const leBtnA = document.getElementById('btn-le-toggleA'); if (leBtnA && matchData.teamA.name) leBtnA.innerText = matchData.teamA.name;
+                            const leBtnB = document.getElementById('btn-le-toggleB'); if (leBtnB && matchData.teamB.name) leBtnB.innerText = matchData.teamB.name;
                             document.getElementById('posA').value = matchData.stats.A.possession; document.getElementById('posB').value = matchData.stats.B.possession;
                             syncLineupBroadcastButtons(directorEngine.getLineupOverlayState());
                             document.getElementById('half-duration-display').innerText = `${getMatchSettings().halfDuration || 45} minutes per half`;
@@ -3429,8 +3903,8 @@
                 tempLineup[currentLeTeam].coach = coachInput.value.trim();
             }
             currentLeTeam = team;
-            document.getElementById('btn-le-toggleA').style.background = team === 'A' ? 'var(--accent)' : '#334155';
-            document.getElementById('btn-le-toggleB').style.background = team === 'B' ? 'var(--accent)' : '#334155';
+            document.getElementById('btn-le-toggleA').classList.toggle('is-active', team === 'A');
+            document.getElementById('btn-le-toggleB').classList.toggle('is-active', team === 'B');
             document.getElementById('le-active-team-name').innerText = matchData[`team${team}`].name;
 
             const ppt = getRequiredStarters();
@@ -4001,7 +4475,7 @@
                 statKeys = [...defaultStatKeys];
             }
 
-            statKeys.forEach(k => { html += `<div class="stat-row"><span style="text-transform:capitalize;">${k.replace(/([A-Z])/g, ' $1')}</span><div class="stat-controls"><button onclick="changeStat('${team}','${k}',-1)">-</button><span class="stat-value" id="val${team}-${k}">0</span><button onclick="changeStat('${team}','${k}',1)">+</button></div></div>`; });
+            statKeys.forEach(k => { html += `<div class="stat-row" data-stat="${k}"><span style="text-transform:capitalize;">${k.replace(/([A-Z])/g, ' $1')}</span><div class="stat-controls"><button type="button" onclick="changeStat('${team}','${k}',-1)">-</button><span class="stat-value" id="val${team}-${k}">0</span><button type="button" class="stat-btn-inc" onclick="changeStat('${team}','${k}',1)">+</button></div></div>`; });
             document.getElementById(`stats${team}-container`).innerHTML = html;
         }
 
@@ -4097,9 +4571,9 @@
                         else if (key === 'yellows') label = `🟨 ${name} - ${minute}'`;
                         else if (key === 'reds') label = `🟥 ${name} - ${minute}'`;
                         else label = `${key.replace(/([A-Z])/g, ' $1')} - ${name} - ${minute}'`;
-                        listHtml += `<label style="display:flex; align-items:center; gap:10px; padding:10px; background:#f9f9f9; border-radius:6px; margin-bottom:6px; cursor:pointer; border:1px solid #ddd;">
+                        listHtml += `<label class="recall-event-option">
                             <input type="radio" name="recall-event" value="${idx}" ${idx === events.length - 1 ? 'checked' : ''}>
-                            <span style="font-size:14px;">${escapeHtml(label)}</span>
+                            <span>${escapeHtml(label)}</span>
                         </label>`;
                     });
                     document.getElementById('recall-events-list').innerHTML = listHtml;
@@ -4242,7 +4716,7 @@
         window.showEditTab = (tab) => {
             editEventsTab = tab;
             ['goals','yellows','reds'].forEach(t => {
-                document.getElementById(`edit-tab-${t}`).style.background = t === tab ? '#27ae60' : '#555';
+                document.getElementById(`edit-tab-${t}`).classList.toggle('is-active', t === tab);
             });
             renderEditEvents();
         };
@@ -4255,10 +4729,10 @@
             let html = '';
             ['A','B'].forEach(team => {
                 const teamName = matchData[`team${team}`].name;
-                html += `<h4 style="color:#2c3e50; border-bottom:2px solid #ddd; padding-bottom:5px; margin:15px 0 10px;">${teamName}</h4>`;
+                html += `<h4 class="edit-event-team-heading">${escapeHtml(teamName)}</h4>`;
                 const events = editEventsTab === 'goals' ? matchData.stats[team].scorers : matchData.stats[team][editEventsTab];
                 if(!events || events.length === 0) {
-                    html += `<p style="color:#888; font-size:13px;">No ${editEventsTab} recorded.</p>`;
+                    html += `<p style="color:var(--text-sub); font-size:13px;">No ${editEventsTab} recorded.</p>`;
                     return;
                 }
                 events.forEach((ev, idx) => {
@@ -4266,29 +4740,29 @@
                     const minute = typeof ev === 'string' ? '' : (ev.minute || '');
                     if(editEventsTab === 'goals') {
                         const assist = ev.assist || 'None';
-                        html += `<div style="background:#f9f9f9; padding:10px; border-radius:6px; margin-bottom:8px; border:1px solid #ddd;">
+                        html += `<div class="edit-event-card">
                             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                                <label style="font-size:12px; font-weight:600;">Scorer</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${escapeHtml(name)}" style="flex:1; min-width:120px; padding:6px; border-radius:4px; border:1px solid #ccc;">
-                                <label style="font-size:12px; font-weight:600;">Min</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${escapeHtml(minute)}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
-                                <label style="font-size:12px; font-weight:600;">Assist</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-assist" value="${escapeHtml(assist)}" style="flex:1; min-width:100px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <label style="margin:0;">Scorer</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${escapeHtml(name)}" style="flex:1; min-width:120px;">
+                                <label style="margin:0;">Min</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${escapeHtml(minute)}" style="width:56px;">
+                                <label style="margin:0;">Assist</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-assist" value="${escapeHtml(assist)}" style="flex:1; min-width:100px;">
                             </div>
                         </div>`;
                     } else {
-                        html += `<div style="background:#f9f9f9; padding:10px; border-radius:6px; margin-bottom:8px; border:1px solid #ddd;">
+                        html += `<div class="edit-event-card">
                             <div style="display:flex; gap:8px; align-items:center;">
-                                <label style="font-size:12px; font-weight:600;">Player</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${escapeHtml(name)}" style="flex:1; padding:6px; border-radius:4px; border:1px solid #ccc;">
-                                <label style="font-size:12px; font-weight:600;">Min</label>
-                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${escapeHtml(minute)}" style="width:50px; padding:6px; border-radius:4px; border:1px solid #ccc;">
+                                <label style="margin:0;">Player</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-name" value="${escapeHtml(name)}" style="flex:1;">
+                                <label style="margin:0;">Min</label>
+                                <input type="text" id="edit-${team}-${editEventsTab}-${idx}-min" value="${escapeHtml(minute)}" style="width:56px;">
                             </div>
                         </div>`;
                     }
                 });
             });
-            document.getElementById('edit-events-container').innerHTML = html || '<p style="color:#888;">No events to edit.</p>';
+            document.getElementById('edit-events-container').innerHTML = html || '<p style="color:var(--text-sub);">No events to edit.</p>';
         }
         window.saveEditedEvents = async () => {
             if (!hasMatchWriteAccess()) {
