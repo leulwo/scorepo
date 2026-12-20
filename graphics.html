@@ -2598,6 +2598,85 @@
             fitPreviewScale();
         };
 
+        const getTrueImageAspect = (img) => {
+            const src = img.getAttribute('src') || '';
+            if (src.startsWith('data:image/svg+xml')) {
+                try {
+                    const commaIdx = src.indexOf(',');
+                    if (commaIdx !== -1) {
+                        const meta = src.slice(0, commaIdx);
+                        const payload = src.slice(commaIdx + 1);
+                        const svgText = /;base64/i.test(meta) ? atob(payload) : decodeURIComponent(payload);
+                        const vb = svgText.match(/viewBox=["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+                        if (vb) {
+                            const vw = parseFloat(vb[1]);
+                            const vh = parseFloat(vb[2]);
+                            if (vw > 0 && vh > 0) return { w: vw, h: vh };
+                        }
+                    }
+                } catch (_) {}
+            }
+            return { w: img.naturalWidth || 0, h: img.naturalHeight || 0 };
+        };
+
+        // html2canvas ignores CSS object-fit: contain and stretches non-square logos into square boxes.
+        // Pre-fit every <img> inside a layout-preserving wrapper using its true natural aspect ratio.
+        async function normalizeCloneImagesForExport(root) {
+            const imgs = [...root.querySelectorAll('img')];
+            await Promise.all(imgs.map((img) => new Promise((resolve) => {
+                let settled = false;
+                const finish = () => {
+                    if (settled) return;
+                    settled = true;
+                    resolve();
+                };
+                const timer = setTimeout(finish, 3000);
+                const done = () => {
+                    clearTimeout(timer);
+                    if (typeof img.decode === 'function') img.decode().catch(() => {}).finally(finish);
+                    else finish();
+                };
+                if (img.complete && img.naturalWidth > 0) {
+                    done();
+                    return;
+                }
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', () => { clearTimeout(timer); finish(); }, { once: true });
+            })));
+
+            imgs.forEach((img) => {
+                const cs = window.getComputedStyle(img);
+                if (cs.objectFit && cs.objectFit !== 'contain') return;
+                const rect = img.getBoundingClientRect();
+                const boxW = rect.width || parseFloat(cs.width) || 0;
+                const boxH = rect.height || parseFloat(cs.height) || 0;
+                const { w: natW, h: natH } = getTrueImageAspect(img);
+                if (boxW <= 0 || boxH <= 0 || natW <= 0 || natH <= 0) return;
+
+                const scale = Math.min(boxW / natW, boxH / natH);
+                const drawW = Math.max(1, Math.round(natW * scale * 100) / 100);
+                const drawH = Math.max(1, Math.round(natH * scale * 100) / 100);
+
+                const slot = document.createElement('div');
+                slot.className = 'export-img-slot';
+                slot.style.cssText = `display:inline-flex; align-items:center; justify-content:center; width:${boxW}px; height:${boxH}px; flex-shrink:0; overflow:visible; justify-self:${cs.justifySelf}; align-self:${cs.alignSelf}; margin:${cs.margin};`;
+                img.parentNode.insertBefore(slot, img);
+                slot.appendChild(img);
+
+                img.setAttribute('width', String(drawW));
+                img.setAttribute('height', String(drawH));
+                img.style.setProperty('width', `${drawW}px`, 'important');
+                img.style.setProperty('height', `${drawH}px`, 'important');
+                img.style.setProperty('min-width', '0', 'important');
+                img.style.setProperty('min-height', '0', 'important');
+                img.style.setProperty('max-width', 'none', 'important');
+                img.style.setProperty('max-height', 'none', 'important');
+                img.style.setProperty('object-fit', 'fill', 'important');
+                img.style.setProperty('margin', '0', 'important');
+                img.style.setProperty('display', 'block', 'important');
+            });
+        }
+
         window.downloadGraphic = async () => {
             if (!studioAuthorized) return;
             const node = document.querySelector('#theme-mount > div[class^="t-"]');
@@ -2618,6 +2697,7 @@
                 if (document.fonts && document.fonts.ready) {
                     await document.fonts.ready;
                 }
+                await normalizeCloneImagesForExport(clone);
                 const c = await html2canvas(clone, { scale: 2, useCORS: true, width: 1080, height: 1080, backgroundColor: null });
                 const slug = (document.getElementById('sub-info')?.value.trim() || document.getElementById('header-text')?.value.trim() || currentType)
                     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'graphic';
