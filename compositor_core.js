@@ -1010,10 +1010,10 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     }
 
     const palette = getLineupAccentPalette(state.primaryColor, state.secondaryColor);
-    const frameX = 88;
-    const frameY = 64;
-    const frameW = 1744;
+    const frameW = 1260;
     const frameH = 952;
+    const frameX = Math.round((1920 - frameW) / 2);
+    const frameY = Math.round((1080 - frameH) / 2);
     const frameR = 24;
 
     ctx.save();
@@ -1079,12 +1079,16 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
 
     // Center Team Crest + Bold Uppercase Team Name
     const teamTitle = String(state.teamName || 'TEAM').toUpperCase();
-    ctx.font = '900 44px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.font = '900 38px "Cabinet Grotesk", Inter, system-ui, sans-serif';
     const titleMetrics = ctx.measureText(teamTitle);
-    const crestSize = 58;
-    const titleGap = 18;
-    const lockupW = crestSize + titleGap + Math.min(titleMetrics.width, 860);
-    const lockupStartX = frameX + (frameW - lockupW) / 2;
+    const crestSize = 54;
+    const titleGap = 16;
+    const maxTitleW = Math.max(260, frameW - tourneyBoxW - 310 - crestSize - titleGap);
+    const renderedTitleW = Math.min(titleMetrics.width, maxTitleW);
+    const lockupW = crestSize + titleGap + renderedTitleW;
+    const minLockupX = frameX + tourneyBoxW + 24;
+    const maxLockupX = frameX + frameW - 250 - lockupW;
+    const lockupStartX = Math.max(minLockupX, Math.min(maxLockupX, frameX + (frameW - lockupW) / 2));
 
     const teamLogoEntry = state.teamLogo && getImage ? getImage(state.teamLogo) : null;
     if (teamLogoEntry && teamLogoEntry.loaded && !teamLogoEntry.failed) {
@@ -1093,7 +1097,7 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(teamTitle, lockupStartX + crestSize + titleGap, frameY + headerH / 2 + 1, 860);
+    ctx.fillText(teamTitle, lockupStartX + crestSize + titleGap, frameY + headerH / 2 + 1, maxTitleW);
 
     // Right Formation Block
     const formText = String(state.formation || 'STARTING XI').toUpperCase();
@@ -1131,7 +1135,7 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     // 4. Left Substitutes Panel (semi-transparent dark glass)
     const subsPanelX = frameX + 14;
     const subsPanelY = bodyY + 14;
-    const subsPanelW = 418;
+    const subsPanelW = 380;
     const subsPanelH = bodyH - 28;
 
     ctx.fillStyle = 'rgba(8, 13, 22, 0.80)';
@@ -1261,14 +1265,16 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.fillRect(pitchX, pitchY, pitchW, pitchH);
 
     // Crisp translucent white full-pitch tactical markings (GK at bottom, attacking upwards)
+    // Constrain pitch to authentic portrait proportions (~0.88:1) centered inside the panel
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
     ctx.lineWidth = 2.4;
-    const mPad = 24;
-    const bx = pitchX + mPad;
-    const by = pitchY + mPad;
-    const bw = pitchW - mPad * 2;
-    const bh = pitchH - mPad * 2;
+    const mPadY = 24;
+    const mPadX = 28;
+    const bh = pitchH - mPadY * 2;
+    const bw = Math.min(pitchW - mPadX * 2, Math.round(bh * 0.88));
+    const bx = pitchX + Math.round((pitchW - bw) / 2);
+    const by = pitchY + mPadY;
     const midX = bx + bw / 2;
     const midY = by + bh / 2;
 
@@ -1281,20 +1287,22 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.lineTo(bx + bw, midY);
     ctx.stroke();
 
+    const centerCircleR = Math.round(Math.min(bw, bh) * 0.118);
     ctx.beginPath();
-    ctx.arc(midX, midY, 84, 0, Math.PI * 2);
+    ctx.arc(midX, midY, centerCircleR, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(midX, midY, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Penalty box & 6-yard box dimensions (full-pitch proportions)
-    const penW = bw * 0.48;
-    const penH = bh * 0.175;
-    const sixW = bw * 0.22;
-    const sixH = bh * 0.068;
+    // Penalty box & 6-yard box dimensions (authentic full-pitch proportions)
+    const penW = bw * 0.56;
+    const penH = bh * 0.165;
+    const sixW = bw * 0.26;
+    const sixH = bh * 0.062;
     const penSpotOffset = penH * 0.68;
+    const penArcR = Math.round(Math.min(bw, bh) * 0.095);
 
     // Top penalty area (attacking goal)
     ctx.strokeRect(midX - penW / 2, by, penW, penH);
@@ -1303,7 +1311,7 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.arc(midX, by + penSpotOffset, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(midX, by + penSpotOffset, 68, Math.PI * 0.19, Math.PI * 0.81);
+    ctx.arc(midX, by + penSpotOffset, penArcR, Math.PI * 0.19, Math.PI * 0.81);
     ctx.stroke();
 
     // Bottom penalty area (defending goal)
@@ -1313,7 +1321,7 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.arc(midX, by + bh - penSpotOffset, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(midX, by + bh - penSpotOffset, 68, Math.PI * 1.19, Math.PI * 1.81);
+    ctx.arc(midX, by + bh - penSpotOffset, penArcR, Math.PI * 1.19, Math.PI * 1.81);
     ctx.stroke();
 
     // Corner arcs
@@ -1325,10 +1333,10 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
 
     // 6. Starting XI Nodes with Staggered Line-by-Line Reveal (GK -> DEF -> MID -> FWD)
     const starters = Array.isArray(state.starters) ? state.starters : [];
-    const safeLeft = pitchX + 116;
-    const safeRight = pitchX + pitchW - 116;
-    const safeTop = pitchY + 86;
-    const safeBottom = pitchY + pitchH - 72;
+    const safeLeft = bx + 52;
+    const safeRight = bx + bw - 52;
+    const safeTop = by + 56;
+    const safeBottom = by + bh - 46;
 
     starters.forEach((player) => {
         const tier = inferTacticalLineTier(player);
