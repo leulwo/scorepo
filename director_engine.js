@@ -15,7 +15,8 @@ import {
     createCornerBugCache,
     drawProAlertBug,
     buildBroadcastLineupPayload,
-    drawBroadcastLineup
+    drawBroadcastLineup,
+    drawPremierBottomScoreboard
 } from "./compositor_core.js";
 
 const RTC_CONFIG = {
@@ -29,6 +30,7 @@ const RTC_CONFIG = {
 
 const POSITIONS = ['top-left', 'top-center', 'bottom'];
 const AUTO_ALERTS_KEY = 'scorepo-auto-alerts';
+const BANNER_INTERVAL_KEY = 'scorepo-banner-interval-mins';
 
 export function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, (m) => ({
@@ -201,6 +203,26 @@ export function createDirectorEngine({
     let lineupSeqTimer = null;
     let lineupUiTickTimer = null;
 
+    // Premier League Bottom Scoreboard Banner State
+    let bottomBannerIntervalMins = (() => {
+        try {
+            const raw = parseInt(localStorage.getItem(BANNER_INTERVAL_KEY), 10);
+            if ([0, 10, 15].includes(raw)) return raw;
+        } catch (_) {}
+        return 15;
+    })();
+    let bottomBannerState = {
+        active: false,
+        id: null,
+        reason: 'manual',
+        startedAt: 0,
+        closingAt: 0,
+        expiresAt: 0,
+        persistent: false
+    };
+    let lastObservedMatchStatus = '';
+    const triggeredIntervalMarks = new Set();
+
     const VAR_CAM_ID = 'cam_var_replay';
     const VAR_REVIEW_CAM_ID = 'cam_var_review';
     const VAR_CAPTURE_INTERVAL_MS = 150;
@@ -248,7 +270,11 @@ export function createDirectorEngine({
         lastImgDrawn: null,
         liveFrameUrl: '',
         liveFrameTs: 0,
-        liveClockStr: ''
+        liveClockStr: '',
+        queue: [],
+        queueIndex: 0,
+        clipLabel: '',
+        showBannerAfter: false
     };
     const isSpecialClipCam = (id) => id === VAR_CAM_ID || id === VAR_REVIEW_CAM_ID;
 
@@ -996,6 +1022,19 @@ export function createDirectorEngine({
                     hideLineupOverlay(false);
                 }
             }
+            if (d.bottomBanner && d.bottomBanner.id && d.bottomBanner.id !== bottomBannerState.id) {
+                if (d.bottomBanner.active) {
+                    showBottomScoreBanner({
+                        reason: d.bottomBanner.reason || 'manual',
+                        durationMs: d.bottomBanner.durationMs || 10000,
+                        persistent: Boolean(d.bottomBanner.persistent),
+                        broadcast: false,
+                        incomingId: d.bottomBanner.id
+                    });
+                } else if (bottomBannerState.active) {
+                    hideBottomScoreBanner(false);
+                }
+            }
         }, (err) => {
             console.warn('Director state listener error:', err.message);
         });
@@ -1020,8 +1059,18 @@ export function createDirectorEngine({
     }
 
     function triggerBroadcastStinger(direction = 'in', kind = 'replay') {
-        // Clean cut for replay & VAR: league transition animation intentionally disabled
-        stingerState.active = false;
+        // Stinger wipe is enabled specifically for Goal Replay (2x); VAR & generic replay stay clean cuts
+        if (kind !== 'goal_replay') {
+            stingerState.active = false;
+            return;
+        }
+        const now = performance.now();
+        stingerState.hasSnapshot = captureStingerSnapshot();
+        stingerState.active = true;
+        stingerState.direction = direction === 'out' ? 'out' : 'in';
+        stingerState.kind = 'goal_replay';
+        stingerState.startTime = now;
+        stingerState.lastTriggeredAt = now;
     }
 
     function getCompactFrameDataUrl(dataUrl) {
@@ -1135,6 +1184,148 @@ export function createDirectorEngine({
             }, { merge: true }).catch(() => {});
         }
         showToast(`Instant Replay ON AIR (${speed}x) — tap RETURN LIVE to go back.`, 'success');
+        return true;
+    }
+
+    function startGoalReplaySequence(opts = {}) {
+        const comingFromLive = !isSpecialClipCam(activeCamId);
+        const prevLive = comingFromLive
+            ? activeCamId
+            : (varOnAirState.returnCamId || Object.keys(onlineCameras)[0] || '');
+        const primarySource = opts.sourceId || (prevLive && varReplayBuffers.get(prevLive)?.frames?.length ? prevLive : 'program');
+        const primaryBucket = varReplayBuffers.get(primarySource) || varReplayBuffers.get('program');
+        const primaryFramesAll = primaryBucket?.frames || [];
+        if (primaryFramesAll.length === 0) {
+            showToast('No goal replay frames buffered yet — let camera/feed run for a few seconds first.', 'warning');
+            return false;
+        }
+
+        const latestTs = primaryFramesAll[primaryFramesAll.length - 1].ts;
+        const clipWindowMs = Number(opts.windowMs) || 8000;
+        const startTs = Number(opts.startTs) || (latestTs - clipWindowMs);
+        const endTs = Number(opts.endTs) || latestTs;
+
+        let clip1Frames = primaryFramesAll.filter((f) => f.ts >= startTs && f.ts <= endTs);
+        if (clip1Frames.length === 0) clip1Frames = primaryFramesAll.slice(-55);
+
+        // Pick a second distinct camera buffer if available (preferring pinned cameras)
+        const pinnedSet = new Set(loadPinnedCameras());
+        const otherSources = [...varReplayBuffers.entries()]
+            .filter(([srcId, b]) => srcId !== primarySource && srcId !== 'program' && (b?.frames?.length || 0) >= 8)
+            .sort((a, b) => (pinnedSet.has(b[0]) ? 1 : 0) - (pinnedSet.has(a[0]) ? 1 : 0));
+
+        let clip2;
+        if (otherSources.length > 0) {
+            const [secSourceId, secBucket] = otherSources[0];
+            let secFrames = (secBucket.frames || []).filter((f) => f.ts >= startTs && f.ts <= endTs);
+            if (secFrames.length < 8) secFrames = (secBucket.frames || []).slice(-55);
+            clip2 = {
+                sourceId: secSourceId,
+                frames: secFrames,
+                startTs: secFrames[0].ts,
+                endTs: secFrames[secFrames.length - 1].ts,
+                speed: 0.55,
+                zoom: 1,
+                panX: 0,
+                panY: 0,
+                label: 'GOAL REPLAY 2/2'
+            };
+        } else {
+            clip2 = {
+                sourceId: primarySource,
+                frames: clip1Frames,
+                startTs: clip1Frames[0].ts,
+                endTs: clip1Frames[clip1Frames.length - 1].ts,
+                speed: 0.45,
+                zoom: 1.5,
+                panX: 0,
+                panY: 0,
+                label: 'GOAL REPLAY 2/2'
+            };
+        }
+
+        const clip1 = {
+            sourceId: primarySource,
+            frames: clip1Frames,
+            startTs: clip1Frames[0].ts,
+            endTs: clip1Frames[clip1Frames.length - 1].ts,
+            speed: 0.65,
+            zoom: 1,
+            panX: 0,
+            panY: 0,
+            label: 'GOAL REPLAY 1/2'
+        };
+
+        const queue = [clip1, clip2];
+        const replayId = 'goalrep_' + Date.now();
+
+        triggerBroadcastStinger('in', 'goal_replay');
+
+        varOnAirState = {
+            active: true,
+            mode: 'goal_replay',
+            id: replayId,
+            sourceId: clip1.sourceId,
+            frames: clip1.frames,
+            startTs: clip1.startTs,
+            endTs: clip1.endTs,
+            speed: clip1.speed,
+            zoom: clip1.zoom,
+            panX: clip1.panX,
+            panY: clip1.panY,
+            returnCamId: prevLive,
+            startedAtMs: performance.now(),
+            lastImgDrawn: null,
+            liveFrameUrl: '',
+            liveFrameTs: 0,
+            liveClockStr: '',
+            queue,
+            queueIndex: 0,
+            clipLabel: clip1.label,
+            showBannerAfter: true
+        };
+
+        previousCamId = prevLive;
+        activeCamId = VAR_CAM_ID;
+        transitionProgress = 1.0;
+
+        const activeLabel = document.getElementById('program-active-name');
+        const tallyLabel = document.getElementById('program-tally-label');
+        if (activeLabel) activeLabel.innerText = `Active: Goal Replay 1/2 (${clip1.speed}x)`;
+        if (tallyLabel) tallyLabel.innerText = 'ON AIR: GOAL REPLAY 1/2';
+
+        renderDirectorCameraGrid();
+        updateAudioGains();
+        notifyVarStateChange();
+
+        const syncPayload = {
+            active: true,
+            mode: 'goal_replay',
+            id: replayId,
+            clips: queue.map((c) => ({
+                sourceId: c.sourceId,
+                startTs: c.startTs,
+                endTs: c.endTs,
+                speed: c.speed,
+                zoom: c.zoom,
+                panX: c.panX,
+                panY: c.panY,
+                label: c.label
+            })),
+            returnCamId: prevLive
+        };
+        broadcastChannel?.postMessage({ type: 'VAR_REPLAY_STATE', varReplay: syncPayload });
+        const matchId = getMatchId();
+        if (matchId && sessionKey && isAuthorizedOrganizer()) {
+            setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
+                activeCamId: VAR_CAM_ID,
+                varReplay: syncPayload,
+                updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+        }
+        showToast(otherSources.length > 0
+            ? 'Goal Replay (2×) ON AIR — Main Angle → Angle 2 → Score Banner.'
+            : 'Goal Replay (2×) ON AIR — Replay 1 → Slow-Mo Close-Up → Score Banner.', 'success');
         return true;
     }
 
@@ -1907,9 +2098,49 @@ export function createDirectorEngine({
             return false;
         }
         const elapsedMs = performance.now() - varOnAirState.startedAtMs;
-        const idx = Math.min(Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS), frames.length - 1);
+        const rawIdx = Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS);
+
+        if (varOnAirState.mode === 'goal_replay' && rawIdx >= frames.length) {
+            const nextIdx = (varOnAirState.queueIndex || 0) + 1;
+            if (Array.isArray(varOnAirState.queue) && nextIdx < varOnAirState.queue.length) {
+                const nextClip = varOnAirState.queue[nextIdx];
+                triggerBroadcastStinger('in', 'goal_replay');
+                varOnAirState.queueIndex = nextIdx;
+                varOnAirState.sourceId = nextClip.sourceId;
+                varOnAirState.frames = nextClip.frames;
+                varOnAirState.startTs = nextClip.startTs;
+                varOnAirState.endTs = nextClip.endTs;
+                varOnAirState.speed = nextClip.speed;
+                varOnAirState.zoom = nextClip.zoom;
+                varOnAirState.panX = nextClip.panX || 0;
+                varOnAirState.panY = nextClip.panY || 0;
+                varOnAirState.clipLabel = nextClip.label || `GOAL REPLAY ${nextIdx + 1}/${varOnAirState.queue.length}`;
+                varOnAirState.startedAtMs = performance.now();
+                const activeLabel = document.getElementById('program-active-name');
+                const tallyLabel = document.getElementById('program-tally-label');
+                if (activeLabel) activeLabel.innerText = `Active: ${varOnAirState.clipLabel} (${nextClip.speed}x)`;
+                if (tallyLabel) tallyLabel.innerText = `ON AIR: ${varOnAirState.clipLabel}`;
+                const firstFrame = nextClip.frames[0];
+                return firstFrame
+                    ? drawCachedReplayOrVarFrame(ctx, firstFrame.dataUrl, varOnAirState.clipLabel, '#16a34a', false)
+                    : false;
+            }
+            const shouldShowBanner = Boolean(varOnAirState.showBannerAfter);
+            varOnAirState.showBannerAfter = false;
+            stopVarOnAirReplay();
+            if (shouldShowBanner) {
+                showBottomScoreBanner({ reason: 'goal', durationMs: 10000, persistent: false, broadcast: true });
+            }
+            return false;
+        }
+
+        const idx = Math.min(rawIdx, frames.length - 1);
         const frame = frames[Math.max(0, idx)];
-        return drawCachedReplayOrVarFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7', false);
+        const badgeTxt = varOnAirState.mode === 'goal_replay'
+            ? (varOnAirState.clipLabel || 'GOAL REPLAY')
+            : `REPLAY • ${varOnAirState.speed}x`;
+        const badgeCol = varOnAirState.mode === 'goal_replay' ? '#16a34a' : '#0284c7';
+        return drawCachedReplayOrVarFrame(ctx, frame.dataUrl, badgeTxt, badgeCol, false);
     }
 
     function easeInOutCubic(t) {
@@ -2067,7 +2298,7 @@ export function createDirectorEngine({
 
     function drawScorebug(ctx) {
         const m = getMatchData();
-        if (!m) return;
+        if (!m || m.status === 'Pending') return;
 
         const pos = POSITIONS[currentPosIndex];
         const totalSeconds = Math.max(0, Number(getMatchSeconds()) || 0);
@@ -2295,6 +2526,188 @@ export function createDirectorEngine({
         return res;
     }
 
+    function syncBottomBannerUi() {
+        const btn = document.getElementById('btn-bottom-banner-toggle');
+        if (btn) {
+            const on = Boolean(bottomBannerState.active);
+            btn.classList.toggle('is-active', on);
+            btn.innerText = on ? 'Bottom Score: ON' : 'Bottom Score';
+        }
+    }
+
+    function syncBottomBannerRemote(payload) {
+        broadcastChannel?.postMessage({ type: 'BOTTOM_BANNER_STATE', bottomBanner: payload });
+        const matchId = getMatchId();
+        if (matchId && sessionKey && isAuthorizedOrganizer()) {
+            setDoc(doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_state'), {
+                bottomBanner: payload,
+                updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+        }
+    }
+
+    function showBottomScoreBanner({ reason = 'manual', durationMs = 10000, persistent = false, broadcast = true, incomingId = null } = {}) {
+        const m = getMatchData();
+        if (!m || m.status === 'Pending') return false;
+        const now = performance.now();
+        const id = incomingId || `bb_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+        bottomBannerState = {
+            active: true,
+            id,
+            reason,
+            startedAt: now,
+            closingAt: 0,
+            expiresAt: persistent ? 0 : (now + Math.max(3000, Number(durationMs) || 10000)),
+            persistent: Boolean(persistent)
+        };
+        syncBottomBannerUi();
+        if (broadcast) {
+            syncBottomBannerRemote({
+                active: true,
+                id,
+                reason,
+                durationMs: Number(durationMs) || 10000,
+                persistent: Boolean(persistent),
+                updatedAt: Date.now()
+            });
+        }
+        return true;
+    }
+
+    function hideBottomScoreBanner(broadcast = true) {
+        if (!bottomBannerState.active && !bottomBannerState.closingAt) {
+            syncBottomBannerUi();
+            return;
+        }
+        const closeId = `bb_off_${Date.now()}`;
+        bottomBannerState.active = false;
+        bottomBannerState.persistent = false;
+        bottomBannerState.expiresAt = 0;
+        bottomBannerState.closingAt = performance.now();
+        bottomBannerState.id = closeId;
+        syncBottomBannerUi();
+        if (broadcast) {
+            syncBottomBannerRemote({
+                active: false,
+                id: closeId,
+                updatedAt: Date.now()
+            });
+        }
+    }
+
+    function toggleBottomScoreBanner() {
+        const m = getMatchData();
+        if (!m || m.status === 'Pending') {
+            showToast('Start the match before showing the bottom scoreboard.', 'warning');
+            return;
+        }
+        if (bottomBannerState.active) {
+            hideBottomScoreBanner(true);
+        } else {
+            showBottomScoreBanner({ reason: 'manual', durationMs: 12000, persistent: false, broadcast: true });
+        }
+    }
+
+    function setBottomBannerInterval(mins) {
+        const parsed = parseInt(mins, 10);
+        bottomBannerIntervalMins = [0, 10, 15].includes(parsed) ? parsed : 15;
+        try { localStorage.setItem(BANNER_INTERVAL_KEY, String(bottomBannerIntervalMins)); } catch (_) {}
+        showToast(bottomBannerIntervalMins > 0
+            ? `Bottom score banner will show every ${bottomBannerIntervalMins} minutes.`
+            : 'Automatic interval score banner turned off.', 'success');
+    }
+
+    function evaluateBottomBannerLifecycle(now) {
+        const m = getMatchData();
+        if (!m) return;
+        const status = m.status || 'Pending';
+
+        if (status === 'Pending') {
+            lastObservedMatchStatus = status;
+            if (bottomBannerState.active) hideBottomScoreBanner(true);
+            return;
+        }
+
+        const isBreakStatus = ['HT', 'FT', 'ET HT', 'FINISHED'].includes(status);
+        const isLivePlayStatus = ['1H', '2H', 'ET1', 'ET2'].includes(status);
+
+        if (lastObservedMatchStatus && status !== lastObservedMatchStatus) {
+            if (isLivePlayStatus && ['Pending', 'HT', 'FT', 'ET HT'].includes(lastObservedMatchStatus)) {
+                showBottomScoreBanner({ reason: 'kickoff', durationMs: 10000, persistent: false, broadcast: true });
+            } else if (isBreakStatus) {
+                showBottomScoreBanner({ reason: 'break', persistent: true, broadcast: true });
+            } else if (bottomBannerState.persistent) {
+                hideBottomScoreBanner(true);
+            }
+        } else if (!lastObservedMatchStatus && isBreakStatus) {
+            showBottomScoreBanner({ reason: 'break', persistent: true, broadcast: true });
+        }
+        lastObservedMatchStatus = status;
+
+        if (isLivePlayStatus && bottomBannerIntervalMins > 0 && !bottomBannerState.active && !lineupOverlayState.active) {
+            const totalSeconds = Math.max(0, Number(getMatchSeconds()) || 0);
+            const curMin = Math.floor(totalSeconds / 60);
+            if (curMin > 0 && curMin % bottomBannerIntervalMins === 0) {
+                const key = `${status}:${curMin}`;
+                if (!triggeredIntervalMarks.has(key)) {
+                    triggeredIntervalMarks.add(key);
+                    showBottomScoreBanner({ reason: 'interval', durationMs: 10000, persistent: false, broadcast: true });
+                }
+            }
+        }
+
+        if (bottomBannerState.active && !bottomBannerState.persistent && bottomBannerState.expiresAt && now >= bottomBannerState.expiresAt) {
+            hideBottomScoreBanner(true);
+        }
+    }
+
+    function drawBottomScoreBanner(ctx, now) {
+        const m = getMatchData();
+        if (!m || m.status === 'Pending') return { visible: false };
+        if (!bottomBannerState.active && !bottomBannerState.closingAt) return { visible: false };
+
+        const totalSeconds = Math.max(0, Number(getMatchSeconds()) || 0);
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        const isBreakStatus = ['HT', 'FT', 'ET HT', 'FINISHED', 'PEN'].includes(m.status);
+        const clockStr = isBreakStatus
+            ? formatPhaseLabel(m.status)
+            : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        const addedTime = m.status === '1H' ? m.addedTime?.firstHalf
+            : m.status === '2H' ? m.addedTime?.secondHalf
+            : m.status === 'ET1' ? m.addedTime?.etFirstHalf
+            : m.status === 'ET2' ? m.addedTime?.etSecondHalf : null;
+        const kitAll = typeof getTeamKitMeta === 'function' ? (getTeamKitMeta() || {}) : {};
+
+        const res = drawPremierBottomScoreboard(ctx, {
+            active: bottomBannerState.active,
+            startedAt: bottomBannerState.startedAt,
+            closingAt: bottomBannerState.closingAt,
+            reason: bottomBannerState.reason,
+            nameA: m.teamA?.name || 'Home',
+            nameB: m.teamB?.name || 'Away',
+            codeA: getShortCode(m.teamA || 'Team A'),
+            codeB: getShortCode(m.teamB || 'Team B'),
+            sA: m.scoreA !== undefined ? m.scoreA : 0,
+            sB: m.scoreB !== undefined ? m.scoreB : 0,
+            rA: m.stats?.A?.reds?.length || 0,
+            rB: m.stats?.B?.reds?.length || 0,
+            scorersA: m.stats?.A?.scorers || [],
+            scorersB: m.stats?.B?.scorers || [],
+            clockStr,
+            addedTime: isBreakStatus ? null : addedTime,
+            logoA: m.teamA?.logo || 'logo.png',
+            logoB: m.teamB?.logo || 'logo.png',
+            colorA: kitAll?.A?.jerseyColor || m.teamA?.jerseyColor || '',
+            colorB: kitAll?.B?.jerseyColor || m.teamB?.jerseyColor || ''
+        }, { now, getImage: getCachedLogoImage });
+
+        if (!res.visible && bottomBannerState.closingAt) {
+            bottomBannerState.closingAt = 0;
+        }
+        return res;
+    }
+
     function renderCompositorFrame(now) {
         if (!started) return;
 
@@ -2313,12 +2726,17 @@ export function createDirectorEngine({
         const isCleanReplayOrVar = Boolean(varOnAirState.active || isSpecialClipCam(activeCamId));
         drawActiveVideo(streamCtx);
         if (!isCleanReplayOrVar) {
+            evaluateBottomBannerLifecycle(now);
             const lineupRes = drawLineupOverlay(streamCtx, now);
-            if (!lineupRes.hideScorebug) {
+            const bottomRes = lineupRes.visible ? { visible: false } : drawBottomScoreBanner(streamCtx, now);
+            if (!lineupRes.hideScorebug && !bottomRes.visible) {
                 drawScorebug(streamCtx);
             }
             drawLiveCornerBug(streamCtx);
             drawAlerts(streamCtx);
+        }
+        if (stingerState.active) {
+            drawBroadcastStinger(streamCtx, now);
         }
         streamCtx.restore();
 
@@ -2908,7 +3326,13 @@ export function createDirectorEngine({
         clearVarBuffer,
         announceVarBanner,
         startVarOnAirReplay,
+        startGoalReplaySequence,
         stopVarOnAirReplay,
+        showBottomScoreBanner,
+        hideBottomScoreBanner,
+        toggleBottomScoreBanner,
+        getBottomBannerInterval: () => bottomBannerIntervalMins,
+        setBottomBannerInterval,
         pushVarReviewFrame,
         stopVarManualReview,
         isVarReviewOnAir: () => Boolean(varOnAirState.active && varOnAirState.mode === 'var' && activeCamId === VAR_REVIEW_CAM_ID),

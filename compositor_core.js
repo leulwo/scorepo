@@ -1656,3 +1656,217 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
 
     return { visible: true, hideScorebug: false };
 }
+
+function formatScorerGroupLine(scorers = []) {
+    if (!Array.isArray(scorers) || scorers.length === 0) return '';
+    const map = new Map();
+    scorers.forEach((ev) => {
+        const rawName = typeof ev === 'string' ? ev : String(ev?.name || '').trim();
+        if (!rawName || rawName.toLowerCase() === 'goal') return;
+        const min = typeof ev === 'object' && ev?.minute ? `${ev.minute}'` : '';
+        const list = map.get(rawName) || [];
+        if (min) list.push(min);
+        map.set(rawName, list);
+    });
+    const parts = [];
+    map.forEach((mins, name) => {
+        const shortName = formatBroadcastPlayerLabel(name);
+        parts.push(mins.length ? `${shortName} ${mins.join(', ')}` : shortName);
+    });
+    return parts.slice(0, 4).join('  •  ');
+}
+
+/**
+ * Draws a Premier League-style full-width bottom scoreboard banner onto a 1920x1080 canvas.
+ * Automatically derives team accent stripes from loaded team logos and displays goalscorers when available.
+ * Returns { visible } so the compositor can hide the compact corner scorebug while this banner is on air.
+ */
+export function drawPremierBottomScoreboard(ctx, state, { now = performance.now(), getImage = null } = {}) {
+    if (!ctx || !state || (!state.active && !state.closingAt)) {
+        return { visible: false };
+    }
+
+    const ENTER_MS = 360;
+    const EXIT_MS = 300;
+    const elapsed = Math.max(0, now - (state.startedAt || now));
+    let alpha = 1;
+    let slideY = 0;
+
+    if (state.closingAt) {
+        const exitElapsed = Math.max(0, now - state.closingAt);
+        if (exitElapsed >= EXIT_MS) return { visible: false };
+        const t = exitElapsed / EXIT_MS;
+        alpha = 1 - t * t;
+        slideY = 28 * (t * t);
+    } else if (elapsed < ENTER_MS) {
+        const t = elapsed / ENTER_MS;
+        const ease = 1 - Math.pow(1 - t, 3);
+        alpha = ease;
+        slideY = 28 * (1 - ease);
+    }
+
+    const logoAEntry = state.logoA && getImage ? getImage(state.logoA) : null;
+    const logoBEntry = state.logoB && getImage ? getImage(state.logoB) : null;
+    const palA = getLineupAccentPalette(state.colorA, '', extractLogoAccentColors(state.logoA, logoAEntry));
+    const palB = getLineupAccentPalette(state.colorB, '', extractLogoAccentColors(state.logoB, logoBEntry));
+
+    const scorersA = formatScorerGroupLine(state.scorersA);
+    const scorersB = formatScorerGroupLine(state.scorersB);
+    const hasScorers = Boolean(scorersA || scorersB);
+
+    const barW = 1140;
+    const barH = 74;
+    const scorersH = hasScorers ? 34 : 0;
+    const barX = Math.round((1920 - barW) / 2);
+    const barY = hasScorers ? 892 : 924;
+    const cx = 960;
+    const scoreBoxW = 176;
+    const wingW = (barW - scoreBoxW) / 2;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.translate(0, slideY);
+
+    // Top clock / phase tab
+    const tabW = 196;
+    const tabH = 30;
+    const tabX = cx - tabW / 2;
+    const tabY = barY - tabH + 2;
+    const isGoalReason = state.reason === 'goal';
+    const tabBg = isGoalReason ? '#16a34a' : '#f8fafc';
+    const tabTextCol = isGoalReason ? '#ffffff' : '#0f172a';
+    const clockLabel = state.addedTime && state.addedTime > 0
+        ? `${state.clockStr || ''} +${state.addedTime}'`
+        : (state.clockStr || 'LIVE');
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = tabBg;
+    ctx.beginPath();
+    ctx.roundRect(tabX, tabY, tabW, tabH, [10, 10, 0, 0]);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = tabTextCol;
+    ctx.font = '900 15px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(clockLabel).toUpperCase(), cx, tabY + tabH / 2 - 0.5, tabW - 18);
+
+    // Main horizontal bar shadow + clip
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.56)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = '#0c1322';
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH + scorersH, 14);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH + scorersH, 14);
+    ctx.clip();
+
+    // Left & right crisp broadcast wings
+    const leftGrad = ctx.createLinearGradient(barX, barY, barX + wingW, barY);
+    leftGrad.addColorStop(0, '#f8fafc');
+    leftGrad.addColorStop(1, '#e2e8f0');
+    ctx.fillStyle = leftGrad;
+    ctx.fillRect(barX, barY, wingW, barH);
+
+    const rightGrad = ctx.createLinearGradient(cx + scoreBoxW / 2, barY, barX + barW, barY);
+    rightGrad.addColorStop(0, '#e2e8f0');
+    rightGrad.addColorStop(1, '#f8fafc');
+    ctx.fillStyle = rightGrad;
+    ctx.fillRect(cx + scoreBoxW / 2, barY, wingW, barH);
+
+    // Team logo-derived outer vertical color stripes
+    ctx.fillStyle = palA.primary;
+    ctx.fillRect(barX, barY, 10, barH);
+    ctx.fillStyle = palB.primary;
+    ctx.fillRect(barX + barW - 10, barY, 10, barH);
+
+    // Center deep navy score block with subtle glossy top highlight
+    const centerGrad = ctx.createLinearGradient(cx - scoreBoxW / 2, barY, cx - scoreBoxW / 2, barY + barH);
+    centerGrad.addColorStop(0, '#122b44');
+    centerGrad.addColorStop(1, '#081829');
+    ctx.fillStyle = centerGrad;
+    ctx.fillRect(cx - scoreBoxW / 2, barY, scoreBoxW, barH);
+
+    // Thin top gloss sheen across entire main bar
+    const gloss = ctx.createLinearGradient(barX, barY, barX, barY + barH * 0.55);
+    gloss.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    gloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = gloss;
+    ctx.fillRect(barX, barY, barW, barH * 0.55);
+
+    // Team crests
+    drawContainedLogo(ctx, logoAEntry, barX + 46, barY + barH / 2, 50, 50);
+    drawContainedLogo(ctx, logoBEntry, barX + barW - 46, barY + barH / 2, 50, 50);
+
+    // Team names
+    const nameA = String(state.nameA || state.codeA || 'HOME').toUpperCase();
+    const nameB = String(state.nameB || state.codeB || 'AWAY').toUpperCase();
+    ctx.fillStyle = '#0b1220';
+    ctx.font = '900 24px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+
+    ctx.textAlign = 'right';
+    ctx.fillText(nameA, cx - scoreBoxW / 2 - 22, barY + barH / 2 + 1, wingW - 104);
+    ctx.textAlign = 'left';
+    ctx.fillText(nameB, cx + scoreBoxW / 2 + 22, barY + barH / 2 + 1, wingW - 104);
+
+    // Red card pips
+    const rA = Math.min(3, Number(state.rA) || 0);
+    const rB = Math.min(3, Number(state.rB) || 0);
+    ctx.fillStyle = '#dc2626';
+    for (let i = 0; i < rA; i++) {
+        ctx.fillRect(barX + 82 + i * 11, barY + barH / 2 - 7, 8, 14);
+    }
+    for (let i = 0; i < rB; i++) {
+        ctx.fillRect(barX + barW - 90 - i * 11, barY + barH / 2 - 7, 8, 14);
+    }
+
+    // Score digits
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 40px "Cabinet Grotesk", Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${state.sA ?? 0}  -  ${state.sB ?? 0}`, cx, barY + barH / 2 + 2);
+
+    // Optional Goalscorers strip underneath
+    if (hasScorers) {
+        const sy = barY + barH;
+        ctx.fillStyle = 'rgba(9, 14, 24, 0.94)';
+        ctx.fillRect(barX, sy, barW, scorersH);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fillRect(barX, sy, barW, 1);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 13.5px Inter, system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        if (scorersA) {
+            ctx.textAlign = 'right';
+            ctx.fillText(scorersA, cx - 24, sy + scorersH / 2 + 0.5, barW / 2 - 48);
+        }
+        if (scorersB) {
+            ctx.textAlign = 'left';
+            ctx.fillText(scorersB, cx + 24, sy + scorersH / 2 + 0.5, barW / 2 - 48);
+        }
+    }
+
+    ctx.restore(); // card clip
+
+    // Subtle crisp outer highlight border
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH + scorersH, 14);
+    ctx.stroke();
+
+    ctx.restore();
+    return { visible: true };
+}

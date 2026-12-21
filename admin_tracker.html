@@ -1781,6 +1781,7 @@
                             <div class="director-action-row">
                                 <button type="button" id="btn-auto-alerts-toggle" class="ctrl-btn is-active" onclick="toggleAutoAlerts()" title="Auto-trigger on-air banners when Goals, Cards, or Subs are saved">On-Air Alerts: ON</button>
                                 <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="sendCustomAlert()">Custom Alert</button>
+                                <button type="button" id="btn-goal-replay-2x" class="ctrl-btn ctrl-btn-primary" onclick="triggerGoalReplay2x()" title="Play 2-angle (or slow-mo close-up) Goal Replay with stinger, then show Bottom Score Banner">Goal Replay (2×)</button>
                                 <button type="button" id="btn-var-review" class="ctrl-btn ctrl-btn-info" onclick="openVarReviewModal()" title="Open Instant Replay / VAR Incident Review">VAR Review</button>
                                 <button type="button" class="ctrl-btn" onclick="openCameraQrModal()">Camera QR</button>
                                 <button type="button" class="ctrl-btn ctrl-btn-info" onclick="openProgramFullscreen()">Program View</button>
@@ -1836,6 +1837,14 @@
                                         <option value="60">60 FPS (Smooth)</option>
                                     </select>
                                     <button type="button" class="ctrl-btn" onclick="cycleScorebugPosition()">Move Scorebug</button>
+                                </div>
+                                <div class="director-action-row">
+                                    <button type="button" id="btn-bottom-banner-toggle" class="ctrl-btn" onclick="toggleBottomScoreBanner()" title="Manually show or hide the Premier League bottom score banner">Bottom Score</button>
+                                    <select id="director-banner-interval" onchange="setDirectorBannerInterval(this.value)" aria-label="Bottom score banner interval" style="flex:1; min-width:130px;">
+                                        <option value="0">Interval Banner: Off</option>
+                                        <option value="10">Interval Banner: 10m</option>
+                                        <option value="15" selected>Interval Banner: 15m</option>
+                                    </select>
                                 </div>
                             </div>
 
@@ -2437,6 +2446,21 @@
         window.setDirectorResolution = (res) => directorEngine.setDirectorResolution(res);
         window.setDirectorFrameRate = (fps) => directorEngine.setDirectorFrameRate(fps);
         window.cycleScorebugPosition = () => directorEngine.cycleScorebugPosition();
+        window.triggerGoalReplay2x = () => directorEngine.startGoalReplaySequence();
+        window.toggleBottomScoreBanner = () => directorEngine.toggleBottomScoreBanner();
+        window.setDirectorBannerInterval = (val) => directorEngine.setBottomBannerInterval(val);
+        const bannerIntervalSel = document.getElementById('director-banner-interval');
+        if (bannerIntervalSel) bannerIntervalSel.value = String(directorEngine.getBottomBannerInterval());
+        let postGoalBannerTimer = null;
+        const schedulePostGoalBottomBanner = () => {
+            if (postGoalBannerTimer) clearTimeout(postGoalBannerTimer);
+            postGoalBannerTimer = setTimeout(() => {
+                postGoalBannerTimer = null;
+                if (!directorEngine.isVarReviewOnAir?.() && matchData?.status && matchData.status !== 'Pending') {
+                    directorEngine.showBottomScoreBanner({ reason: 'goal', durationMs: 10000, persistent: false, broadcast: true });
+                }
+            }, 6500);
+        };
         window.openProgramFullscreen = () => directorEngine.openProgramFullscreen();
         window.toggleAutoAlerts = () => directorEngine.toggleAutoAlerts();
         window.sendCustomAlert = () => directorEngine.sendCustomAlert();
@@ -4739,6 +4763,7 @@
                         minLabel,
                         buildAlertMeta(team, '', { playerName: detailText, includeScore: key === 'goals' })
                     );
+                    if (key === 'goals') schedulePostGoalBottomBanner();
                 }
             } catch(e) { showError("Failed to update stat: " + e.message); }
         }
@@ -4795,6 +4820,7 @@
                         if (oppMeta.playerPhoto) meta.playerPhoto = oppMeta.playerPhoto;
                     }
                     directorEngine.emitLiveAlert(alertType, teamName, detailText, minLabel, meta);
+                    if (key === 'goals') schedulePostGoalBottomBanner();
                 }
             } catch(e) { showError("Failed to save event: " + e.message); }
         }

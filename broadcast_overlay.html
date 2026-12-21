@@ -1182,7 +1182,8 @@
             createCornerBugCache,
             drawProAlertBug,
             buildBroadcastLineupPayload,
-            drawBroadcastLineup
+            drawBroadcastLineup,
+            drawPremierBottomScoreboard
         } from "./compositor_core.js";
 
         // Firebase Configuration
@@ -1385,6 +1386,8 @@
                     applyVarReplayCommand(event.data.varReplay);
                 } else if (event.data?.type === 'LINEUP_OVERLAY_STATE') {
                     applyLineupOverlayCommand(event.data.lineupOverlay);
+                } else if (event.data?.type === 'BOTTOM_BANNER_STATE') {
+                    applyBottomBannerCommand(event.data.bottomBanner);
                 }
             };
         }
@@ -1579,6 +1582,10 @@
             if (document.getElementById('sb-score-a')) document.getElementById('sb-score-a').innerText = sA;
             if (document.getElementById('sb-score-b')) document.getElementById('sb-score-b').innerText = sB;
 
+            const sbEl = document.getElementById('scorebug');
+            if (sbEl) {
+                sbEl.style.display = (!m.status || m.status === 'Pending') ? 'none' : '';
+            }
             const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
             const badge = document.getElementById('sb-live-badge');
             const phaseText = document.getElementById('sb-phase-text');
@@ -2823,6 +2830,9 @@
                 if (d.lineupOverlay && d.lineupOverlay.id && d.lineupOverlay.id !== lastLineupOverlayId) {
                     applyLineupOverlayCommand(d.lineupOverlay);
                 }
+                if (d.bottomBanner && d.bottomBanner.id && d.bottomBanner.id !== lastBottomBannerId) {
+                    applyBottomBannerCommand(d.bottomBanner);
+                }
             }, (err) => {
                 console.warn("Director state listener error:", err.message);
             });
@@ -3119,8 +3129,17 @@
         }
 
         function triggerBroadcastStinger(direction = 'in', kind = 'replay') {
-            // Clean cut for replay & VAR: league transition animation intentionally disabled
-            stingerState.active = false;
+            // Stinger wipe is enabled specifically for Goal Replay (2x); VAR & generic replay stay clean cuts
+            if (kind !== 'goal_replay') {
+                stingerState.active = false;
+                return;
+            }
+            const now = performance.now();
+            stingerState.hasSnapshot = captureStingerSnapshot();
+            stingerState.active = true;
+            stingerState.direction = direction === 'out' ? 'out' : 'in';
+            stingerState.kind = 'goal_replay';
+            stingerState.startTime = now;
         }
 
         function easeInOutCubic(t) {
@@ -3258,6 +3277,51 @@
             }
 
             if (cmd.id && cmd.id === lastVarReplayId && varOnAirState.active) return;
+
+            if (cmd.mode === 'goal_replay' && Array.isArray(cmd.clips) && cmd.clips.length > 0) {
+                const resolvedQueue = cmd.clips.map((c, i) => {
+                    const b = varReplayBuffers.get(c.sourceId) || varReplayBuffers.get('program');
+                    const allF = b?.frames || [];
+                    let fList = allF.filter((f) => f.ts >= (c.startTs || 0) && f.ts <= (c.endTs || Date.now()));
+                    if (fList.length === 0) fList = allF.slice(-55);
+                    return {
+                        sourceId: c.sourceId || 'program',
+                        frames: fList,
+                        speed: Number(c.speed) || 0.6,
+                        zoom: Number(c.zoom) || 1,
+                        panX: Number(c.panX) || 0,
+                        panY: Number(c.panY) || 0,
+                        label: c.label || `GOAL REPLAY ${i + 1}/${cmd.clips.length}`
+                    };
+                }).filter((c) => c.frames.length > 0);
+                if (resolvedQueue.length === 0) return;
+
+                triggerBroadcastStinger('in', 'goal_replay');
+                lastVarReplayId = cmd.id || ('goalrep_' + Date.now());
+                const first = resolvedQueue[0];
+                varOnAirState = {
+                    active: true,
+                    mode: 'goal_replay',
+                    id: lastVarReplayId,
+                    sourceId: first.sourceId,
+                    frames: first.frames,
+                    speed: first.speed,
+                    zoom: first.zoom,
+                    panX: first.panX,
+                    panY: first.panY,
+                    returnCamId: cmd.returnCamId || activeCamId || '',
+                    startedAtMs: performance.now(),
+                    lastImgDrawn: null,
+                    liveFrameUrl: '',
+                    liveFrameTs: 0,
+                    queue: resolvedQueue,
+                    queueIndex: 0,
+                    clipLabel: first.label
+                };
+                updateAudioGains();
+                return;
+            }
+
             triggerBroadcastStinger('in', 'replay');
             lastVarReplayId = cmd.id || ('rep_' + Date.now());
             const srcBucket = varReplayBuffers.get(cmd.sourceId) || varReplayBuffers.get('program');
@@ -3485,20 +3549,135 @@
             }
             const frames = varOnAirState.frames || [];
             if (frames.length === 0) {
-                triggerBroadcastStinger('out', 'replay');
+                triggerBroadcastStinger('out', varOnAirState.mode || 'replay');
                 varOnAirState.active = false;
                 return false;
             }
             const elapsedMs = performance.now() - varOnAirState.startedAtMs;
             const idx = Math.floor((elapsedMs * varOnAirState.speed) / VAR_CAPTURE_INTERVAL_MS);
             if (idx >= frames.length) {
+                if (varOnAirState.mode === 'goal_replay' && Array.isArray(varOnAirState.queue)) {
+                    const nextIdx = (varOnAirState.queueIndex || 0) + 1;
+                    if (nextIdx < varOnAirState.queue.length) {
+                        const nextClip = varOnAirState.queue[nextIdx];
+                        triggerBroadcastStinger('in', 'goal_replay');
+                        varOnAirState.queueIndex = nextIdx;
+                        varOnAirState.sourceId = nextClip.sourceId;
+                        varOnAirState.frames = nextClip.frames;
+                        varOnAirState.speed = nextClip.speed;
+                        varOnAirState.zoom = nextClip.zoom;
+                        varOnAirState.panX = nextClip.panX || 0;
+                        varOnAirState.panY = nextClip.panY || 0;
+                        varOnAirState.clipLabel = nextClip.label || `GOAL REPLAY ${nextIdx + 1}/${varOnAirState.queue.length}`;
+                        varOnAirState.startedAtMs = performance.now();
+                        return nextClip.frames[0]
+                            ? drawProgramCachedFrame(ctx, nextClip.frames[0].dataUrl, varOnAirState.clipLabel, '#16a34a', false)
+                            : false;
+                    }
+                    triggerBroadcastStinger('out', 'goal_replay');
+                    varOnAirState.active = false;
+                    updateAudioGains();
+                    applyBottomBannerCommand({ active: true, id: `bb_post_${Date.now()}`, reason: 'goal', durationMs: 10000, persistent: false });
+                    return false;
+                }
                 triggerBroadcastStinger('out', 'replay');
                 varOnAirState.active = false;
                 updateAudioGains();
                 return false;
             }
             const frame = frames[Math.max(0, idx)];
-            return drawProgramCachedFrame(ctx, frame.dataUrl, `REPLAY • ${varOnAirState.speed}x`, '#0284c7', false);
+            const badgeTxt = varOnAirState.mode === 'goal_replay'
+                ? (varOnAirState.clipLabel || 'GOAL REPLAY')
+                : `REPLAY • ${varOnAirState.speed}x`;
+            const badgeCol = varOnAirState.mode === 'goal_replay' ? '#16a34a' : '#0284c7';
+            return drawProgramCachedFrame(ctx, frame.dataUrl, badgeTxt, badgeCol, false);
+        }
+
+        // Premier League Bottom Scoreboard Banner State
+        let lastBottomBannerId = null;
+        let bottomBannerState = {
+            active: false,
+            id: null,
+            reason: 'manual',
+            startedAt: 0,
+            closingAt: 0,
+            expiresAt: 0,
+            persistent: false
+        };
+
+        function applyBottomBannerCommand(cmd) {
+            if (!cmd) return;
+            if (cmd.id) lastBottomBannerId = cmd.id;
+            if (!cmd.active) {
+                if (bottomBannerState.active) {
+                    bottomBannerState.active = false;
+                    bottomBannerState.persistent = false;
+                    bottomBannerState.expiresAt = 0;
+                    bottomBannerState.closingAt = performance.now();
+                }
+                return;
+            }
+            const now = performance.now();
+            const dur = Math.max(3000, Number(cmd.durationMs) || 10000);
+            bottomBannerState = {
+                active: true,
+                id: cmd.id || `bb_${Date.now()}`,
+                reason: cmd.reason || 'manual',
+                startedAt: now,
+                closingAt: 0,
+                expiresAt: cmd.persistent ? 0 : (now + dur),
+                persistent: Boolean(cmd.persistent)
+            };
+        }
+
+        function drawProgramBottomScoreBanner(ctx, now) {
+            const m = currentMatch;
+            if (!m || m.status === 'Pending') return { visible: false };
+            if (bottomBannerState.active && !bottomBannerState.persistent && bottomBannerState.expiresAt && now >= bottomBannerState.expiresAt) {
+                bottomBannerState.active = false;
+                bottomBannerState.expiresAt = 0;
+                bottomBannerState.closingAt = now;
+            }
+            if (!bottomBannerState.active && !bottomBannerState.closingAt) return { visible: false };
+
+            const mins = Math.floor(matchSeconds / 60);
+            const secs = matchSeconds % 60;
+            const isBreak = ['HT', 'FT', 'ET HT', 'FINISHED', 'PEN'].includes(m.status);
+            const clockStr = isBreak
+                ? (m.status === 'FINISHED' || m.status === 'FT' ? 'FULL TIME' : (m.status === 'HT' || m.status === 'ET HT' ? 'HALF TIME' : m.status))
+                : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            const addedTime = m.status === '1H' ? m.addedTime?.firstHalf
+                : m.status === '2H' ? m.addedTime?.secondHalf
+                : m.status === 'ET1' ? m.addedTime?.etFirstHalf
+                : m.status === 'ET2' ? m.addedTime?.etSecondHalf : null;
+
+            const res = drawPremierBottomScoreboard(ctx, {
+                active: bottomBannerState.active,
+                startedAt: bottomBannerState.startedAt,
+                closingAt: bottomBannerState.closingAt,
+                reason: bottomBannerState.reason,
+                nameA: m.teamA?.name || 'Home',
+                nameB: m.teamB?.name || 'Away',
+                codeA: getShortCode(m.teamA || 'Team A'),
+                codeB: getShortCode(m.teamB || 'Team B'),
+                sA: m.scoreA !== undefined ? m.scoreA : 0,
+                sB: m.scoreB !== undefined ? m.scoreB : 0,
+                rA: m.stats?.A?.reds?.length || 0,
+                rB: m.stats?.B?.reds?.length || 0,
+                scorersA: m.stats?.A?.scorers || [],
+                scorersB: m.stats?.B?.scorers || [],
+                clockStr,
+                addedTime: isBreak ? null : addedTime,
+                logoA: m.teamA?.logo || 'logo.png',
+                logoB: m.teamB?.logo || 'logo.png',
+                colorA: m.teamA?.jerseyColor || '',
+                colorB: m.teamB?.jerseyColor || ''
+            }, { now, getImage: getCachedLogoImg });
+
+            if (!res.visible && bottomBannerState.closingAt) {
+                bottomBannerState.closingAt = 0;
+            }
+            return res;
         }
 
         // Broadcast Lineup Overlay State (shared by mode=program canvas & mode=overlay transparent canvas)
@@ -3651,11 +3830,15 @@
             drawActiveVideo(streamCtx);
             if (!isCleanReplayOrVar) {
                 const lineupRes = drawProgramLineupOverlay(streamCtx, now);
-                if (!lineupRes.hideScorebug) {
+                const bottomRes = lineupRes.visible ? { visible: false } : drawProgramBottomScoreBanner(streamCtx, now);
+                if (!lineupRes.hideScorebug && !bottomRes.visible) {
                     drawScorebug(streamCtx);
                 }
                 drawLiveCornerBug(streamCtx);
                 drawAlerts(streamCtx);
+            }
+            if (stingerState.active) {
+                drawBroadcastStinger(streamCtx, now);
             }
 
             streamCtx.restore();
@@ -3788,7 +3971,7 @@
 
         function drawScorebug(ctx) {
             const m = currentMatch;
-            if (!m) return;
+            if (!m || m.status === 'Pending') return;
 
             const pos = positions[currentPosIndex];
             const mins = Math.floor(matchSeconds / 60);
@@ -3818,6 +4001,10 @@
             const m = currentMatch;
             if (!m) return;
 
+            const sbEl = document.getElementById('scorebug');
+            if (sbEl) {
+                sbEl.style.display = (!m.status || m.status === 'Pending') ? 'none' : '';
+            }
             const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
             const statusText = isLive
                 ? 'LIVE'
