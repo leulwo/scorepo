@@ -881,15 +881,114 @@ function isNeutralBroadcastHex(hex) {
     return lum > 228 || lum < 24;
 }
 
-function getLineupAccentPalette(primaryColor, secondaryColor) {
+const logoColorPaletteCache = new Map();
+
+function rgbToHex(r, g, b) {
+    const c = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+function hexToRgb(hex) {
+    const m = /^#([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixHex(hexA, hexB, t) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    if (!a || !b) return hexA || hexB || '#16a34a';
+    return rgbToHex(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+}
+
+function hexToRgba(hex, alpha) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return `rgba(22, 163, 74, ${alpha})`;
+    return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+}
+
+function extractLogoAccentColors(logoSrc, imgEntry) {
+    const cacheKey = String(logoSrc || '').trim();
+    if (!cacheKey || !imgEntry || !imgEntry.loaded || imgEntry.failed || !imgEntry.img) return null;
+    if (logoColorPaletteCache.has(cacheKey)) return logoColorPaletteCache.get(cacheKey);
+    try {
+        const size = 36;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        if (!g) return null;
+        g.drawImage(imgEntry.img, 0, 0, size, size);
+        const data = g.getImageData(0, 0, size, size).data;
+        const buckets = new Map();
+        for (let i = 0; i < data.length; i += 4) {
+            const a = data[i + 3];
+            if (a < 140) continue;
+            const r = data[i], gr = data[i + 1], b = data[i + 2];
+            const max = Math.max(r, gr, b);
+            const min = Math.min(r, gr, b);
+            const sat = max - min;
+            const lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+            if (sat < 26 || lum > 238 || lum < 20) continue;
+            const qr = Math.round(r / 24) * 24;
+            const qg = Math.round(gr / 24) * 24;
+            const qb = Math.round(b / 24) * 24;
+            const key = `${qr},${qg},${qb}`;
+            const cur = buckets.get(key) || { score: 0, rSum: 0, gSum: 0, bSum: 0, count: 0 };
+            const weight = 1 + (sat / 255) * 1.8;
+            cur.score += weight;
+            cur.rSum += r;
+            cur.gSum += gr;
+            cur.bSum += b;
+            cur.count += 1;
+            buckets.set(key, cur);
+        }
+        const ranked = [...buckets.values()]
+            .sort((x, y) => y.score - x.score)
+            .map((entry) => [
+                Math.round(entry.rSum / entry.count),
+                Math.round(entry.gSum / entry.count),
+                Math.round(entry.bSum / entry.count)
+            ]);
+        if (ranked.length === 0) {
+            logoColorPaletteCache.set(cacheKey, null);
+            return null;
+        }
+        const dist = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]);
+        const pRgb = ranked[0];
+        const sRgb = ranked.find((rgb) => dist(rgb, pRgb) >= 58) || null;
+        const tRgb = ranked.find((rgb) => dist(rgb, pRgb) >= 58 && (!sRgb || dist(rgb, sRgb) >= 52)) || null;
+        const primary = rgbToHex(pRgb[0], pRgb[1], pRgb[2]);
+        const secondary = sRgb ? rgbToHex(sRgb[0], sRgb[1], sRgb[2]) : mixHex(primary, '#ffffff', 0.28);
+        const tertiary = tRgb ? rgbToHex(tRgb[0], tRgb[1], tRgb[2]) : mixHex(secondary, '#ffffff', 0.22);
+        const result = { primary, secondary, tertiary };
+        logoColorPaletteCache.set(cacheKey, result);
+        return result;
+    } catch (_) {
+        logoColorPaletteCache.set(cacheKey, null);
+        return null;
+    }
+}
+
+function getLineupAccentPalette(primaryColor, secondaryColor, logoPalette = null) {
+    if (logoPalette && logoPalette.primary) {
+        return {
+            primary: logoPalette.primary,
+            secondary: logoPalette.secondary || mixHex(logoPalette.primary, '#ffffff', 0.28),
+            tertiary: logoPalette.tertiary || mixHex(logoPalette.primary, '#ffffff', 0.42),
+            avatarRing: logoPalette.primary
+        };
+    }
     const pClean = sanitizeBroadcastHex(primaryColor, '');
     const sClean = sanitizeBroadcastHex(secondaryColor, '');
     const primary = (!isNeutralBroadcastHex(pClean) && pClean) ? pClean : '#16a34a';
     const secondary = (!isNeutralBroadcastHex(sClean) && sClean && sClean !== primary)
         ? sClean
-        : (primary === '#16a34a' ? '#0ea5e9' : '#22c55e');
+        : mixHex(primary, '#ffffff', 0.26);
+    const tertiary = mixHex(secondary, '#ffffff', 0.22);
     const avatarRing = pClean || primary;
-    return { primary, secondary, avatarRing, tertiary: '#f59e0b' };
+    return { primary, secondary, avatarRing, tertiary };
 }
 
 function formatBroadcastPlayerLabel(fullName) {
@@ -1009,11 +1108,13 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
         frameScale = 0.965 + 0.035 * ease;
     }
 
-    const palette = getLineupAccentPalette(state.primaryColor, state.secondaryColor);
+    const teamLogoEntry = state.teamLogo && getImage ? getImage(state.teamLogo) : null;
+    const logoPalette = extractLogoAccentColors(state.teamLogo, teamLogoEntry);
+    const palette = getLineupAccentPalette(state.primaryColor, state.secondaryColor, logoPalette);
     const frameW = 1260;
-    const frameH = 952;
+    const frameH = 910;
     const frameX = Math.round((1920 - frameW) / 2);
-    const frameY = Math.round((1080 - frameH) / 2);
+    const frameY = 122;
     const frameR = 24;
 
     ctx.save();
@@ -1043,12 +1144,20 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.roundRect(frameX, frameY, frameW, frameH, frameR);
     ctx.clip();
 
-    // Subtle dark-glass base tint over live stadium video (keeps camera clearly visible!)
-    const glassGrad = ctx.createLinearGradient(frameX, frameY, frameX, frameY + frameH);
-    glassGrad.addColorStop(0, 'rgba(6, 12, 20, 0.44)');
-    glassGrad.addColorStop(0.5, 'rgba(7, 26, 18, 0.34)');
-    glassGrad.addColorStop(1, 'rgba(6, 12, 20, 0.50)');
+    // Glossy team-tinted dark-glass base over live stadium video (keeps camera clearly visible!)
+    const glassGrad = ctx.createLinearGradient(frameX, frameY, frameX + frameW, frameY + frameH);
+    glassGrad.addColorStop(0, hexToRgba(palette.primary, 0.22));
+    glassGrad.addColorStop(0.5, 'rgba(8, 15, 24, 0.56)');
+    glassGrad.addColorStop(1, hexToRgba(palette.secondary, 0.22));
     ctx.fillStyle = glassGrad;
+    ctx.fillRect(frameX, frameY, frameW, frameH);
+
+    // Subtle top diagonal gloss sheen for premium broadcast finish
+    const glossSheen = ctx.createLinearGradient(frameX, frameY, frameX + frameW * 0.65, frameY + frameH * 0.45);
+    glossSheen.addColorStop(0, 'rgba(255, 255, 255, 0.10)');
+    glossSheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.02)');
+    glossSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glossSheen;
     ctx.fillRect(frameX, frameY, frameW, frameH);
 
     // 2. Top Header Bar
@@ -1090,7 +1199,6 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     const maxLockupX = frameX + frameW - 250 - lockupW;
     const lockupStartX = Math.max(minLockupX, Math.min(maxLockupX, frameX + (frameW - lockupW) / 2));
 
-    const teamLogoEntry = state.teamLogo && getImage ? getImage(state.teamLogo) : null;
     if (teamLogoEntry && teamLogoEntry.loaded && !teamLogoEntry.failed) {
         drawContainedLogo(ctx, teamLogoEntry, lockupStartX + crestSize / 2, frameY + headerH / 2 - 1, crestSize, crestSize);
     }
@@ -1546,5 +1654,5 @@ export function drawBroadcastLineup(ctx, state, { now = performance.now(), getIm
     ctx.restore(); // card clip
     ctx.restore(); // global transform
 
-    return { visible: true, hideScorebug: true };
+    return { visible: true, hideScorebug: false };
 }
