@@ -2877,6 +2877,10 @@
             }
 
             pc.ontrack = (event) => {
+                if (event.receiver) {
+                    try { if ('playoutDelayHint' in event.receiver) event.receiver.playoutDelayHint = 0.05; } catch (_) {}
+                    try { if ('jitterBufferTarget' in event.receiver) event.receiver.jitterBufferTarget = 50; } catch (_) {}
+                }
                 if (event.streams && event.streams[0]) {
                     videoEl.srcObject = event.streams[0];
                     videoEl.play().catch(() => {});
@@ -3089,22 +3093,43 @@
         }
 
         function updateAudioGains() {
-            if (!audioCtx) return;
-            if (audioCtx.state === 'suspended') {
+            if (audioCtx && audioCtx.state === 'suspended') {
                 audioCtx.resume().catch(() => {});
             }
             const sourceIds = Object.keys(audioSources);
             const effectiveActiveCam = varOnAirState.active
                 ? (varOnAirState.returnCamId || activeCamId)
                 : (activeCamId || (sourceIds.length === 1 ? sourceIds[0] : ''));
-            Object.entries(audioSources).forEach(([id, node]) => {
-                let targetGain = 0;
-                if (audioMode === 'mute') targetGain = 0;
-                else if (audioMode === 'locked' && id === lockedAudioCamId) targetGain = 1;
-                else if (audioMode === 'director_mic' && id === '_director_mic') targetGain = 1;
-                else if ((audioMode === 'follow' || audioMode === 'mix') && id === effectiveActiveCam) targetGain = 1;
-                node.gain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.05);
-            });
+            const webAudioRunning = Boolean(audioCtx && audioCtx.state === 'running');
+
+            const getTargetGain = (id) => {
+                if (audioMode === 'mute') return 0;
+                if (audioMode === 'locked' && id === lockedAudioCamId) return 1;
+                if (audioMode === 'director_mic' && id === '_director_mic') return 1;
+                if ((audioMode === 'follow' || audioMode === 'mix') && id === effectiveActiveCam) return 1;
+                return 0;
+            };
+
+            if (audioCtx) {
+                Object.entries(audioSources).forEach(([id, node]) => {
+                    node.gain.gain.setTargetAtTime(getTargetGain(id), audioCtx.currentTime, 0.05);
+                });
+            }
+
+            // OBS Browser Source fallback: if AudioContext is suspended (no click gesture),
+            // route the active camera directly via its <video> element; mute it once WebAudio runs to avoid echo.
+            if (currentMode === 'program') {
+                Object.keys(onlineCameras).forEach((camId) => {
+                    const vid = document.getElementById(`webrtc-vid-${camId}`);
+                    if (!vid) return;
+                    const shouldDirectPlay = !webAudioRunning && getTargetGain(camId) > 0;
+                    vid.muted = !shouldDirectPlay;
+                    if (shouldDirectPlay) {
+                        vid.volume = 1;
+                        vid.play().catch(() => {});
+                    }
+                });
+            }
         }
 
         /* ====================================================
@@ -3350,12 +3375,16 @@
 
         function captureProgramVarFrames(now) {
             if (currentMode !== 'program' || varOnAirState.active) return;
-            if (now - lastVarCaptureAt < VAR_CAPTURE_INTERVAL_MS) return;
+            const isObsClean = document.body.classList.contains('hud-hidden');
+            const minGapMs = isObsClean ? 200 : VAR_CAPTURE_INTERVAL_MS;
+            if (now - lastVarCaptureAt < minGapMs) return;
             lastVarCaptureAt = now;
-            if (!varCaptureCanvas) {
+            const capW = isObsClean ? 640 : 854;
+            const capH = isObsClean ? 360 : 480;
+            if (!varCaptureCanvas || varCaptureCanvas.width !== capW || varCaptureCanvas.height !== capH) {
                 varCaptureCanvas = document.createElement('canvas');
-                varCaptureCanvas.width = 854;
-                varCaptureCanvas.height = 480;
+                varCaptureCanvas.width = capW;
+                varCaptureCanvas.height = capH;
                 varCaptureCtx = varCaptureCanvas.getContext('2d');
             }
             if (!varCaptureCtx) return;
@@ -3363,13 +3392,13 @@
             const pushSrc = (sourceId, src, vw, vh) => {
                 try {
                     varCaptureCtx.fillStyle = '#06090e';
-                    varCaptureCtx.fillRect(0, 0, 854, 480);
+                    varCaptureCtx.fillRect(0, 0, capW, capH);
                     const sr = (vw || 16) / (vh || 9);
-                    const dr = 854 / 480;
-                    let dw = 854, dh = 480, dx = 0, dy = 0;
+                    const dr = capW / capH;
+                    let dw = capW, dh = capH, dx = 0, dy = 0;
                     if (Math.abs(sr - dr) > 0.02) {
-                        if (sr > dr) { dw = 854; dh = 854 / sr; dy = (480 - dh) / 2; }
-                        else { dh = 480; dw = 480 * sr; dx = (854 - dw) / 2; }
+                        if (sr > dr) { dw = capW; dh = capW / sr; dy = (capH - dh) / 2; }
+                        else { dh = capH; dw = capH * sr; dx = (capW - dw) / 2; }
                     }
                     varCaptureCtx.drawImage(src, dx, dy, dw, dh);
                     const pushProgBlob = (dataUrl) => {
@@ -3385,9 +3414,9 @@
                     if (typeof varCaptureCanvas.toBlob === 'function') {
                         varCaptureCanvas.toBlob((blob) => {
                             if (blob) pushProgBlob(URL.createObjectURL(blob));
-                        }, 'image/jpeg', 0.68);
+                        }, 'image/jpeg', 0.65);
                     } else {
-                        pushProgBlob(varCaptureCanvas.toDataURL('image/jpeg', 0.68));
+                        pushProgBlob(varCaptureCanvas.toDataURL('image/jpeg', 0.65));
                     }
                 } catch (_) {}
             };
@@ -3398,10 +3427,12 @@
             if (cleanActiveVid && cleanActiveVid.readyState >= 2 && !cleanActiveVid.paused) {
                 pushSrc('program', cleanActiveVid, cleanActiveVid.videoWidth || 1280, cleanActiveVid.videoHeight || 720);
             }
-            Object.keys(onlineCameras).forEach((camId) => {
-                const vid = document.getElementById(`webrtc-vid-${camId}`);
-                if (vid && vid.readyState >= 2 && !vid.paused) pushSrc(camId, vid, vid.videoWidth || 1280, vid.videoHeight || 720);
-            });
+            if (!isObsClean) {
+                Object.keys(onlineCameras).forEach((camId) => {
+                    const vid = document.getElementById(`webrtc-vid-${camId}`);
+                    if (vid && vid.readyState >= 2 && !vid.paused) pushSrc(camId, vid, vid.videoWidth || 1280, vid.videoHeight || 720);
+                });
+            }
         }
 
         function getProgramLiveCameraVideoEl(preferredCamId = '') {

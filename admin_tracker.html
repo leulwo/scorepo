@@ -866,6 +866,38 @@
             background: var(--info);
             color: #ffffff;
         }
+        .cam-stats-pill {
+            position: absolute;
+            left: 6px;
+            bottom: 6px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9.5px;
+            font-weight: 700;
+            background: rgba(9, 13, 19, 0.84);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+        .cam-stats-pill[data-health="warn"] { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
+        .cam-stats-pill[data-health="bad"] { color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); }
+        #director-standby-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--info-soft);
+            color: var(--info-text);
+            border: 1px solid rgba(2, 132, 199, 0.38);
+            border-radius: 12px;
+            padding: 11px 14px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
         .cam-tile-btn.btn-kick { flex: 0 0 auto; color: #ef4444; }
         .mix-sliders-grid {
             display: none;
@@ -1788,6 +1820,11 @@
                             </div>
                         </div>
 
+                        <div id="director-standby-banner">
+                            <span id="director-standby-text">Co-Operator Standby: another organizer is currently directing.</span>
+                            <button type="button" class="ctrl-btn ctrl-btn-info" onclick="takeOverDirectorControl()">Take Over Director Control</button>
+                        </div>
+
                         <div id="pending-cameras-lobby">
                             <div class="pending-lobby-heading">
                                 <span>Pending Camera Requests (<span id="pending-cam-count">0</span>)</span>
@@ -2206,7 +2243,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { initializeFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { initializeFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, arrayUnion, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
         import { createDirectorEngine, escapeHtml } from "./director_engine.js";
         import {
             POSITION_COORDS,
@@ -2447,6 +2484,7 @@
         window.setDirectorFrameRate = (fps) => directorEngine.setDirectorFrameRate(fps);
         window.cycleScorebugPosition = () => directorEngine.cycleScorebugPosition();
         window.triggerGoalReplay2x = () => directorEngine.startGoalReplaySequence();
+        window.takeOverDirectorControl = () => directorEngine.takeOverDirectorControl();
         window.toggleBottomScoreBanner = () => directorEngine.toggleBottomScoreBanner();
         window.setDirectorBannerInterval = (val) => directorEngine.setBottomBannerInterval(val);
         const bannerIntervalSel = document.getElementById('director-banner-interval');
@@ -4266,8 +4304,11 @@
                 let min = document.getElementById('sub-min-input').value || Math.max(1, Math.ceil(matchSeconds/60));
                 if(!pOut || !pIn) return showWarning("Select both players.");
                 
-                matchData.subsEvents[currentSubTeam].push({ out: pOut, in: pIn, minute: min });
-                await updateDoc(doc(db, "matches", matchId), { subsEvents: matchData.subsEvents });
+                const subEntry = { out: pOut, in: pIn, minute: min };
+                matchData.subsEvents[currentSubTeam].push(subEntry);
+                await updateDoc(doc(db, "matches", matchId), {
+                    [`subsEvents.${currentSubTeam}`]: arrayUnion(subEntry)
+                });
                 if (hasOrganizerBroadcastAccess()) {
                     const teamName = matchData?.['team' + currentSubTeam]?.name || ('Team ' + currentSubTeam);
                     directorEngine.emitLiveAlert(
@@ -4354,6 +4395,7 @@
                     await toggleClock();
                     return;
                 }
+                const expectedPrevStatus = matchData.status;
                 const liveSecsNow = isClockRunning ? computeLiveMatchSeconds(matchData) : matchSeconds;
                 const stopClockNow = () => {
                     if (isClockRunning) {
@@ -4432,33 +4474,45 @@
                         triggerEndMatch(); return;
                 }
                 
+                const nextStatus = matchData.status;
+                const nextClockStartedAt = shouldStartClock ? new Date() : null;
+                const matchRef = doc(db, "matches", matchId);
+                let phaseConflict = false;
+                await runTransaction(db, async (tx) => {
+                    const snap = await tx.get(matchRef);
+                    if (!snap.exists()) return;
+                    const dbStatus = snap.data().status;
+                    if (dbStatus !== expectedPrevStatus) {
+                        phaseConflict = true;
+                        return;
+                    }
+                    tx.update(matchRef, {
+                        status: nextStatus,
+                        rawSeconds: matchSeconds,
+                        clockStartedAt: nextClockStartedAt
+                    });
+                });
+                if (phaseConflict) {
+                    showWarning('Another organizer already updated the match phase.');
+                    return;
+                }
+
                 syncPhaseButtonLabel();
-                document.getElementById('match-phase-badge').innerText = formatPhaseLabel(matchData.status);
+                document.getElementById('match-phase-badge').innerText = formatPhaseLabel(nextStatus);
                 document.getElementById('match-clock-display').innerText = formatClock();
 
                 if (shouldStartClock) {
-                    const now = new Date();
-                    matchData.clockStartedAt = now;
+                    matchData.clockStartedAt = nextClockStartedAt;
                     matchData.rawSeconds = matchSeconds;
                     isClockRunning = true;
                     document.getElementById('clock-toggle-btn').innerText = "Pause";
                     startAdminClockInterval();
-                    await updateDoc(doc(db, "matches", matchId), { 
-                        status: matchData.status, 
-                        rawSeconds: matchSeconds, 
-                        clockStartedAt: now 
-                    });
                 } else {
                     stopAdminClockInterval();
                     matchData.clockStartedAt = null;
                     matchData.rawSeconds = matchSeconds;
                     isClockRunning = false;
                     document.getElementById('clock-toggle-btn').innerText = "Start Clock";
-                    await updateDoc(doc(db, "matches", matchId), { 
-                        status: matchData.status, 
-                        rawSeconds: matchSeconds, 
-                        clockStartedAt: null 
-                    });
                 }
             } catch(e) { console.error(e); showError("Failed to advance phase: " + e.message); }
         }
@@ -4600,13 +4654,20 @@
             });
             return { ratings };
         }
-        async function persistMatchStatsAndRatings(ratingDeltas = []) {
+        async function persistMatchStatsAndRatings(ratingDeltas = [], team = null) {
             const ref = doc(db, "matches", matchId);
-            await updateDoc(ref, {
-                stats: matchData.stats,
-                scoreA: matchData.scoreA,
-                scoreB: matchData.scoreB
-            });
+            if (team === 'A' || team === 'B') {
+                await updateDoc(ref, {
+                    [`stats.${team}`]: matchData.stats[team],
+                    [`score${team}`]: matchData[`score${team}`]
+                });
+            } else {
+                await updateDoc(ref, {
+                    stats: matchData.stats,
+                    scoreA: matchData.scoreA,
+                    scoreB: matchData.scoreB
+                });
+            }
             const ratingsPayload = toFirestoreRatingsPayload(ratingDeltas);
             if (ratingsPayload) {
                 await setDoc(ref, ratingsPayload, { merge: true });
@@ -4747,7 +4808,7 @@
 
                 updateStatDisplays();
                 if (key === 'goals') { updatePenaltyButton(); syncPhaseButtonLabel(); }
-                await persistMatchStatsAndRatings(res.ratingDeltas);
+                await persistMatchStatsAndRatings(res.ratingDeltas, team);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${key.replace(/([A-Z])/g, ' $1')} updated (${res.cascaded.join(', ')}).`);
                 }
@@ -4799,7 +4860,7 @@
                 pendingStat = null;
                 updateStatDisplays();
                 if (key === 'goals') { updatePenaltyButton(); syncPhaseButtonLabel(); }
-                await persistMatchStatsAndRatings(res.ratingDeltas);
+                await persistMatchStatsAndRatings(res.ratingDeltas, team);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${p} — ${res.cascaded.join(', ')}`);
                 }
@@ -4855,7 +4916,7 @@
                 updateStatDisplays();
                 updatePenaltyButton();
                 syncPhaseButtonLabel();
-                await persistMatchStatsAndRatings(res.ratingDeltas);
+                await persistMatchStatsAndRatings(res.ratingDeltas, team);
                 const cascadeNote = res.cascaded.length > 0 ? ` • ${res.cascaded.join(', ')}` : '';
                 showSuccess(`Event recalled (${reason})${cascadeNote}.`);
                 pendingRecall = null;
@@ -5013,8 +5074,9 @@
             try {
                 const txt = document.getElementById('comm-input').value; if(!txt) return;
                 if(!matchData.commentary) matchData.commentary =[];
-                matchData.commentary.push({ minute: Math.max(1, Math.ceil(matchSeconds/60)), text: txt });
-                await updateDoc(doc(db, "matches", matchId), { commentary: matchData.commentary });
+                const entry = { minute: Math.max(1, Math.ceil(matchSeconds/60)), text: txt };
+                matchData.commentary.push(entry);
+                await updateDoc(doc(db, "matches", matchId), { commentary: arrayUnion(entry) });
                 document.getElementById('comm-input').value = '';
                 showSuccess("Commentary pushed live.");
             } catch(e) { showError("Failed to post commentary: " + e.message); }

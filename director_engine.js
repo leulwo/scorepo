@@ -118,10 +118,22 @@ export function createDirectorEngine({
     const iceRetryCounts = {};
     const camUpdatedTracker = {};
     const remoteCameraStreams = {};
+    const camTelemetryPrev = {};
+    let camTelemetryInterval = null;
     let onlineCameras = {};
     let pendingCameras = {};
     let streamsCollUnsub = null;
     let directorStateUnsub = null;
+    let directorLeaseUnsub = null;
+    let directorLeaseHeartbeat = null;
+    const DIRECTOR_LEASE_HEARTBEAT_MS = 8000;
+    const DIRECTOR_LEASE_TTL_MS = 22000;
+    let directorLeaseState = {
+        isHolder: true,
+        holderId: '',
+        holderEmail: '',
+        heartbeatAt: 0
+    };
     let staleCamInterval = null;
     let pageUnloadHandler = null;
 
@@ -555,6 +567,10 @@ export function createDirectorEngine({
         }
 
         pc.ontrack = (event) => {
+            if (event.receiver) {
+                try { if ('playoutDelayHint' in event.receiver) event.receiver.playoutDelayHint = 0.05; } catch (_) {}
+                try { if ('jitterBufferTarget' in event.receiver) event.receiver.jitterBufferTarget = 50; } catch (_) {}
+            }
             if (event.streams && event.streams[0]) {
                 videoEl.srcObject = event.streams[0];
                 videoEl.play().catch(() => {});
@@ -857,6 +873,7 @@ export function createDirectorEngine({
                                 <span class="cam-tally-pill"></span>
                             </div>
                         </div>
+                        <span class="cam-stats-pill" id="cam-stats-${escapeHtml(camId)}" style="display:none;"></span>
                     </div>
                     <div class="cam-tile-controls">
                         <button type="button" class="cam-tile-btn btn-take" onclick="setActiveCamera('${escapeHtml(camId)}', true)"></button>
@@ -3210,6 +3227,181 @@ export function createDirectorEngine({
         return clean ? `${base}&hud=0` : base;
     }
 
+    function syncDirectorLeaseUi() {
+        const banner = document.getElementById('director-standby-banner');
+        const textEl = document.getElementById('director-standby-text');
+        const gridEl = document.getElementById('director-camera-grid');
+        if (banner) {
+            if (!directorLeaseState.isHolder && directorLeaseState.holderId) {
+                banner.style.display = 'flex';
+                if (textEl) {
+                    const who = directorLeaseState.holderEmail || 'another organizer';
+                    textEl.innerText = `Co-Operator Standby: ${who} is currently directing cameras & overlays.`;
+                }
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+        if (gridEl) {
+            gridEl.style.opacity = directorLeaseState.isHolder ? '' : '0.45';
+            gridEl.style.pointerEvents = directorLeaseState.isHolder ? '' : 'none';
+        }
+    }
+
+    function getDirectorLeaseDocRef() {
+        const matchId = getMatchId();
+        if (!matchId || !sessionKey) return null;
+        return doc(db, 'matches', matchId, 'broadcast_sessions', sessionKey, 'meta', 'director_lock');
+    }
+
+    async function writeDirectorLeaseHeartbeat() {
+        const ref = getDirectorLeaseDocRef();
+        if (!ref || !isAuthorizedOrganizer()) return;
+        const email = typeof getCurrentUserEmail === 'function' ? (getCurrentUserEmail() || '') : '';
+        const now = Date.now();
+        directorLeaseState = { isHolder: true, holderId: myViewerId, holderEmail: email, heartbeatAt: now };
+        syncDirectorLeaseUi();
+        await setDoc(ref, {
+            holderId: myViewerId,
+            holderEmail: email,
+            heartbeatAt: now
+        }, { merge: true }).catch(() => {});
+    }
+
+    function stopDirectorLeaseHeartbeat() {
+        if (directorLeaseHeartbeat) {
+            clearInterval(directorLeaseHeartbeat);
+            directorLeaseHeartbeat = null;
+        }
+    }
+
+    function enterDirectorActiveMode() {
+        directorLeaseState.isHolder = true;
+        directorLeaseState.holderId = myViewerId;
+        syncDirectorLeaseUi();
+        stopDirectorLeaseHeartbeat();
+        writeDirectorLeaseHeartbeat();
+        directorLeaseHeartbeat = setInterval(() => {
+            if (started && directorLeaseState.isHolder) writeDirectorLeaseHeartbeat();
+        }, DIRECTOR_LEASE_HEARTBEAT_MS);
+        if (!streamsCollUnsub) {
+            subscribeToBroadcastSession();
+        }
+        startCamTelemetryLoop();
+        if (framePacer) framePacer.start();
+    }
+
+    function enterDirectorStandbyMode(holderId, holderEmail, heartbeatAt) {
+        const wasHolder = directorLeaseState.isHolder;
+        directorLeaseState = { isHolder: false, holderId, holderEmail: holderEmail || '', heartbeatAt: heartbeatAt || 0 };
+        stopDirectorLeaseHeartbeat();
+        stopCamTelemetryLoop();
+        if (wasHolder) {
+            teardownSessionSubscriptions();
+            if (framePacer) framePacer.stop();
+        }
+        syncDirectorLeaseUi();
+    }
+
+    async function takeOverDirectorControl() {
+        if (!isAuthorizedOrganizer()) {
+            showToast('Organizer access required to take over Director Control.', 'warning');
+            return false;
+        }
+        await ensureSessionKey(false);
+        await writeDirectorLeaseHeartbeat();
+        enterDirectorActiveMode();
+        showToast('You are now the Active Broadcast Director.', 'success');
+        return true;
+    }
+
+    function startDirectorLeaseWatcher() {
+        if (directorLeaseUnsub) {
+            directorLeaseUnsub();
+            directorLeaseUnsub = null;
+        }
+        const ref = getDirectorLeaseDocRef();
+        if (!ref) return;
+        directorLeaseUnsub = onSnapshot(ref, (snap) => {
+            if (!started) return;
+            const d = snap.exists() ? snap.data() : null;
+            const now = Date.now();
+            const isStale = !d || !d.holderId || (now - (Number(d.heartbeatAt) || 0)) > DIRECTOR_LEASE_TTL_MS;
+            if (isStale || d.holderId === myViewerId) {
+                if (!directorLeaseState.isHolder || !streamsCollUnsub) {
+                    enterDirectorActiveMode();
+                }
+            } else {
+                enterDirectorStandbyMode(d.holderId, d.holderEmail, d.heartbeatAt);
+            }
+        }, () => {
+            // If lock read fails transiently, keep operating smoothly
+            if (!streamsCollUnsub) enterDirectorActiveMode();
+        });
+    }
+
+    function startCamTelemetryLoop() {
+        if (camTelemetryInterval) return;
+        camTelemetryInterval = setInterval(async () => {
+            if (!started || document.hidden || !directorLeaseState.isHolder) return;
+            const entries = Object.entries(viewerPeerConnections);
+            for (const [camId, pc] of entries) {
+                const pill = document.getElementById(`cam-stats-${camId}`);
+                if (!pill || !pc || pc.connectionState === 'closed') continue;
+                try {
+                    const stats = await pc.getStats();
+                    let bytesRecv = 0;
+                    let fps = 0;
+                    let packetsLost = 0;
+                    let packetsRecv = 0;
+                    let rttMs = null;
+                    stats.forEach((rep) => {
+                        if (rep.type === 'inbound-rtp' && rep.kind === 'video') {
+                            bytesRecv = rep.bytesReceived || 0;
+                            fps = Math.round(rep.framesPerSecond || 0);
+                            packetsLost = rep.packetsLost || 0;
+                            packetsRecv = rep.packetsReceived || 0;
+                        }
+                        if (rep.type === 'candidate-pair' && rep.state === 'succeeded' && Number.isFinite(rep.currentRoundTripTime)) {
+                            rttMs = Math.round(rep.currentRoundTripTime * 1000);
+                        }
+                    });
+                    const nowTs = Date.now();
+                    const prev = camTelemetryPrev[camId];
+                    let mbps = 0;
+                    let lossPct = 0;
+                    if (prev && nowTs > prev.ts) {
+                        const dtSec = (nowTs - prev.ts) / 1000;
+                        mbps = Math.max(0, ((bytesRecv - prev.bytes) * 8) / (dtSec * 1_000_000));
+                        const dLost = Math.max(0, packetsLost - prev.lost);
+                        const dRecv = Math.max(0, packetsRecv - prev.recv);
+                        lossPct = (dLost + dRecv) > 0 ? Math.round((dLost / (dLost + dRecv)) * 100) : 0;
+                    }
+                    camTelemetryPrev[camId] = { ts: nowTs, bytes: bytesRecv, lost: packetsLost, recv: packetsRecv };
+                    const parts = [];
+                    if (rttMs !== null) parts.push(`${rttMs}ms`);
+                    if (fps > 0) parts.push(`${fps}fps`);
+                    if (mbps > 0.05) parts.push(`${mbps.toFixed(1)}M`);
+                    if (lossPct >= 2) parts.push(`${lossPct}% loss`);
+                    if (parts.length > 0) {
+                        pill.style.display = 'inline-flex';
+                        pill.innerText = parts.join(' • ');
+                        const isBad = (rttMs !== null && rttMs > 200) || lossPct >= 4;
+                        const isWarn = !isBad && ((rttMs !== null && rttMs > 110) || lossPct >= 2);
+                        pill.dataset.health = isBad ? 'bad' : (isWarn ? 'warn' : 'ok');
+                    }
+                } catch (_) {}
+            }
+        }, 2000);
+    }
+
+    function stopCamTelemetryLoop() {
+        if (camTelemetryInterval) {
+            clearInterval(camTelemetryInterval);
+            camTelemetryInterval = null;
+        }
+    }
+
     async function start() {
         const matchId = getMatchId();
         if (!matchId || !isAuthorizedOrganizer()) return;
@@ -3223,6 +3415,10 @@ export function createDirectorEngine({
 
         if (!pageUnloadHandler) {
             pageUnloadHandler = () => {
+                if (directorLeaseState.isHolder) {
+                    const leaseRef = getDirectorLeaseDocRef();
+                    if (leaseRef) deleteDoc(leaseRef).catch(() => {});
+                }
                 Object.values(viewerDocRefs).forEach((ref) => {
                     if (ref) deleteDoc(ref).catch(() => {});
                 });
@@ -3242,19 +3438,30 @@ export function createDirectorEngine({
 
         await requestScreenWakeLock();
         await ensureSessionKey(false);
-        subscribeToBroadcastSession();
-        renderPendingLobby();
-        renderDirectorCameraGrid();
         if (!framePacer) {
             framePacer = createFramePacer({ fps: targetFps, onFrame: renderCompositorFrame });
         } else {
             framePacer.setFps(targetFps);
         }
-        framePacer.start();
+        startDirectorLeaseWatcher();
+        renderPendingLobby();
+        renderDirectorCameraGrid();
     }
 
     function teardown() {
         started = false;
+        stopDirectorLeaseHeartbeat();
+        stopCamTelemetryLoop();
+        if (directorLeaseUnsub) {
+            directorLeaseUnsub();
+            directorLeaseUnsub = null;
+        }
+        if (directorLeaseState.isHolder) {
+            const leaseRef = getDirectorLeaseDocRef();
+            if (leaseRef) deleteDoc(leaseRef).catch(() => {});
+        }
+        directorLeaseState = { isHolder: false, holderId: '', holderEmail: '', heartbeatAt: 0 };
+        syncDirectorLeaseUi();
         if (framePacer) {
             framePacer.stop();
             framePacer = null;
@@ -3303,6 +3510,8 @@ export function createDirectorEngine({
     return {
         start,
         teardown,
+        takeOverDirectorControl,
+        isDirectorLeaseHolder: () => Boolean(directorLeaseState.isHolder),
         ensureSessionKey,
         getSessionKey: () => sessionKey,
         getCameraLink,
