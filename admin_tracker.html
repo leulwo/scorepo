@@ -4656,18 +4656,17 @@
         }
         async function persistMatchStatsAndRatings(ratingDeltas = [], team = null) {
             const ref = doc(db, "matches", matchId);
-            if (team === 'A' || team === 'B') {
-                await updateDoc(ref, {
-                    [`stats.${team}`]: matchData.stats[team],
-                    [`score${team}`]: matchData[`score${team}`]
+            const teamsToSave = (team === 'A' || team === 'B') ? [team] : ['A', 'B'];
+            const patch = {};
+            teamsToSave.forEach((t) => {
+                const s = matchData.stats?.[t] || {};
+                Object.keys(s).forEach((k) => {
+                    if (k === 'possession') return; // Never clobber concurrent possession updates from co-operator / possession.html
+                    patch[`stats.${t}.${k}`] = s[k];
                 });
-            } else {
-                await updateDoc(ref, {
-                    stats: matchData.stats,
-                    scoreA: matchData.scoreA,
-                    scoreB: matchData.scoreB
-                });
-            }
+                patch[`score${t}`] = matchData[`score${t}`];
+            });
+            await updateDoc(ref, patch);
             const ratingsPayload = toFirestoreRatingsPayload(ratingDeltas);
             if (ratingsPayload) {
                 await setDoc(ref, ratingsPayload, { merge: true });
@@ -5008,7 +5007,16 @@
                         matchData.stats[team].goals = matchData.stats[team].scorers;
                     }
                 });
-                await updateDoc(doc(db, "matches", matchId), { stats: matchData.stats });
+                const patch = {};
+                ['A', 'B'].forEach((t) => {
+                    if (editEventsTab === 'goals') {
+                        patch[`stats.${t}.scorers`] = matchData.stats[t].scorers;
+                        patch[`stats.${t}.goals`] = matchData.stats[t].scorers;
+                    } else {
+                        patch[`stats.${t}.${editEventsTab}`] = matchData.stats[t][editEventsTab];
+                    }
+                });
+                await updateDoc(doc(db, "matches", matchId), patch);
                 document.getElementById('edit-events-modal').style.display = 'none';
                 updateStatDisplays();
                 showSuccess('Events updated successfully.');
