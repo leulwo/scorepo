@@ -246,25 +246,49 @@ export function findBestFormationName(starters, ppt) {
     return bestName;
 }
 
-export function seedDefaultStartersFromSquad(squad, ppt, formation = '', cloneFn = (p) => ({ ...p })) {
+function findNonOverlappingCoords(baseX, baseY, existing = []) {
+    const offsets = [
+        [0, 0],
+        [7, 0], [-7, 0], [0, -6], [0, 6],
+        [7, -6], [-7, -6], [7, 6], [-7, 6],
+        [13, 0], [-13, 0], [0, -11], [0, 11],
+        [13, -6], [-13, -6], [13, 6], [-13, 6],
+        [18, 0], [-18, 0], [0, -16], [0, 16]
+    ];
+    for (const [dx, dy] of offsets) {
+        const cx = clampPitchCoord(baseX + dx);
+        const cy = clampPitchCoord(baseY + dy);
+        const collides = existing.some((p) => {
+            const px = Number.isFinite(Number(p.x)) ? Number(p.x) : (POSITION_COORDS[p.pos]?.x ?? 50);
+            const py = Number.isFinite(Number(p.y)) ? Number(p.y) : (POSITION_COORDS[p.pos]?.y ?? 50);
+            return Math.hypot(px - cx, py - cy) < 6.5;
+        });
+        if (!collides) return { x: cx, y: cy };
+    }
+    return { x: clampPitchCoord(baseX), y: clampPitchCoord(baseY) };
+}
+
+export function seedDefaultStartersFromSquad(squad, ppt, formation = '', cloneFn = (p) => ({ ...p }), options = {}) {
     const list = Array.isArray(squad) ? squad : [];
     const limit = Math.max(1, Number(ppt) || 9);
+    const allowUnlimited = Boolean(options?.allowUnlimited);
     const withCoords = list.filter((p) => (p.starter === true || (p.x !== null && p.x !== undefined && p.y !== null && p.y !== undefined && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)))));
     if (withCoords.length > 0) {
-        return withCoords.slice(0, limit).map((p) => {
+        const selected = allowUnlimited ? withCoords : withCoords.slice(0, limit);
+        return selected.map((p) => {
             const hasXY = p.x !== null && p.x !== undefined && p.y !== null && p.y !== undefined && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y));
             const fallbackPt = POSITION_COORDS[p.pos] || { x: 50, y: 50 };
             const x = clampPitchCoord(hasXY ? p.x : fallbackPt.x);
             const y = clampPitchCoord(hasXY ? p.y : fallbackPt.y);
-            const pos = p.pos && p.pos !== 'SUB' ? p.pos : inferPositionFromCoords(x, y);
+            const pos = p.pos && p.pos !== 'SUB' && p.pos !== 'POS' ? p.pos : inferPositionFromCoords(x, y);
             return { ...cloneFn(p), pos, x, y };
         });
     }
 
     // Legacy teams without coordinates: spread positional players cleanly on formation slots
-    const legacyPositioned = list.filter((p) => p.pos && p.pos !== 'SUB' && POSITION_COORDS[p.pos]);
+    const legacyPositioned = list.filter((p) => p.pos && p.pos !== 'SUB' && p.pos !== 'POS' && POSITION_COORDS[p.pos]);
     if (legacyPositioned.length === 0) return [];
-    const subset = legacyPositioned.slice(0, limit).map((p) => {
+    const subset = (allowUnlimited ? legacyPositioned : legacyPositioned.slice(0, limit)).map((p) => {
         const pt = POSITION_COORDS[p.pos];
         return { ...cloneFn(p), x: pt.x, y: pt.y };
     });
@@ -273,7 +297,16 @@ export function seedDefaultStartersFromSquad(squad, ppt, formation = '', cloneFn
         : findBestFormationName(subset, limit);
     const slots = getFormationSlotList(limit, targetFormation);
     const { mapped } = assignStartersToPresetSlots(subset, slots, cloneFn);
-    return mapped;
+    if (!allowUnlimited || mapped.length <= limit) return mapped;
+    // Spread any extra positioned players slightly so none stack identically
+    const placed = mapped.slice(0, limit);
+    for (let i = limit; i < mapped.length; i++) {
+        const extra = mapped[i];
+        const base = POSITION_COORDS[extra.pos] || { x: extra.x ?? 50, y: extra.y ?? 50 };
+        const freePt = findNonOverlappingCoords(base.x, base.y, placed);
+        placed.push({ ...extra, x: freePt.x, y: freePt.y, pos: extra.pos || inferPositionFromCoords(freePt.x, freePt.y) });
+    }
+    return placed;
 }
 
 export function findNearestTokenTarget(pitchRect, clientX, clientY, starters = [], ignoreIdx = -1) {
@@ -294,25 +327,37 @@ export function findNearestTokenTarget(pitchRect, clientX, clientY, starters = [
     return { x: clampPitchCoord(x), y: clampPitchCoord(y), targetIdx: bestIdx };
 }
 
-export function autoFillLineup({ starters = [], fullSquad = [], ppt = 9, formation = '', getKey = (p) => p.name, cloneFn = (p) => ({ ...p }) }) {
+export function autoFillLineup({ starters = [], fullSquad = [], ppt = 9, formation = '', getKey = (p) => p.name, cloneFn = (p) => ({ ...p }), allowUnlimited = false }) {
     const nextStarters = starters.map(cloneFn);
     const starterKeys = new Set(nextStarters.map(getKey));
     const remaining = fullSquad.filter((p) => !starterKeys.has(getKey(p)));
     const slots = getFormationSlotList(ppt, formation);
 
-    while (nextStarters.length < ppt && remaining.length > 0) {
+    while ((allowUnlimited || nextStarters.length < ppt) && remaining.length > 0) {
         const occupied = new Set(nextStarters.map((s) => s.pos));
-        const nextPos = slots.find((pos) => !occupied.has(pos)) || slots[nextStarters.length] || 'CM';
-        let pickIdx = remaining.findIndex((p) => p.pos === nextPos);
-        if (pickIdx === -1) pickIdx = 0;
-        const chosen = remaining.splice(pickIdx, 1)[0];
-        const coords = POSITION_COORDS[nextPos] || { x: 50, y: 50 };
-        nextStarters.push({ ...cloneFn(chosen), pos: nextPos, x: coords.x, y: coords.y });
+        const openSlot = slots.find((pos) => !occupied.has(pos));
+        let chosen;
+        let targetPos;
+        if (openSlot) {
+            targetPos = openSlot;
+            let pickIdx = remaining.findIndex((p) => p.pos === targetPos);
+            if (pickIdx === -1) pickIdx = 0;
+            chosen = remaining.splice(pickIdx, 1)[0];
+        } else {
+            chosen = remaining.splice(0, 1)[0];
+            const preferred = chosen.pos && chosen.pos !== 'SUB' && chosen.pos !== 'POS' && POSITION_COORDS[chosen.pos] ? chosen.pos : null;
+            targetPos = preferred || slots[nextStarters.length % slots.length] || 'CM';
+        }
+        const baseCoords = POSITION_COORDS[targetPos] || { x: 50, y: 50 };
+        const coords = allowUnlimited
+            ? findNonOverlappingCoords(baseCoords.x, baseCoords.y, nextStarters)
+            : baseCoords;
+        nextStarters.push({ ...cloneFn(chosen), pos: targetPos, x: coords.x, y: coords.y });
     }
     return { starters: nextStarters, subs: remaining.map(cloneFn) };
 }
 
-export function applyFormationToLineup({ starters = [], fullSquad = [], ppt = 9, formation = '', getKey = (p) => p.name, cloneFn = (p) => ({ ...p }) }) {
+export function applyFormationToLineup({ starters = [], fullSquad = [], ppt = 9, formation = '', getKey = (p) => p.name, cloneFn = (p) => ({ ...p }), allowUnlimited = false }) {
     const presets = getPresetsForCount(ppt);
     const config = presets[formation];
     if (!config) return null;
@@ -335,6 +380,16 @@ export function applyFormationToLineup({ starters = [], fullSquad = [], ppt = 9,
             remaining.splice(pIdx, 1);
         }
     });
+    if (allowUnlimited && remaining.length > 0) {
+        while (remaining.length > 0) {
+            const chosen = remaining.shift();
+            const preferred = chosen.pos && chosen.pos !== 'SUB' && chosen.pos !== 'POS' && POSITION_COORDS[chosen.pos] ? chosen.pos : null;
+            const targetPos = preferred || config[newStarters.length % config.length] || 'CM';
+            const baseCoords = POSITION_COORDS[targetPos] || { x: 50, y: 50 };
+            const coords = findNonOverlappingCoords(baseCoords.x, baseCoords.y, newStarters);
+            newStarters.push({ ...cloneFn(chosen), pos: targetPos, x: coords.x, y: coords.y });
+        }
+    }
     return { starters: newStarters, subs: remaining.map(cloneFn), formation };
 }
 
@@ -346,6 +401,7 @@ export function renderInteractivePitch({
     fullSquad = [],
     ppt = 9,
     formation = '',
+    allowUnlimited = false,
     getKey = (p) => p.name,
     cloneFn = (p) => ({ ...p }),
     tokenClass = '',
@@ -361,8 +417,14 @@ export function renderInteractivePitch({
     trayEl.innerHTML = '';
 
     if (starterCountEl) {
-        starterCountEl.innerText = `${starters.length} / ${ppt} Starters`;
-        starterCountEl.className = 'ctrl-role-pill ' + (starters.length === ppt ? 'is-organizer' : '');
+        if (allowUnlimited) {
+            const total = fullSquad.length;
+            starterCountEl.innerText = `${starters.length} / ${total} Positioned`;
+            starterCountEl.className = 'ctrl-role-pill ' + (total > 0 && starters.length === total ? 'is-organizer' : '');
+        } else {
+            starterCountEl.innerText = `${starters.length} / ${ppt} Starters`;
+            starterCountEl.className = 'ctrl-role-pill ' + (starters.length === ppt ? 'is-organizer' : '');
+        }
     }
 
     const starterKeys = new Set(starters.map(getKey));
@@ -378,7 +440,7 @@ export function renderInteractivePitch({
         const nextStarters = starters.map(cloneFn);
         if (nextStarters.some((s) => getKey(s) === pKey)) return;
 
-        if (swapIdx >= 0 && nextStarters[swapIdx]) {
+        if (!allowUnlimited && swapIdx >= 0 && nextStarters[swapIdx]) {
             const outgoing = nextStarters[swapIdx];
             const x = clampPitchCoord(outgoing.x ?? dropCoords?.x ?? POSITION_COORDS[outgoing.pos]?.x ?? 50);
             const y = clampPitchCoord(outgoing.y ?? dropCoords?.y ?? POSITION_COORDS[outgoing.pos]?.y ?? 50);
@@ -388,7 +450,7 @@ export function renderInteractivePitch({
             return;
         }
 
-        if (nextStarters.length >= ppt) {
+        if (!allowUnlimited && nextStarters.length >= ppt) {
             if (onWarn) onWarn(`Pitch already has ${ppt} starters. Drag onto a starter to swap or tap × to remove one.`);
             return;
         }
@@ -400,13 +462,19 @@ export function renderInteractivePitch({
             nextStarters.push({ ...cloneFn(player), pos: targetPos, x, y });
         } else {
             const slots = getFormationSlotList(ppt, formation);
-            const targetPos = slots[nextStarters.length] || (player.pos && player.pos !== 'SUB' ? player.pos : 'CM');
+            const occupied = new Set(nextStarters.map((s) => s.pos));
+            const openSlot = slots.find((pos) => !occupied.has(pos));
+            const preferred = player.pos && player.pos !== 'SUB' && player.pos !== 'POS' && POSITION_COORDS[player.pos] ? player.pos : null;
+            const targetPos = openSlot || preferred || slots[nextStarters.length % slots.length] || 'CM';
             const presetCoords = POSITION_COORDS[targetPos] || { x: 50, y: 50 };
+            const coords = allowUnlimited
+                ? findNonOverlappingCoords(presetCoords.x, presetCoords.y, nextStarters)
+                : { x: clampPitchCoord(presetCoords.x), y: clampPitchCoord(presetCoords.y) };
             nextStarters.push({
                 ...cloneFn(player),
                 pos: targetPos,
-                x: clampPitchCoord(presetCoords.x),
-                y: clampPitchCoord(presetCoords.y)
+                x: coords.x,
+                y: coords.y
             });
         }
         commit(nextStarters);
@@ -431,7 +499,7 @@ export function renderInteractivePitch({
         const capHtml = p.isCap ? `<span class="token-cap-badge" title="Captain">C</span>` : '';
 
         token.innerHTML = `
-            <button type="button" class="token-remove-btn" title="Move to bench">×</button>
+            <button type="button" class="token-remove-btn" title="${allowUnlimited ? 'Remove from pitch' : 'Move to bench'}">×</button>
             ${capHtml}
             ${centerHtml}
             <span class="token-pos-pill">${escapePitchHtml(p.pos || '')}</span>
@@ -467,7 +535,7 @@ export function renderInteractivePitch({
                 const res = findNearestTokenTarget(pitchRect, mv.clientX, mv.clientY, starters, idx);
                 token.style.left = `${res.x}%`;
                 token.style.top = `${res.y}%`;
-                swapTargetIdx = res.targetIdx;
+                swapTargetIdx = allowUnlimited ? -1 : res.targetIdx;
                 if (posPill) {
                     if (swapTargetIdx !== -1 && starters[swapTargetIdx]) {
                         const tx = starters[swapTargetIdx].x ?? 50;
@@ -478,7 +546,7 @@ export function renderInteractivePitch({
                     }
                 }
                 layerEl.querySelectorAll('.player-token').forEach((el, tIdx) => {
-                    el.classList.toggle('is-swap-target', tIdx === swapTargetIdx);
+                    el.classList.toggle('is-swap-target', !allowUnlimited && tIdx === swapTargetIdx);
                 });
             };
 
@@ -498,7 +566,7 @@ export function renderInteractivePitch({
                 }
 
                 const finalRes = findNearestTokenTarget(pitchRect, up.clientX, up.clientY, starters, idx);
-                if (finalRes.targetIdx !== -1 && nextStarters[finalRes.targetIdx]) {
+                if (!allowUnlimited && finalRes.targetIdx !== -1 && nextStarters[finalRes.targetIdx]) {
                     const other = nextStarters[finalRes.targetIdx];
                     const oldX = coords.x;
                     const oldY = coords.y;
@@ -530,7 +598,7 @@ export function renderInteractivePitch({
         const isStarter = starterKeys.has(getKey(p));
         const el = document.createElement('div');
         el.className = `tray-player ${isStarter ? 'on-pitch' : ''}`;
-        const posText = p.pos && p.pos !== 'SUB' ? escapePitchHtml(p.pos) : '';
+        const posText = p.pos && p.pos !== 'SUB' && p.pos !== 'POS' ? escapePitchHtml(p.pos) : '';
         el.innerHTML = `<span>${escapePitchHtml(p.name)}</span>${p.isCap ? '<span class="tray-player-cap">C</span>' : ''}${posText ? `<span class="tray-player-pos">${posText}</span>` : ''}`;
 
         if (!isStarter) {
@@ -558,7 +626,7 @@ export function renderInteractivePitch({
                     const res = findNearestTokenTarget(pitchRect, mv.clientX, mv.clientY, starters, -1);
                     const overPitch = mv.clientX >= pitchRect.left && mv.clientX <= pitchRect.right && mv.clientY >= pitchRect.top && mv.clientY <= pitchRect.bottom;
                     if (overPitch) {
-                        const zonePos = (res.targetIdx !== -1 && starters[res.targetIdx])
+                        const zonePos = (!allowUnlimited && res.targetIdx !== -1 && starters[res.targetIdx])
                             ? inferPositionFromCoords(starters[res.targetIdx].x ?? 50, starters[res.targetIdx].y ?? 50)
                             : inferPositionFromCoords(res.x, res.y);
                         ghost.innerText = `${p.name} (${zonePos})`;
@@ -566,7 +634,7 @@ export function renderInteractivePitch({
                         ghost.innerText = p.name;
                     }
                     layerEl.querySelectorAll('.player-token').forEach((tok, tIdx) => {
-                        tok.classList.toggle('is-swap-target', overPitch && tIdx === res.targetIdx);
+                        tok.classList.toggle('is-swap-target', !allowUnlimited && overPitch && tIdx === res.targetIdx);
                     });
                 };
 
@@ -586,7 +654,7 @@ export function renderInteractivePitch({
                     const overPitch = up.clientX >= pitchRect.left && up.clientX <= pitchRect.right && up.clientY >= pitchRect.top && up.clientY <= pitchRect.bottom;
                     if (overPitch) {
                         const res = findNearestTokenTarget(pitchRect, up.clientX, up.clientY, starters, -1);
-                        placePlayer(p, { x: res.x, y: res.y }, res.targetIdx);
+                        placePlayer(p, { x: res.x, y: res.y }, allowUnlimited ? -1 : res.targetIdx);
                     }
                 };
 
