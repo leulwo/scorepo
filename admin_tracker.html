@@ -1190,6 +1190,9 @@
         @media (max-width: 780px) {
             body { padding: 8px; }
             .container { padding: 14px; border-radius: 14px; }
+            .workspace-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+            .workspace-tabs::-webkit-scrollbar { display: none; }
+            .ws-tab { flex: 0 0 auto; white-space: nowrap; }
             .scoreboard { grid-template-columns: 1fr; gap: 12px; text-align: center; padding: 16px; }
             .team-score-wrapper { justify-content: center; width: 100%; font-size: 17px; }
             .team-score-wrapper:last-child { flex-direction: row-reverse !important; }
