@@ -1160,6 +1160,216 @@
         .is-dense-table .t-tbl-row.is-team { font-size: 18px; }
         .is-dense-table .t-tbl-team img { width: 30px; height: 30px; }
         .is-dense-table .t-tbl-pts { font-size: 24px; }
+
+        /* ===== THEME: LEAGUE FIXTURES WALL CHART (1600x900 WIDESCREEN) ===== */
+        .t-wall-prem, .t-wall-dark, .t-wall-royal, .t-wall-gold {
+            width: 1600px;
+            height: 900px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+        .t-wall-prem { background: #ffffff; color: #1e0a2e; }
+        .t-wall-dark { background: #090d14; color: #f8fafc; }
+        .t-wall-royal { background: #070d26; color: #f8fafc; }
+        .t-wall-gold { background: #09090b; color: #fafaf9; }
+
+        .t-wall-header {
+            height: 112px;
+            padding: 0 46px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+        .t-wall-brand {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            min-width: 0;
+        }
+        .t-wall-brand img {
+            width: 62px;
+            height: 62px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .t-wall-title {
+            font-size: 40px;
+            font-weight: 900;
+            letter-spacing: -0.025em;
+            line-height: 1.05;
+            white-space: nowrap;
+        }
+        .t-wall-title span {
+            font-weight: 500;
+            opacity: 0.78;
+            margin-left: 10px;
+        }
+        .t-wall-subpill {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 8px 16px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .t-wall-prem .t-wall-subpill { background: #37003c; color: #00ff87; }
+        .t-wall-dark .t-wall-subpill { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
+        .t-wall-royal .t-wall-subpill { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+        .t-wall-gold .t-wall-subpill { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.38); }
+
+        .t-wall-frame {
+            flex: 1;
+            min-height: 0;
+            margin: 0 28px 26px;
+            padding: 22px 24px 18px;
+            border-radius: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow: hidden;
+        }
+        .t-wall-prem .t-wall-frame { background: linear-gradient(125deg, #c7ff1a 0%, #44f56b 48%, #00e6a8 100%); }
+        .t-wall-dark .t-wall-frame { background: linear-gradient(125deg, #16a34a 0%, #0f766e 50%, #1e293b 100%); }
+        .t-wall-royal .t-wall-frame { background: linear-gradient(125deg, #2563eb 0%, #0ea5e9 52%, #1d4ed8 100%); }
+        .t-wall-gold .t-wall-frame { background: linear-gradient(125deg, #f59e0b 0%, #b45309 50%, #fbbf24 100%); }
+
+        .t-wall-sheet {
+            flex: 1;
+            min-height: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
+        }
+        .t-wall-prem .t-wall-sheet { background: #ffffff; border: 2px solid #37003c; }
+        .t-wall-dark .t-wall-sheet { background: #0f172a; border: 2px solid #1e293b; }
+        .t-wall-royal .t-wall-sheet { background: #0b1332; border: 2px solid #1e3a8a; }
+        .t-wall-gold .t-wall-sheet { background: #141417; border: 2px solid #451a03; }
+
+        .t-wall-table {
+            width: 100%;
+            height: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        .t-wall-table thead th {
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-align: center;
+            padding: 8px 2px;
+            height: 36px;
+        }
+        .t-wall-prem .t-wall-table thead th { background: #37003c; color: #ffffff; border-right: 1px solid rgba(255,255,255,0.12); }
+        .t-wall-dark .t-wall-table thead th { background: #090d14; color: #4ade80; border-right: 1px solid rgba(148,163,184,0.14); }
+        .t-wall-royal .t-wall-table thead th { background: #070d26; color: #7dd3fc; border-right: 1px solid rgba(125,211,252,0.16); }
+        .t-wall-gold .t-wall-table thead th { background: #1c1917; color: #fcd34d; border-right: 1px solid rgba(251,191,36,0.16); }
+
+        .t-wall-table tbody tr:nth-child(even) td { background: rgba(148, 163, 184, 0.07); }
+        .t-wall-prem .t-wall-table tbody tr:nth-child(even) td { background: #f8fafc; }
+
+        .t-wall-table td {
+            text-align: center;
+            vertical-align: middle;
+            padding: 3px 2px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            border-right: 1px solid rgba(148, 163, 184, 0.12);
+            line-height: 1.08;
+        }
+        .t-wall-prem .t-wall-table td { border-color: #e2e8f0; }
+
+        .t-wall-team-cell {
+            text-align: left !important;
+            padding: 4px 10px !important;
+            font-weight: 900;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .t-wall-prem .t-wall-team-cell { background: #37003c !important; color: #ffffff; border-bottom-color: rgba(255,255,255,0.14) !important; }
+        .t-wall-dark .t-wall-team-cell { background: #111827 !important; color: #f8fafc; }
+        .t-wall-royal .t-wall-team-cell { background: #0f1b4c !important; color: #f8fafc; }
+        .t-wall-gold .t-wall-team-cell { background: #1c1917 !important; color: #fef3c7; }
+
+        .t-wall-team-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .t-wall-team-inner img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .t-wall-team-inner span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .t-wall-opp {
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            display: block;
+        }
+        .t-wall-prem .t-wall-opp { color: #2b0633; }
+        .t-wall-ha {
+            font-size: 10.5px;
+            font-weight: 700;
+            opacity: 0.68;
+            display: block;
+            margin-top: 1px;
+        }
+        .t-wall-score {
+            display: inline-block;
+            margin-top: 2px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+        }
+        .t-wall-score.is-w { background: rgba(22, 163, 74, 0.18); color: #15803d; }
+        .t-wall-score.is-d { background: rgba(148, 163, 184, 0.22); color: #475569; }
+        .t-wall-score.is-l { background: rgba(220, 38, 38, 0.16); color: #dc2626; }
+        .t-wall-dark .t-wall-score.is-w, .t-wall-royal .t-wall-score.is-w, .t-wall-gold .t-wall-score.is-w { color: #4ade80; }
+        .t-wall-dark .t-wall-score.is-d, .t-wall-royal .t-wall-score.is-d, .t-wall-gold .t-wall-score.is-d { color: #cbd5e1; }
+        .t-wall-dark .t-wall-score.is-l, .t-wall-royal .t-wall-score.is-l, .t-wall-gold .t-wall-score.is-l { color: #f87171; }
+
+        .t-wall-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0 6px;
+        }
+        .t-wall-prem .t-wall-foot { color: #2b0633; }
+        .t-wall-dark .t-wall-foot, .t-wall-royal .t-wall-foot, .t-wall-gold .t-wall-foot { color: rgba(255,255,255,0.92); }
+
+        .is-compact-wall .t-wall-team-inner img { width: 19px; height: 19px; }
+        .is-compact-wall .t-wall-team-cell { font-size: 11.5px; padding: 2px 7px !important; }
+        .is-compact-wall .t-wall-opp { font-size: 11px; }
+        .is-compact-wall .t-wall-ha { font-size: 9px; }
+        .is-compact-wall .t-wall-score { font-size: 8.5px; padding: 1px 4px; }
+        .is-dense-wall .t-wall-table thead th { font-size: 10px; height: 28px; }
+        .is-dense-wall .t-wall-team-inner img { width: 15px; height: 15px; }
+        .is-dense-wall .t-wall-team-cell { font-size: 10px; padding: 1px 5px !important; }
+        .is-dense-wall .t-wall-opp { font-size: 9px; }
+        .is-dense-wall .t-wall-ha { font-size: 7.5px; }
+        .is-dense-wall .t-wall-score { font-size: 7.5px; padding: 0 3px; }
     </style>
 </head>
 <body>
@@ -1204,6 +1414,7 @@
                     <button type="button" class="seg-btn type-btn active" id="btn-type-result" onclick="setType('result')">Result</button>
                     <button type="button" class="seg-btn type-btn" id="btn-type-fixture" onclick="setType('fixture')">Fixture</button>
                     <button type="button" class="seg-btn type-btn" id="btn-type-standings" onclick="setType('standings')">Standings</button>
+                    <button type="button" class="seg-btn type-btn" id="btn-type-wallchart" onclick="setType('wallchart')">Wall Chart</button>
                 </div>
             </div>
 
@@ -1451,6 +1662,13 @@
             { id: 't-table-gold', name: 'Gold Trophy', swatch: 'linear-gradient(135deg,#09090b 55%,#f59e0b 55%)' }
         ];
 
+        const WALLCHART_THEMES = [
+            { id: 't-wall-prem', name: 'Premier Neon', swatch: 'linear-gradient(135deg,#37003c 45%,#00ff87 100%)' },
+            { id: 't-wall-dark', name: 'Broadcast Dark', swatch: 'linear-gradient(135deg,#090d14 55%,#22c55e 55%)' },
+            { id: 't-wall-royal', name: 'UCL Midnight', swatch: 'linear-gradient(135deg,#070d26 55%,#38bdf8 55%)' },
+            { id: 't-wall-gold', name: 'Gold League', swatch: 'linear-gradient(135deg,#09090b 55%,#f59e0b 55%)' }
+        ];
+
         const THEMES = {
             result: {
                 single: [
@@ -1479,6 +1697,10 @@
             standings: {
                 single: STANDINGS_THEMES,
                 multiple: STANDINGS_THEMES
+            },
+            wallchart: {
+                single: WALLCHART_THEMES,
+                multiple: WALLCHART_THEMES
             }
         };
 
@@ -1597,11 +1819,11 @@
         });
 
         function syncControlVisibility() {
-            const isStandings = currentType === 'standings';
-            document.getElementById('selection-mode-section').style.display = isStandings ? 'none' : 'flex';
-            document.getElementById('match-picker-section').style.display = isStandings ? 'none' : 'flex';
+            const isFullLeagueGraphic = currentType === 'standings' || currentType === 'wallchart';
+            document.getElementById('selection-mode-section').style.display = isFullLeagueGraphic ? 'none' : 'flex';
+            document.getElementById('match-picker-section').style.display = isFullLeagueGraphic ? 'none' : 'flex';
             const selAllBtn = document.getElementById('btn-select-mw');
-            if (selAllBtn) selAllBtn.style.display = (!isStandings && currentSelectionMode === 'multiple') ? 'inline-flex' : 'none';
+            if (selAllBtn) selAllBtn.style.display = (!isFullLeagueGraphic && currentSelectionMode === 'multiple') ? 'inline-flex' : 'none';
         }
 
         window.setType = (type) => {
@@ -1636,7 +1858,7 @@
         };
 
         function updateThemeButtons() {
-            const modeKey = currentType === 'standings' ? 'single' : currentSelectionMode;
+            const modeKey = (currentType === 'standings' || currentType === 'wallchart') ? 'single' : currentSelectionMode;
             const themes = THEMES[currentType]?.[modeKey] || [];
             if (themes.length > 0 && !themes.some(t => t.id === currentTheme)) currentTheme = themes[0].id;
             document.getElementById('theme-buttons').innerHTML = themes.map(t => `
@@ -1660,7 +1882,7 @@
         }
 
         function applyAutoGraphicType(matches = []) {
-            if (currentType === 'standings' || !matches || matches.length === 0) return;
+            if (currentType === 'standings' || currentType === 'wallchart' || !matches || matches.length === 0) return;
             const detected = detectGraphicTypeFromMatches(matches);
             if (detected !== currentType) {
                 currentType = detected;
@@ -1941,7 +2163,8 @@
             const stage = document.getElementById('preview-stage');
             const mount = document.getElementById('theme-mount');
             if (!area || !stage || !mount) return;
-            const hasCanvasChild = !!mount.querySelector(':scope > div[class^="t-"]');
+            const canvasChild = mount.querySelector(':scope > div[class^="t-"]');
+            const hasCanvasChild = !!canvasChild;
             stage.classList.toggle('is-empty', !hasCanvasChild);
             if (!hasCanvasChild) {
                 stage.style.width = 'auto';
@@ -1952,16 +2175,18 @@
                 mount.style.transform = 'none';
                 return;
             }
+            const baseW = Number(canvasChild.dataset.canvasW) || 1080;
+            const baseH = Number(canvasChild.dataset.canvasH) || 1080;
             mount.style.position = 'absolute';
-            mount.style.width = '1080px';
-            mount.style.height = '1080px';
+            mount.style.width = `${baseW}px`;
+            mount.style.height = `${baseH}px`;
             const padX = window.innerWidth <= 900 ? 32 : 56;
             const padY = window.innerWidth <= 900 ? 78 : 88;
             const availW = Math.max(240, area.clientWidth - padX);
             const availH = Math.max(240, area.clientHeight - padY);
-            const scale = Math.min(1, availW / 1080, availH / 1080);
-            stage.style.width = `${Math.round(1080 * scale)}px`;
-            stage.style.height = `${Math.round(1080 * scale)}px`;
+            const scale = Math.min(1, availW / baseW, availH / baseH);
+            stage.style.width = `${Math.round(baseW * scale)}px`;
+            stage.style.height = `${Math.round(baseH * scale)}px`;
             mount.style.transform = `scale(${scale})`;
         };
 
@@ -2020,6 +2245,128 @@
             const showLogo = document.getElementById('opt-show-logo')?.checked !== false;
             const selTourneyId = document.getElementById('tourney-select')?.value || '';
             const activeTourney = tournamentMetaMap[selTourneyId] || null;
+
+            // ===== LEAGUE FIXTURES WALL CHART MODE (1600x900) =====
+            if (currentType === 'wallchart') {
+                if (!selTourneyId) {
+                    mount.innerHTML = `<div class="empty-canvas-card"><strong>Select a Tournament</strong><p>Choose a league tournament from the left panel to generate the full season Fixtures Wall Chart.</p></div>`;
+                    if (metaBar) metaBar.innerText = '1600 × 900 • Fixtures Wall Chart';
+                    fitPreviewScale();
+                    return;
+                }
+                const officialMatches = allMatches
+                    .filter(m => m.tournamentId === selTourneyId && m.isOfficial !== false && m.teamA?.id && m.teamB?.id && m.teamA.id !== 'TBD' && m.teamB.id !== 'TBD')
+                    .sort(compareMatchesByDateTime);
+
+                const teamMap = new Map();
+                const getTeamCode = (t) => {
+                    const custom = String(t?.shortName || t?.abbr || '').trim().toUpperCase();
+                    if (custom) return custom.slice(0, 4);
+                    const words = String(t?.name || 'TEA').trim().split(/\s+/).filter(Boolean);
+                    if (words.length >= 3) return (words[0][0] + words[1][0] + words[2][0]).toUpperCase();
+                    if (words.length === 2) return (words[0].slice(0, 2) + words[1][0]).toUpperCase();
+                    return String(t?.name || 'TEA').slice(0, 3).toUpperCase();
+                };
+                tournamentTeams.forEach((t) => {
+                    if (!t?.id) return;
+                    teamMap.set(t.id, { id: t.id, name: t.name || 'Team', code: getTeamCode(t), logo: t.logo || 'logo.png' });
+                });
+                officialMatches.forEach((m) => {
+                    if (m.teamA?.id && !teamMap.has(m.teamA.id)) teamMap.set(m.teamA.id, { id: m.teamA.id, name: m.teamA.name || 'Team A', code: getTeamCode(m.teamA), logo: m.teamA.logo || 'logo.png' });
+                    if (m.teamB?.id && !teamMap.has(m.teamB.id)) teamMap.set(m.teamB.id, { id: m.teamB.id, name: m.teamB.name || 'Team B', code: getTeamCode(m.teamB), logo: m.teamB.logo || 'logo.png' });
+                });
+                const teams = [...teamMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+
+                const roundMap = new Map();
+                officialMatches.forEach((m) => {
+                    const rInfo = getMatchRoundInfo(m);
+                    const key = rInfo.key || 'mw-0';
+                    if (!roundMap.has(key)) {
+                        roundMap.set(key, { key, order: rInfo.order ?? 9999, num: rInfo.num || null, short: rInfo.short || rInfo.label || '', matches: [] });
+                    }
+                    roundMap.get(key).matches.push(m);
+                });
+                const rounds = [...roundMap.values()].sort((a, b) => (a.order - b.order) || a.key.localeCompare(b.key));
+
+                if (teams.length === 0 || rounds.length === 0) {
+                    mount.innerHTML = `<div class="empty-canvas-card"><strong>No League Fixtures Yet</strong><p>Generate the league draw or schedule official tournament matches to populate the Fixtures Wall Chart.</p></div>`;
+                    if (metaBar) metaBar.innerText = '1600 × 900 • Fixtures Wall Chart';
+                    fitPreviewScale();
+                    return;
+                }
+
+                const tName = activeTourney?.name || 'SCOREPO LEAGUE';
+                const seasonTxt = activeTourney?.season ? `${activeTourney.season} Fixtures Wall Chart` : 'Fixtures Wall Chart';
+                const headerInput = document.getElementById('header-text');
+                const subInput = document.getElementById('sub-info');
+                if (headerInput) headerInput.placeholder = `Auto: ${tName}`;
+                if (subInput) subInput.placeholder = `Auto: ${seasonTxt}`;
+                const headerText = headerInput?.value.trim() || tName;
+                const subInfoText = subInput?.value.trim() || seasonTxt;
+                const tLogoHtml = (showLogo && activeTourney?.logo) ? `<img src="${escapeHtml(activeTourney.logo)}">` : '';
+
+                const densityClass = (teams.length >= 16 || rounds.length >= 22)
+                    ? 'is-dense-wall'
+                    : ((teams.length >= 11 || rounds.length >= 13) ? 'is-compact-wall' : '');
+                const teamColW = teams.length >= 16 ? 132 : (rounds.length >= 18 ? 148 : 184);
+
+                let headHtml = `<th style="width:${teamColW}px; text-align:left; padding-left:12px;">CLUB</th>`;
+                rounds.forEach((r, idx) => {
+                    const colLabel = r.num ? String(r.num) : (r.short ? r.short.replace(/^MW\s*/i, '') : String(idx + 1));
+                    headHtml += `<th>${escapeHtml(colLabel)}</th>`;
+                });
+
+                let bodyHtml = '';
+                teams.forEach((team) => {
+                    let rowCells = `<td class="t-wall-team-cell"><div class="t-wall-team-inner"><img src="${escapeHtml(team.logo)}"><span>${escapeHtml(rounds.length >= 20 ? team.code : team.name)}</span></div></td>`;
+                    rounds.forEach((r) => {
+                        const match = r.matches.find((m) => m.teamA?.id === team.id || m.teamB?.id === team.id);
+                        if (!match) {
+                            rowCells += `<td style="opacity:0.35; font-weight:700;">—</td>`;
+                            return;
+                        }
+                        const isHome = match.teamA?.id === team.id;
+                        const oppObj = isHome ? match.teamB : match.teamA;
+                        const oppMeta = teamMap.get(oppObj?.id) || { code: getTeamCode(oppObj) };
+                        const isDone = match.status === 'FINISHED' || match.status === 'FT';
+                        let scoreHtml = '';
+                        if (isDone) {
+                            const myG = Number(isHome ? match.scoreA : match.scoreB) || 0;
+                            const opG = Number(isHome ? match.scoreB : match.scoreA) || 0;
+                            const resCls = myG > opG ? 'is-w' : (myG < opG ? 'is-l' : 'is-d');
+                            scoreHtml = `<span class="t-wall-score ${resCls}">${myG}-${opG}</span>`;
+                        }
+                        rowCells += `<td><span class="t-wall-opp">${escapeHtml(oppMeta.code)}</span><span class="t-wall-ha">(${isHome ? 'H' : 'A'})</span>${scoreHtml}</td>`;
+                    });
+                    bodyHtml += `<tr>${rowCells}</tr>`;
+                });
+
+                const wallTheme = WALLCHART_THEMES.some(t => t.id === currentTheme) ? currentTheme : 't-wall-prem';
+                mount.innerHTML = `<div class="${wallTheme} ${densityClass}" data-canvas-w="1600" data-canvas-h="900">
+                    <div class="t-wall-header">
+                        <div class="t-wall-brand">
+                            ${tLogoHtml}
+                            <div class="t-wall-title">${escapeHtml(headerText)}<span>${escapeHtml(subInfoText)}</span></div>
+                        </div>
+                        <div class="t-wall-subpill">${teams.length} CLUBS • ${rounds.length} MATCHWEEKS • ${officialMatches.length} FIXTURES</div>
+                    </div>
+                    <div class="t-wall-frame">
+                        <div class="t-wall-sheet">
+                            <table class="t-wall-table">
+                                <thead><tr>${headHtml}</tr></thead>
+                                <tbody>${bodyHtml}</tbody>
+                            </table>
+                        </div>
+                        <div class="t-wall-foot">
+                            <span>(H) HOME &nbsp;•&nbsp; (A) AWAY &nbsp;•&nbsp; FULL LEAGUE SCHEDULE</span>
+                            <span>SCOREPO LIVE</span>
+                        </div>
+                    </div>
+                </div>`;
+                if (metaBar) metaBar.innerText = `1600 × 900 • Wall Chart (${teams.length} Teams, ${rounds.length} Rounds)`;
+                fitPreviewScale();
+                return;
+            }
 
             // ===== STANDINGS GRAPHIC MODE =====
             if (currentType === 'standings') {
@@ -2706,12 +3053,14 @@
             if (!node) return;
             const btn = document.getElementById('btn-download-png');
             const lbl = document.getElementById('btn-download-label');
+            const baseW = Number(node.dataset.canvasW) || 1080;
+            const baseH = Number(node.dataset.canvasH) || 1080;
             if (btn) btn.disabled = true;
-            if (lbl) lbl.innerText = 'Rendering 2160×2160 PNG...';
+            if (lbl) lbl.innerText = `Rendering ${baseW * 2}×${baseH * 2} PNG...`;
 
             // Render an offscreen 1:1 unscaled clone so the preview never flickers during export
             const sandbox = document.createElement('div');
-            sandbox.style.cssText = 'position:fixed; left:-99999px; top:0; width:1080px; height:1080px; overflow:hidden; pointer-events:none;';
+            sandbox.style.cssText = `position:fixed; left:-99999px; top:0; width:${baseW}px; height:${baseH}px; overflow:hidden; pointer-events:none;`;
             const clone = node.cloneNode(true);
             sandbox.appendChild(clone);
             document.body.appendChild(sandbox);
@@ -2721,7 +3070,7 @@
                     await document.fonts.ready;
                 }
                 await normalizeCloneImagesForExport(clone);
-                const c = await html2canvas(clone, { scale: 2, useCORS: true, width: 1080, height: 1080, backgroundColor: null });
+                const c = await html2canvas(clone, { scale: 2, useCORS: true, width: baseW, height: baseH, backgroundColor: null });
                 const slug = (document.getElementById('sub-info')?.value.trim() || document.getElementById('header-text')?.value.trim() || currentType)
                     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'graphic';
                 const l = document.createElement('a');
