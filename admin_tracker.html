@@ -3510,46 +3510,74 @@
         };
         async function hydrateSquad(team) {
             const key = `squad${team}`;
-            const hasExistingSquad = Array.isArray(matchData[key]) && matchData[key].length;
+            const hasExistingSquad = Array.isArray(matchData[key]) && matchData[key].length > 0;
             if (hasExistingSquad) {
                 matchData[key] = matchData[key].map(clonePlayer);
             }
             const teamObj = matchData[`team${team}`];
             const teamId = teamObj ? teamObj.id : null;
-            if(teamId && teamId !== 'TBD' && teamId !== 'undefined' && teamId !== 'null') {
+            let td = null;
+            if (teamId && teamId !== 'TBD' && teamId !== 'undefined' && teamId !== 'null') {
                 try {
                     const teamDoc = await getDoc(doc(db, "teams", teamId));
-                    if(teamDoc && teamDoc.exists()) {
-                        const td = teamDoc.data();
-                        teamKitMeta[team] = {
-                            formation: td.formation || '',
-                            coach: String(td.coach || '').trim(),
-                            jerseyColor: td.jerseyColor || '',
-                            jerseyColorSecondary: td.jerseyColorSecondary || '',
-                            jerseyImage: td.jerseyImage || null
-                        };
-                        if (!hasExistingSquad) {
-                            matchData[key] = (td.roster || []).map(clonePlayer);
-                        } else {
-                            // Enrich squad entries with saved images / positions if missing
-                            const byName = new Map((td.roster || []).map(r => [String(r.name || '').trim().toLowerCase(), r]));
-                            matchData[key] = matchData[key].map(p => {
-                                const src = byName.get(String(p.name || '').trim().toLowerCase());
-                                if (!src) return p;
-                                return {
-                                    ...p,
-                                    image: p.image || src.image || null,
-                                    x: p.x ?? src.x ?? null,
-                                    y: p.y ?? src.y ?? null,
-                                    starter: p.starter || Boolean(src.starter),
-                                    pos: (p.pos && p.pos !== 'SUB') ? p.pos : (src.pos || p.pos)
-                                };
-                            });
-                        }
-                        return;
-                    }
+                    if (teamDoc && teamDoc.exists()) td = teamDoc.data();
                 } catch (e) {
                     console.warn("Failed to fetch team doc for " + teamId, e);
+                }
+            }
+            // Fallback: look up team by tournamentId + name if teamId was missing or stale
+            if (!td && teamObj?.name && teamObj.name !== 'TBD' && matchData?.tournamentId) {
+                try {
+                    const qSnap = await getDocs(query(collection(db, "teams"), where("tournamentId", "==", matchData.tournamentId)));
+                    const targetName = String(teamObj.name || '').trim().toLowerCase();
+                    const found = qSnap.docs.find((d) => String(d.data()?.name || '').trim().toLowerCase() === targetName);
+                    if (found) td = found.data();
+                } catch (e) {
+                    console.warn("Fallback team lookup failed for " + teamObj.name, e);
+                }
+            }
+            if (td) {
+                teamKitMeta[team] = {
+                    formation: td.formation || '',
+                    coach: String(td.coach || '').trim(),
+                    jerseyColor: td.jerseyColor || '',
+                    jerseyColorSecondary: td.jerseyColorSecondary || '',
+                    jerseyImage: td.jerseyImage || null
+                };
+                const liveRoster = Array.isArray(td.roster) ? td.roster.map(clonePlayer) : [];
+                const isPreMatchUnconfirmed = (matchData.status === 'Pending' || !matchData.status) && !matchData[`lineup${team}`]?.confirmed;
+                if (liveRoster.length > 0) {
+                    if (!hasExistingSquad || isPreMatchUnconfirmed) {
+                        // Pre-match unconfirmed: always reflect the latest registered squad from Teams
+                        matchData[key] = liveRoster;
+                    } else {
+                        // Live or confirmed match: enrich existing entries AND append any newly registered players
+                        const byName = new Map(liveRoster.map(r => [String(r.name || '').trim().toLowerCase(), r]));
+                        const seen = new Set();
+                        const merged = matchData[key].map(p => {
+                            const norm = String(p.name || '').trim().toLowerCase();
+                            seen.add(norm);
+                            const src = byName.get(norm);
+                            if (!src) return p;
+                            return {
+                                ...p,
+                                image: p.image || src.image || null,
+                                x: p.x ?? src.x ?? null,
+                                y: p.y ?? src.y ?? null,
+                                starter: p.starter || Boolean(src.starter),
+                                pos: (p.pos && p.pos !== 'SUB' && p.pos !== 'POS') ? p.pos : (src.pos || p.pos)
+                            };
+                        });
+                        liveRoster.forEach(src => {
+                            const norm = String(src.name || '').trim().toLowerCase();
+                            if (norm && !seen.has(norm)) {
+                                seen.add(norm);
+                                merged.push(src);
+                            }
+                        });
+                        matchData[key] = merged;
+                    }
+                    return;
                 }
             }
             if (!hasExistingSquad) {
@@ -3724,6 +3752,12 @@
                             matchData.commentary = latest.commentary || matchData.commentary;
                             matchData.subsEvents = latest.subsEvents || matchData.subsEvents;
 
+                            if (Array.isArray(latest.squadA) && latest.squadA.length > 0 && JSON.stringify(latest.squadA) !== JSON.stringify(matchData.squadA)) {
+                                matchData.squadA = latest.squadA.map(clonePlayer);
+                            }
+                            if (Array.isArray(latest.squadB) && latest.squadB.length > 0 && JSON.stringify(latest.squadB) !== JSON.stringify(matchData.squadB)) {
+                                matchData.squadB = latest.squadB.map(clonePlayer);
+                            }
                             if (JSON.stringify(latest.lineupA) !== JSON.stringify(matchData.lineupA)) {
                                 matchData.lineupA = normalizeLineup(latest.lineupA);
                             }
@@ -4053,7 +4087,8 @@
         let currentLeTeam = 'A';
         let tempLineup = { A: { starters: [], subs: [] }, B: { starters: [], subs: [] } };
 
-        window.openLineupEditor = () => {
+        window.openLineupEditor = async () => {
+            await Promise.all([hydrateSquad('A'), hydrateSquad('B')]);
             const ppt = getRequiredStarters();
             const buildTeamState = (team) => {
                 const rawLineup = matchData[`lineup${team}`];
@@ -4061,14 +4096,25 @@
                 let subs = JSON.parse(JSON.stringify(rawLineup.subs || []));
                 let formation = rawLineup.formation || teamKitMeta[team]?.formation || '';
                 let coach = String(rawLineup.coach || matchData[`team${team}`]?.coach || teamKitMeta[team]?.coach || '').trim();
+                const fullSquad = getAvailableSquad(team);
                 if (!rawLineup.confirmed && starters.length === 0) {
-                    const fullSquad = getAvailableSquad(team);
                     const seeded = seedDefaultStartersFromSquad(fullSquad, ppt, formation, clonePlayer);
                     if (seeded.length > 0) {
                         starters = seeded;
                         const sNames = new Set(starters.map((s) => s.name));
                         subs = fullSquad.filter((p) => !sNames.has(p.name));
+                    } else {
+                        subs = fullSquad;
                     }
+                } else {
+                    const existingNames = new Set([...starters, ...subs].map((p) => String(p.name || '').trim().toLowerCase()));
+                    fullSquad.forEach((p) => {
+                        const norm = String(p.name || '').trim().toLowerCase();
+                        if (norm && !existingNames.has(norm)) {
+                            existingNames.add(norm);
+                            subs.push(clonePlayer(p));
+                        }
+                    });
                 }
                 return { starters, subs, formation, coach };
             };

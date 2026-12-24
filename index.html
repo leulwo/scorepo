@@ -368,6 +368,7 @@
                     <span id="mc-kickoff-wrap" style="display:none; flex-direction:column; align-items:center; gap:4px; line-height:1.15; text-align:center;">
                         <span id="mc-kickoff-time" style="font-size:28px; font-weight:900; letter-spacing:-0.03em; color:var(--text-primary); font-variant-numeric:tabular-nums;">VS</span>
                         <span id="mc-kickoff-date" style="font-size:12px; font-weight:600; color:var(--text-secondary); letter-spacing:0.01em;"></span>
+                        <span id="mc-kickoff-countdown" class="mc-kickoff-countdown" style="display:none;"></span>
                     </span>
                     <span id="mc-pens" style="font-size:18px; color:var(--text-muted); display:none;">(0) - (0)</span>
                 </div>
@@ -2631,17 +2632,49 @@
         };
         const parseTimeValue = (raw = '') => {
             const clean = cleanMatchTime(raw);
-            let timeToken = clean.split(' ').pop() || '';
-            if (!/^\d{1,2}:\d{2}$/.test(timeToken)) return null;
-            const [hours, minutes] = timeToken.split(':').map(Number);
-            if (Number.isNaN(hours) || Number.isNaN(minutes)) return null;
+            if (!clean || clean === 'TBD') return null;
+            const m = clean.match(/(\d{1,2}):(\d{2})(?:\s*([AP]M))?/i);
+            if (!m) return null;
+            let hours = Number(m[1]);
+            const minutes = Number(m[2]);
+            const meridiem = m[3] ? m[3].toUpperCase() : '';
+            if (Number.isNaN(hours) || Number.isNaN(minutes) || minutes < 0 || minutes > 59) return null;
+            if (meridiem === 'PM' && hours < 12) hours += 12;
+            if (meridiem === 'AM' && hours === 12) hours = 0;
+            if (hours < 0 || hours > 23) return null;
             return { hours, minutes };
         };
         const parseKickoffDate = (match) => {
             if (!match?.matchDate) return null;
             const parsedTime = parseTimeValue(match.timeInfo || '');
             if (!parsedTime) return null;
-            return new Date(`${match.matchDate}T${String(parsedTime.hours).padStart(2, '0')}:${String(parsedTime.minutes).padStart(2, '0')}:00`);
+            const dt = new Date(`${match.matchDate}T${String(parsedTime.hours).padStart(2, '0')}:${String(parsedTime.minutes).padStart(2, '0')}:00`);
+            return Number.isNaN(dt.getTime()) ? null : dt;
+        };
+        const formatMatchCountdown = (kickoffMs, mode = 'card') => {
+            if (!Number.isFinite(kickoffMs)) return null;
+            const diffMs = kickoffMs - Date.now();
+            if (diffMs <= 0) {
+                if (diffMs > -15 * 60 * 1000) {
+                    return { text: mode === 'center' ? 'Kickoff soon' : 'Soon', urgent: true };
+                }
+                return null;
+            }
+            const totalSec = Math.floor(diffMs / 1000);
+            const days = Math.floor(totalSec / 86400);
+            const hours = Math.floor((totalSec % 86400) / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            const pad2 = (n) => String(n).padStart(2, '0');
+            const urgent = totalSec < 3600;
+            if (mode === 'center') {
+                if (days >= 1) return { text: `Starts in ${days}d ${pad2(hours)}h ${pad2(mins)}m`, urgent: false };
+                if (hours >= 1) return { text: `Starts in ${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`, urgent: false };
+                return { text: `Starts in ${pad2(mins)}:${pad2(secs)}`, urgent: true };
+            }
+            if (days >= 1) return { text: `in ${days}d ${hours}h`, urgent: false };
+            if (hours >= 1) return { text: `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`, urgent: false };
+            return { text: `${pad2(mins)}:${pad2(secs)}`, urgent: true };
         };
         async function ensureNotificationPermission(actionText = 'enable notifications') {
             if (!('Notification' in window)) {
@@ -5988,17 +6021,26 @@
                     const relatedMatches = allMatches.filter(m => m.teamA?.id === targetTeamId || m.teamB?.id === targetTeamId);
                     Promise.all(relatedMatches.map((m) => {
                         const patch = {};
+                        const isPending = m.status === 'Pending' || !m.status;
                         if (m.teamA?.id === targetTeamId) {
                             patch['teamA.name'] = teamName;
                             patch['teamA.shortName'] = teamShortName;
                             patch['teamA.coach'] = teamCoach;
                             if (logoBase64) patch['teamA.logo'] = logoBase64;
+                            if (isPending) {
+                                patch['squadA'] = roster;
+                                if (!m.lineupA?.confirmed) patch['lineupA.coach'] = teamCoach;
+                            }
                         }
                         if (m.teamB?.id === targetTeamId) {
                             patch['teamB.name'] = teamName;
                             patch['teamB.shortName'] = teamShortName;
                             patch['teamB.coach'] = teamCoach;
                             if (logoBase64) patch['teamB.logo'] = logoBase64;
+                            if (isPending) {
+                                patch['squadB'] = roster;
+                                if (!m.lineupB?.confirmed) patch['lineupB.coach'] = teamCoach;
+                            }
                         }
                         return Object.keys(patch).length > 0 ? updateDoc(doc(db, "matches", m.id), patch).catch(() => {}) : null;
                     })).catch(() => {});
@@ -6709,13 +6751,25 @@
 
         setInterval(() => {
             const clocks = document.querySelectorAll('.live-match-clock');
-            if (clocks.length === 0) return;
             clocks.forEach(clock => {
                 const matchId = clock.getAttribute('data-match-id');
                 const match = allMatches.find(m => m.id === matchId);
                 if (match && match.clockStartedAt && !['Pending', 'HT', 'FT', 'PEN', 'FINISHED'].includes(match.status)) {
                     clock.innerText = getDisplayMinute(match.status, match.rawSeconds, match);
                 }
+            });
+            const countdowns = document.querySelectorAll('.match-countdown[data-kickoff-ts], .mc-kickoff-countdown[data-kickoff-ts]');
+            countdowns.forEach(el => {
+                const ts = Number(el.getAttribute('data-kickoff-ts'));
+                const mode = el.getAttribute('data-cd-mode') || 'card';
+                const cd = formatMatchCountdown(ts, mode);
+                if (!cd) {
+                    el.style.display = 'none';
+                    return;
+                }
+                el.style.display = '';
+                if (el.innerText !== cd.text) el.innerText = cd.text;
+                el.classList.toggle('is-soon', cd.urgent);
             });
         }, 1000);
 
@@ -6760,6 +6814,14 @@
             let minuteHtml = isLive && displayMin 
                 ? `<div class="live-match-clock match-minute" data-match-id="${m.id}">${displayMin}</div>` 
                 : '';
+            if (!isLive && !isFinished) {
+                const kickoffDt = parseKickoffDate(m);
+                const kickoffMs = kickoffDt ? kickoffDt.getTime() : NaN;
+                const cd = formatMatchCountdown(kickoffMs, 'card');
+                if (cd) {
+                    minuteHtml = `<div class="match-countdown${cd.urgent ? ' is-soon' : ''}" data-kickoff-ts="${kickoffMs}" data-cd-mode="card">${escapeHtml(cd.text)}</div>`;
+                }
+            }
 
             let penTxt = m.status === 'PEN' || (isFinished && (m.penalties?.A > 0 || m.penalties?.B > 0)) 
                 ? `<div class="pen-score">(Pen: ${m.penalties.A} - ${m.penalties.B})</div>` 
@@ -7779,6 +7841,7 @@
                 const kickoffWrap = document.getElementById('mc-kickoff-wrap');
                 const kickoffTimeEl = document.getElementById('mc-kickoff-time');
                 const kickoffDateEl = document.getElementById('mc-kickoff-date');
+                const kickoffCountdownEl = document.getElementById('mc-kickoff-countdown');
                 const mcClockEl = document.getElementById('mc-clock');
                 if (m.status === 'Pending') {
                     if (scoreWrap) scoreWrap.style.display = 'none';
@@ -7792,6 +7855,21 @@
                         kickoffDateEl.innerText = dateTxt;
                         kickoffDateEl.style.display = dateTxt ? '' : 'none';
                     }
+                    if (kickoffCountdownEl) {
+                        const kickoffDt = parseKickoffDate(m);
+                        const kickoffMs = kickoffDt ? kickoffDt.getTime() : NaN;
+                        const cd = formatMatchCountdown(kickoffMs, 'center');
+                        if (cd) {
+                            kickoffCountdownEl.setAttribute('data-kickoff-ts', String(kickoffMs));
+                            kickoffCountdownEl.setAttribute('data-cd-mode', 'center');
+                            kickoffCountdownEl.innerText = cd.text;
+                            kickoffCountdownEl.classList.toggle('is-soon', cd.urgent);
+                            kickoffCountdownEl.style.display = 'inline-flex';
+                        } else {
+                            kickoffCountdownEl.removeAttribute('data-kickoff-ts');
+                            kickoffCountdownEl.style.display = 'none';
+                        }
+                    }
                     if (mcClockEl) {
                         mcClockEl.innerText = '';
                         mcClockEl.style.display = 'none';
@@ -7801,6 +7879,10 @@
                 } else {
                     if (scoreWrap) scoreWrap.style.display = '';
                     if (kickoffWrap) kickoffWrap.style.display = 'none';
+                    if (kickoffCountdownEl) {
+                        kickoffCountdownEl.removeAttribute('data-kickoff-ts');
+                        kickoffCountdownEl.style.display = 'none';
+                    }
                     if (mcClockEl) mcClockEl.style.display = '';
                     document.getElementById('mc-score-a').innerText = m.scoreA || 0; document.getElementById('mc-score-b').innerText = m.scoreB || 0;
                     if (isLiveMatch(m)) {
