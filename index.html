@@ -5774,6 +5774,7 @@
             const div = document.createElement('div');
             div.className = 'roster-row';
             div.dataset.rid = rid;
+            div.dataset.originalName = String(name || '').trim();
             div.dataset.img = imgData || '';
             div.dataset.pos = cleanPos;
             div.dataset.x = extra.x !== null && extra.x !== undefined ? String(extra.x) : '';
@@ -5960,8 +5961,13 @@
                 const tournamentId = document.getElementById('team-t-id').value;
                 if (!ensureTournamentAccess(tournamentId)) return;
                 syncRosterRowBadges();
+                const playerRenames = new Map();
                 let promises = Array.from(document.querySelectorAll('.roster-row')).map(async row => {
                     let n = row.querySelector('.r-name').value.trim();
+                    let origName = String(row.dataset.originalName || '').trim();
+                    if (origName && n && origName.toLowerCase() !== n.toLowerCase()) {
+                        playerRenames.set(origName.toLowerCase(), { oldName: origName, newName: n });
+                    }
                     let p = (row.dataset.pos && row.dataset.pos !== 'SUB' && row.dataset.pos !== 'POS') ? row.dataset.pos : '';
                     let isStarter = row.dataset.starter === 'true';
                     let c = row.querySelector('.r-cap-btn')?.dataset.captain === 'true';
@@ -6017,7 +6023,133 @@
                     const targetTeamId = editingTeamId;
                     await updateDoc(doc(db, "teams", targetTeamId), data);
                     closeTeamModal();
-                    showSuccess("Squad updated.");
+                    showSuccess(playerRenames.size > 0 ? "Squad updated & renamed players synced across matches." : "Squad updated.");
+
+                    const mapRenamedValue = (val) => {
+                        if (typeof val !== 'string' || !val.trim()) return { val, changed: false };
+                        const trimmed = val.trim();
+                        const ogMatch = trimmed.match(/^(.*?)\s*\(OG\)$/i);
+                        const base = ogMatch ? ogMatch[1].trim() : trimmed;
+                        const hit = playerRenames.get(base.toLowerCase());
+                        if (!hit) return { val, changed: false };
+                        const next = ogMatch ? `${hit.newName} (OG)` : hit.newName;
+                        return { val: next, changed: next !== val };
+                    };
+
+                    const renameEventArray = (arr) => {
+                        if (!Array.isArray(arr)) return { arr, changed: false };
+                        let changed = false;
+                        const next = arr.map((item) => {
+                            if (typeof item === 'string') {
+                                const r = mapRenamedValue(item);
+                                if (r.changed) changed = true;
+                                return r.val;
+                            }
+                            if (item && typeof item === 'object') {
+                                let itemChanged = false;
+                                const copy = { ...item };
+                                ['name', 'assist', 'player', 'in', 'out', 'playerIn', 'playerOut'].forEach((k) => {
+                                    if (typeof copy[k] === 'string') {
+                                        const r = mapRenamedValue(copy[k]);
+                                        if (r.changed) { copy[k] = r.val; itemChanged = true; }
+                                    }
+                                });
+                                if (itemChanged) changed = true;
+                                return itemChanged ? copy : item;
+                            }
+                            return item;
+                        });
+                        return { arr: changed ? next : arr, changed };
+                    };
+
+                    const renameRosterArr = (arr) => {
+                        if (!Array.isArray(arr)) return { arr, changed: false };
+                        let changed = false;
+                        const next = arr.map((p) => {
+                            if (!p || typeof p.name !== 'string') return p;
+                            const r = mapRenamedValue(p.name);
+                            if (!r.changed) return p;
+                            changed = true;
+                            return { ...p, name: r.val };
+                        });
+                        return { arr: changed ? next : arr, changed };
+                    };
+
+                    const applyPlayerRenamesToPatch = (m, side, patch) => {
+                        if (playerRenames.size === 0) return;
+                        const oppSide = side === 'A' ? 'B' : 'A';
+                        const statKeys = ['scorers', 'goals', 'yellows', 'reds', 'fouls', 'offsides', 'chances', 'bigChances', 'touchesBox', 'passes', 'tackles', 'blocks'];
+                        const teamStats = m.stats?.[side];
+                        if (teamStats && typeof teamStats === 'object') {
+                            statKeys.forEach((k) => {
+                                if (Array.isArray(teamStats[k])) {
+                                    const res = renameEventArray(teamStats[k]);
+                                    if (res.changed) patch[`stats.${side}.${k}`] = res.arr;
+                                }
+                            });
+                        }
+                        // Also check opponent scorers/goals for Own Goals credited under this player's old name
+                        const oppStats = m.stats?.[oppSide];
+                        if (oppStats && typeof oppStats === 'object') {
+                            ['scorers', 'goals'].forEach((k) => {
+                                if (Array.isArray(oppStats[k])) {
+                                    const res = renameEventArray(oppStats[k]);
+                                    if (res.changed) patch[`stats.${oppSide}.${k}`] = res.arr;
+                                }
+                            });
+                        }
+                        // Lineup & Squad
+                        const lineup = m[`lineup${side}`];
+                        if (lineup && typeof lineup === 'object') {
+                            const sRes = renameRosterArr(lineup.starters);
+                            const bRes = renameRosterArr(lineup.subs);
+                            if (sRes.changed) patch[`lineup${side}.starters`] = sRes.arr;
+                            if (bRes.changed) patch[`lineup${side}.subs`] = bRes.arr;
+                        }
+                        if (!patch[`squad${side}`] && Array.isArray(m[`squad${side}`])) {
+                            const sqRes = renameRosterArr(m[`squad${side}`]);
+                            if (sqRes.changed) patch[`squad${side}`] = sqRes.arr;
+                        }
+                        // Subs & Penalty Events
+                        if (Array.isArray(m.subsEvents?.[side])) {
+                            const subRes = renameEventArray(m.subsEvents[side]);
+                            if (subRes.changed) patch[`subsEvents.${side}`] = subRes.arr;
+                        }
+                        if (Array.isArray(m.penaltyEvents?.[side])) {
+                            const penRes = renameEventArray(m.penaltyEvents[side]);
+                            if (penRes.changed) patch[`penaltyEvents.${side}`] = penRes.arr;
+                        }
+                        // Ratings map
+                        if (m.ratings && typeof m.ratings === 'object') {
+                            let ratingsChanged = false;
+                            const nextRatings = { ...m.ratings };
+                            Object.keys(m.ratings).forEach((rKey) => {
+                                const r = mapRenamedValue(rKey);
+                                if (r.changed) {
+                                    const oldVal = nextRatings[rKey];
+                                    const existingNew = nextRatings[r.val];
+                                    if (existingNew && typeof existingNew === 'object' && oldVal && typeof oldVal === 'object') {
+                                        nextRatings[r.val] = {
+                                            sum: (Number(existingNew.sum) || 0) + (Number(oldVal.sum) || 0),
+                                            votes: (Number(existingNew.votes) || 0) + (Number(oldVal.votes) || 0),
+                                            modifier: (Number(existingNew.modifier) || 0) + (Number(oldVal.modifier) || 0)
+                                        };
+                                    } else {
+                                        nextRatings[r.val] = oldVal;
+                                    }
+                                    delete nextRatings[rKey];
+                                    ratingsChanged = true;
+                                }
+                            });
+                            if (ratingsChanged) patch['ratings'] = nextRatings;
+                        }
+                        // MOTM
+                        if (typeof m.motm === 'string' && m.motm.trim()) {
+                            const motmRes = mapRenamedValue(m.motm);
+                            if (motmRes.changed) patch['motm'] = motmRes.val;
+                        }
+                    };
+
                     const relatedMatches = allMatches.filter(m => m.teamA?.id === targetTeamId || m.teamB?.id === targetTeamId);
                     Promise.all(relatedMatches.map((m) => {
                         const patch = {};
@@ -6031,6 +6163,7 @@
                                 patch['squadA'] = roster;
                                 if (!m.lineupA?.confirmed) patch['lineupA.coach'] = teamCoach;
                             }
+                            applyPlayerRenamesToPatch(m, 'A', patch);
                         }
                         if (m.teamB?.id === targetTeamId) {
                             patch['teamB.name'] = teamName;
@@ -6041,6 +6174,7 @@
                                 patch['squadB'] = roster;
                                 if (!m.lineupB?.confirmed) patch['lineupB.coach'] = teamCoach;
                             }
+                            applyPlayerRenamesToPatch(m, 'B', patch);
                         }
                         return Object.keys(patch).length > 0 ? updateDoc(doc(db, "matches", m.id), patch).catch(() => {}) : null;
                     })).catch(() => {});
