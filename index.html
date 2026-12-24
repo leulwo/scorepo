@@ -6048,7 +6048,7 @@
                             if (item && typeof item === 'object') {
                                 let itemChanged = false;
                                 const copy = { ...item };
-                                ['name', 'assist', 'player', 'in', 'out', 'playerIn', 'playerOut'].forEach((k) => {
+                                ['name', 'playerName', 'assist', 'player', 'in', 'out', 'playerIn', 'playerOut'].forEach((k) => {
                                     if (typeof copy[k] === 'string') {
                                         const r = mapRenamedValue(copy[k]);
                                         if (r.changed) { copy[k] = r.val; itemChanged = true; }
@@ -6142,6 +6142,11 @@
                                 }
                             });
                             if (ratingsChanged) patch['ratings'] = nextRatings;
+                        }
+                        // Timeline (used by Graphics Generator)
+                        if (Array.isArray(m.timeline) && m.timeline.length > 0) {
+                            const tlRes = renameEventArray(m.timeline);
+                            if (tlRes.changed) patch['timeline'] = tlRes.arr;
                         }
                         // MOTM
                         if (typeof m.motm === 'string' && m.motm.trim()) {
