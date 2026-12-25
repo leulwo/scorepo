@@ -1187,6 +1187,8 @@
                 <button type="button" id="ff-pick-a" onclick="selectForfeitSide('A')" style="margin:0; padding:12px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg-surface-2); color:var(--text-primary); font-weight:700; font-size:13px; cursor:pointer; text-align:center;">Team A</button>
                 <button type="button" id="ff-pick-b" onclick="selectForfeitSide('B')" style="margin:0; padding:12px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg-surface-2); color:var(--text-primary); font-weight:700; font-size:13px; cursor:pointer; text-align:center;">Team B</button>
             </div>
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Awarded Goals (to non-forfeiting team)</label>
+            <input type="number" id="ff-goals" value="3" min="1" max="15" oninput="if(window._forfeitSide) selectForfeitSide(window._forfeitSide)" style="margin-bottom:10px;">
             <div id="ff-preview" style="padding:10px 12px; border-radius:10px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); font-size:12.5px; font-weight:700; color:var(--text-primary); margin-bottom:12px; text-align:center;">Select a team above</div>
             <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Reason (Optional)</label>
             <input type="text" id="ff-reason" placeholder="e.g. No-show, Walkover, Insufficient players" style="margin-bottom:14px;">
@@ -3370,6 +3372,7 @@
             const m = window.currentMatch;
             if (!m) return;
             pendingForfeitSide = side;
+            window._forfeitSide = side;
             const btnA = document.getElementById('ff-pick-a');
             const btnB = document.getElementById('ff-pick-b');
             [ [btnA, 'A'], [btnB, 'B'] ].forEach(([btn, s]) => {
@@ -3379,11 +3382,15 @@
                 btn.style.background = active ? 'rgba(239,68,68,0.14)' : 'var(--bg-surface-2)';
                 btn.style.color = active ? '#ef4444' : 'var(--text-primary)';
             });
-            const award = getEffectiveForfeitGoals(m);
+            const inputGoals = parseInt(document.getElementById('ff-goals')?.value, 10);
+            const award = (Number.isFinite(inputGoals) && inputGoals >= 1 && inputGoals <= 15) ? inputGoals : getEffectiveForfeitGoals(m);
             const nameA = m.teamA?.name || 'Team A';
             const nameB = m.teamB?.name || 'Team B';
-            const finalA = side === 'A' ? 0 : Math.max(Number(m.scoreA || 0), award);
-            const finalB = side === 'B' ? 0 : Math.max(Number(m.scoreB || 0), award);
+            const wasAlreadyForfeit = Boolean(m.forfeitedBy);
+            const baseA = wasAlreadyForfeit ? 0 : Number(m.scoreA || 0);
+            const baseB = wasAlreadyForfeit ? 0 : Number(m.scoreB || 0);
+            const finalA = side === 'A' ? 0 : Math.max(baseA, award);
+            const finalB = side === 'B' ? 0 : Math.max(baseB, award);
             const winnerName = side === 'A' ? nameB : nameA;
             const loserName = side === 'A' ? nameA : nameB;
             const previewEl = document.getElementById('ff-preview');
@@ -3394,11 +3401,17 @@
         window.openForfeitMatchModal = () => {
             const m = window.currentMatch;
             if (!m || !ensureTournamentAccess(m.tournamentId)) return;
-            if (isFinishedMatch(m)) return showWarning("This match is already finished.");
-            pendingForfeitSide = null;
+            pendingForfeitSide = m.forfeitedBy || null;
+            window._forfeitSide = pendingForfeitSide;
             const award = getEffectiveForfeitGoals(m);
+            const goalsEl = document.getElementById('ff-goals');
+            if (goalsEl) goalsEl.value = String(award);
             const desc = document.getElementById('ff-desc');
-            if (desc) desc.innerText = `Select the team that forfeited. The opposing team will be awarded a ${award}-0 win (tournament setting) and the match will end as Full Time.`;
+            if (desc) {
+                desc.innerText = isFinishedMatch(m)
+                    ? `This match is currently Full Time (${m.scoreA ?? 0}-${m.scoreB ?? 0}). Select the forfeiting team to override Full Time with a ${award}-0 forfeit result.`
+                    : `Select the team that forfeited. The opposing team will be awarded a ${award}-0 win (tournament setting) and the match will end as Full Time.`;
+            }
             const btnA = document.getElementById('ff-pick-a');
             const btnB = document.getElementById('ff-pick-b');
             if (btnA) { btnA.innerText = m.teamA?.name || 'Team A'; btnA.style.borderColor = 'var(--border)'; btnA.style.background = 'var(--bg-surface-2)'; btnA.style.color = 'var(--text-primary)'; }
@@ -3406,7 +3419,8 @@
             const previewEl = document.getElementById('ff-preview');
             if (previewEl) previewEl.innerText = 'Select the forfeiting team above';
             const reasonEl = document.getElementById('ff-reason');
-            if (reasonEl) reasonEl.value = '';
+            if (reasonEl) reasonEl.value = m.forfeitReason || '';
+            if (pendingForfeitSide) window.selectForfeitSide(pendingForfeitSide);
             document.getElementById('modal-forfeit-match').style.display = 'flex';
         };
         window.confirmForfeitMatch = async () => {
@@ -3417,10 +3431,14 @@
             const prevTxt = btn ? btn.innerText : 'Confirm Forfeit';
             if (btn) { btn.disabled = true; btn.innerText = 'Applying...'; }
             try {
-                const award = getEffectiveForfeitGoals(m);
+                const inputGoals = parseInt(document.getElementById('ff-goals')?.value, 10);
+                const award = (Number.isFinite(inputGoals) && inputGoals >= 1 && inputGoals <= 15) ? inputGoals : getEffectiveForfeitGoals(m);
                 const side = pendingForfeitSide;
-                const finalA = side === 'A' ? 0 : Math.max(Number(m.scoreA || 0), award);
-                const finalB = side === 'B' ? 0 : Math.max(Number(m.scoreB || 0), award);
+                const wasAlreadyForfeit = Boolean(m.forfeitedBy);
+                const baseA = wasAlreadyForfeit ? 0 : Number(m.scoreA || 0);
+                const baseB = wasAlreadyForfeit ? 0 : Number(m.scoreB || 0);
+                const finalA = side === 'A' ? 0 : Math.max(baseA, award);
+                const finalB = side === 'B' ? 0 : Math.max(baseB, award);
                 const forfeitingName = side === 'A' ? (m.teamA?.name || 'Team A') : (m.teamB?.name || 'Team B');
                 const winningName = side === 'A' ? (m.teamB?.name || 'Team B') : (m.teamA?.name || 'Team A');
                 const reason = (document.getElementById('ff-reason')?.value || '').trim() || 'Forfeit / Walkover';
@@ -8369,7 +8387,7 @@
             if (adminWrap) adminWrap.style.display = canManage ? 'flex' : 'none';
             if (btnAssign) btnAssign.style.display = 'none';
             if (btnEditMatch) btnEditMatch.style.display = isOrg ? 'inline-flex' : 'none';
-            if (btnForfeit) btnForfeit.style.display = (isOrg && !isFinishedMatch(m)) ? 'inline-flex' : 'none';
+            if (btnForfeit) btnForfeit.style.display = isOrg ? 'inline-flex' : 'none';
             if (btnDel) btnDel.style.display = isOrg ? 'inline-flex' : 'none';
             if (btnGraphic) btnGraphic.style.display = isOrg ? 'inline-flex' : 'none';
             if (btnTrack) {
