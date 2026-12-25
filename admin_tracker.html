@@ -1722,6 +1722,7 @@
                 <div class="clock-controls-row" id="clock-controls">
                     <button type="button" class="ctrl-btn ctrl-btn-primary" onclick="toggleClock()" id="clock-toggle-btn">Start Clock</button>
                     <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="advancePhase()" id="phase-btn">Next Phase</button>
+                    <button type="button" class="ctrl-btn ctrl-btn-danger" onclick="openForfeitModal()" id="forfeit-btn" title="Award match by forfeit">Forfeit</button>
                 </div>
             </div>
             <div class="team-score-wrapper" style="flex-direction:row-reverse; text-align:right;"><img id="scoreB-logo" class="scoreboard-logo" alt=""><div id="scoreB-name">Team B</div></div>
@@ -2178,6 +2179,7 @@
     </div>
 
     <div id="motm-modal" class="modal"><div class="modal-content"><h2 style="margin-top:0;">Assign MOTM</h2><p style="font-size:13px; color:var(--text-sub); margin-top:-6px;">The match is finished. Select Man of the Match.</p><select id="motm-select"></select><button onclick="confirmMOTM()">Confirm Full Time</button></div></div>
+<div id="forfeit-modal" class="modal"><div class="modal-content" style="max-width:440px; text-align:left;"><h2 style="margin-top:0; color:#ef4444;">Forfeit Match</h2><p id="ctrl-ff-desc" style="font-size:13px; color:var(--text-sub); margin-top:-4px; line-height:1.45;">Select which team forfeited. The opposing team will be awarded the configured walkover score and the match will end as Full Time.</p><div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;"><button type="button" id="ctrl-ff-pick-a" onclick="selectCtrlForfeitSide('A')" style="margin:0; padding:12px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg-surface-2); color:var(--text-main); font-weight:700; font-size:13px; cursor:pointer;">Team A</button><button type="button" id="ctrl-ff-pick-b" onclick="selectCtrlForfeitSide('B')" style="margin:0; padding:12px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg-surface-2); color:var(--text-main); font-weight:700; font-size:13px; cursor:pointer;">Team B</button></div><div id="ctrl-ff-preview" style="padding:10px 12px; border-radius:10px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); font-size:12.5px; font-weight:700; color:var(--text-main); margin-bottom:12px; text-align:center;">Select the forfeiting team above</div><label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Reason (Optional)</label><input type="text" id="ctrl-ff-reason" placeholder="e.g. No-show, Walked off" style="margin-bottom:12px;"><div style="display:flex; gap:8px;"><button type="button" id="ctrl-ff-confirm" onclick="confirmForfeit()" style="background:#dc2626; color:#fff; font-weight:800; flex:1;">Confirm Forfeit</button><button type="button" onclick="document.getElementById('forfeit-modal').style.display='none'" style="background:var(--bg-surface-2); color:var(--text-main); width:auto; padding:0 16px;">Cancel</button></div></div></div>
     
     <div id="sub-modal" class="modal">
         <div class="modal-content">
@@ -3405,9 +3407,12 @@
                 yellowAccum: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 0 : 0,
                 ptsWin: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 3 : 0,
                 ptsDraw: ['group_stage', 'league', 'swiss'].includes(typeKey) ? 1 : 0,
+                forfeitGoals: 3,
                 maxSquad: 20
             };
-            return { ...defaults, ...(existing || {}) };
+            const merged = { ...defaults, ...(existing || {}) };
+            merged.forfeitGoals = Math.max(1, Math.min(15, parseInt(merged.forfeitGoals, 10) || 3));
+            return merged;
         };
         const getMatchTypeKey = () => normalizeTournamentType(matchData?.tournamentTypeKey || matchData?.tournamentPhase);
         const getMatchSettings = () => buildTournamentSettings(getMatchTypeKey(), matchData?.settingsSnapshot || {});
@@ -4566,7 +4571,7 @@
             } catch(e) { console.error(e); showError("Failed to advance phase: " + e.message); }
         }
 
-        async function triggerEndMatch() {
+        async function advanceKnockoutBracketIfNeeded() {
             // Auto Advance Knockout Bracket (Only if official, has a node, and not already advanced)
             if (!matchData.bracketAdvanced && matchData.isOfficial && matchData.bracketNode && (matchData.bracketNode.startsWith('R') || matchData.bracketNode.startsWith('W') || matchData.bracketNode.startsWith('L') || matchData.bracketNode.startsWith('GF') || matchData.bracketNode.startsWith('TP'))) {
                 let winner = null;
@@ -4655,7 +4660,10 @@
                     } catch(e) { console.error("Bracket update error: ", e); }
                 }
             }
+        }
 
+        async function triggerEndMatch() {
+            await advanceKnockoutBracketIfNeeded();
             const sel = document.getElementById('motm-select'); sel.innerHTML = '';
             const optA = document.createElement('optgroup'); optA.label = matchData.teamA.name; matchData.lineupA.starters.forEach(p=>{if(p.name) optA.appendChild(new Option(p.name, p.name))}); sel.appendChild(optA);
             const optB = document.createElement('optgroup'); optB.label = matchData.teamB.name; matchData.lineupB.starters.forEach(p=>{if(p.name) optB.appendChild(new Option(p.name, p.name))}); sel.appendChild(optB);
@@ -4684,6 +4692,113 @@
             });
             showSuccess("Match ended. MOTM saved and bracket updated.");
         }
+
+        let ctrlForfeitSide = null;
+        let ctrlForfeitGoals = 3;
+        window.selectCtrlForfeitSide = (side) => {
+            if (!matchData) return;
+            ctrlForfeitSide = side;
+            const btnA = document.getElementById('ctrl-ff-pick-a');
+            const btnB = document.getElementById('ctrl-ff-pick-b');
+            [ [btnA, 'A'], [btnB, 'B'] ].forEach(([btn, s]) => {
+                if (!btn) return;
+                const active = s === side;
+                btn.style.borderColor = active ? '#ef4444' : 'var(--border)';
+                btn.style.background = active ? 'rgba(239,68,68,0.14)' : 'var(--bg-surface-2)';
+                btn.style.color = active ? '#ef4444' : 'var(--text-main)';
+            });
+            const nameA = matchData.teamA?.name || 'Team A';
+            const nameB = matchData.teamB?.name || 'Team B';
+            const finalA = side === 'A' ? 0 : Math.max(Number(matchData.scoreA || 0), ctrlForfeitGoals);
+            const finalB = side === 'B' ? 0 : Math.max(Number(matchData.scoreB || 0), ctrlForfeitGoals);
+            const winnerName = side === 'A' ? nameB : nameA;
+            const loserName = side === 'A' ? nameA : nameB;
+            const prev = document.getElementById('ctrl-ff-preview');
+            if (prev) prev.innerText = `${loserName} forfeits → ${nameA} ${finalA} - ${finalB} ${nameB} (${winnerName} wins)`;
+        };
+        window.openForfeitModal = async () => {
+            if (!hasMatchWriteAccess()) return showWarning("Permission denied: You do not have write access for this match.");
+            if (!matchData) return;
+            if (['FINISHED', 'FT'].includes(matchData.status)) return showWarning("Match is already finished.");
+            ctrlForfeitSide = null;
+            ctrlForfeitGoals = Math.max(1, Math.min(15, parseInt(getMatchSettings()?.forfeitGoals, 10) || 3));
+            if (matchData.tournamentId) {
+                try {
+                    const tDoc = await getDoc(doc(db, "tournaments", matchData.tournamentId));
+                    const liveVal = tDoc.exists() ? tDoc.data()?.settings?.forfeitGoals : null;
+                    if (liveVal !== undefined && liveVal !== null && liveVal !== '') {
+                        ctrlForfeitGoals = Math.max(1, Math.min(15, parseInt(liveVal, 10) || 3));
+                    }
+                } catch (_) {}
+            }
+            const desc = document.getElementById('ctrl-ff-desc');
+            if (desc) desc.innerText = `Select which team forfeited. The opposing team will be awarded a ${ctrlForfeitGoals}-0 win (tournament setting) and the match will end as Full Time.`;
+            const btnA = document.getElementById('ctrl-ff-pick-a');
+            const btnB = document.getElementById('ctrl-ff-pick-b');
+            if (btnA) { btnA.innerText = matchData.teamA?.name || 'Team A'; btnA.style.borderColor = 'var(--border)'; btnA.style.background = 'var(--bg-surface-2)'; btnA.style.color = 'var(--text-main)'; }
+            if (btnB) { btnB.innerText = matchData.teamB?.name || 'Team B'; btnB.style.borderColor = 'var(--border)'; btnB.style.background = 'var(--bg-surface-2)'; btnB.style.color = 'var(--text-main)'; }
+            const prev = document.getElementById('ctrl-ff-preview');
+            if (prev) prev.innerText = 'Select the forfeiting team above';
+            const reasonEl = document.getElementById('ctrl-ff-reason');
+            if (reasonEl) reasonEl.value = '';
+            document.getElementById('forfeit-modal').style.display = 'flex';
+        };
+        window.confirmForfeit = async () => {
+            if (!hasMatchWriteAccess()) return showWarning("Permission denied: You do not have write access for this match.");
+            if (!ctrlForfeitSide) return showWarning("Please select which team forfeited.");
+            const btn = document.getElementById('ctrl-ff-confirm');
+            const prevTxt = btn ? btn.innerText : 'Confirm Forfeit';
+            if (btn) { btn.disabled = true; btn.innerText = 'Applying...'; }
+            try {
+                const side = ctrlForfeitSide;
+                const finalA = side === 'A' ? 0 : Math.max(Number(matchData.scoreA || 0), ctrlForfeitGoals);
+                const finalB = side === 'B' ? 0 : Math.max(Number(matchData.scoreB || 0), ctrlForfeitGoals);
+                const forfeitingName = side === 'A' ? (matchData.teamA?.name || 'Team A') : (matchData.teamB?.name || 'Team B');
+                const winningName = side === 'A' ? (matchData.teamB?.name || 'Team B') : (matchData.teamA?.name || 'Team A');
+                const reason = (document.getElementById('ctrl-ff-reason')?.value || '').trim() || 'Forfeit / Walkover';
+                matchSeconds = computeLiveMatchSeconds(matchData);
+                isClockRunning = false;
+                stopAdminClockInterval();
+                matchData.status = 'FINISHED';
+                matchData.scoreA = finalA;
+                matchData.scoreB = finalB;
+                matchData.clockStartedAt = null;
+                matchData.rawSeconds = matchSeconds;
+                matchData.forfeitedBy = side;
+                matchData.forfeitTeamName = forfeitingName;
+                matchData.forfeitGoals = ctrlForfeitGoals;
+                matchData.forfeitReason = reason;
+                const commEntry = {
+                    time: 'FT',
+                    text: `FORFEIT: ${forfeitingName} forfeited (${reason}). Awarded ${finalA}-${finalB} victory to ${winningName}.`,
+                    type: 'forfeit',
+                    timestamp: Date.now()
+                };
+                await updateDoc(doc(db, "matches", matchId), {
+                    status: 'FINISHED',
+                    scoreA: finalA,
+                    scoreB: finalB,
+                    rawSeconds: matchSeconds,
+                    clockStartedAt: null,
+                    forfeitedBy: side,
+                    forfeitTeamName: forfeitingName,
+                    forfeitGoals: ctrlForfeitGoals,
+                    forfeitReason: reason,
+                    commentary: arrayUnion(commEntry)
+                });
+                await advanceKnockoutBracketIfNeeded();
+                document.getElementById('forfeit-modal').style.display = 'none';
+                document.getElementById('clock-controls').style.display = 'none';
+                document.getElementById('match-phase-badge').innerText = 'FT • FORFEIT';
+                updateStatDisplays();
+                showSuccess(`Match forfeited by ${forfeitingName}. Final score: ${finalA}-${finalB}.`);
+            } catch (e) {
+                console.error(e);
+                showError("Failed to forfeit match: " + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = prevTxt; }
+            }
+        };
 
         // --- STAT CONTROLS & EVENTS ---
         let defaultStatKeys = [...DEFAULT_STAT_KEYS];

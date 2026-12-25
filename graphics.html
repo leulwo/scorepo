@@ -2199,7 +2199,13 @@
                 if (goals.length > 0) return goals.map(g => `${escapeHtml(g.playerName || g.name || '')}${fmtMin(g.minute)}`).join('<br>');
             }
             const scorers = m.stats?.[side]?.scorers || [];
-            return scorers.map(g => `${escapeHtml(g.name || g.playerName || '')}${fmtMin(g.minute)}`).join('<br>');
+            if (scorers.length > 0) {
+                return scorers.map(g => `${escapeHtml(g.name || g.playerName || '')}${fmtMin(g.minute)}`).join('<br>');
+            }
+            if (m.forfeitedBy && m.forfeitedBy !== side) {
+                return 'Awarded (Forfeit)';
+            }
+            return '';
         };
 
         const getPenaltyLabel = (m) => {
