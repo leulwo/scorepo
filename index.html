@@ -8327,6 +8327,21 @@
                     return layout;
                 }
 
+                // Precompute highest match rating across both teams so Top Rated gets the blue badge
+                let topMatchRating = null;
+                if (!m.forfeitedBy && m.status && m.status !== 'Pending') {
+                    ['A', 'B'].forEach((sSide) => {
+                        const l = m[`lineup${sSide}`] || {};
+                        [...(l.starters || []), ...(l.subs || [])].forEach((pl) => {
+                            if (!pl?.name) return;
+                            const val = computePlayerMatchRating(m, pl.name, sSide, pl.pos);
+                            if (val !== null && (topMatchRating === null || val > topMatchRating)) {
+                                topMatchRating = val;
+                            }
+                        });
+                    });
+                }
+
                 const buildPitch = (lObj, tName, logo, side, teamId) => {
                     if (!lObj?.confirmed || !Array.isArray(lObj.starters) || lObj.starters.length === 0) {
                         return `<div class="empty-lineup">Lineup not confirmed yet.</div>`;
@@ -8351,7 +8366,8 @@
                         if (!p.name) return;
                         const avgNum = computePlayerMatchRating(m, p.name, side, p.pos);
                         const avg = avgNum !== null ? avgNum.toFixed(1) : '-';
-                        const ratingBg = getRatingColor(avgNum);
+                        const isTopRated = avgNum !== null && topMatchRating !== null && avgNum === topMatchRating;
+                        const ratingBg = getRatingColor(avgNum, isTopRated);
                         let pImg = teamData?.roster?.find(x => x.name === p.name)?.image || logo;
                         
                         let px = (p.x !== null && p.x !== undefined && Number.isFinite(Number(p.x))) ? Number(p.x) : 50;
@@ -8380,7 +8396,8 @@
                         if (!p.name) return;
                         const subNum = computePlayerMatchRating(m, p.name, side, p.pos);
                         const avg = subNum !== null ? subNum.toFixed(1) : '-';
-                        const badgeStyle = subNum !== null ? `style="background:${getRatingColor(subNum)}; color:#fff; border-color:transparent;"` : '';
+                        const isSubTop = subNum !== null && topMatchRating !== null && subNum === topMatchRating;
+                        const badgeStyle = subNum !== null ? `style="background:${getRatingColor(subNum, isSubTop)}; color:#fff; border-color:transparent;"` : '';
                         html += `<div class="player-row" onclick="openPlayerProfile('${p.name}', '${tName}')"><span style="display:inline-flex; align-items:center; gap:10px; font-weight:700; font-size:14px;"><span class="tp-roster-pos">${escapeHtml(p.pos || 'SUB')}</span><span style="color:var(--text-primary);">${escapeHtml(p.name)}${p.isCap ? ' <span class="cap-icon">C</span>' : ''}</span>${getPlayerIcons(p.name, side, m)}</span><span class="rating-badge" ${badgeStyle}>★ ${avg}</span></div>`;
                     });
                     return html;

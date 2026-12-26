@@ -11,10 +11,10 @@ function getPositionGroup(pos = '') {
     return 'MID';
 }
 
-export function getRatingColor(rating) {
+export function getRatingColor(rating, isTopRated = false) {
     if (rating === null || rating === undefined || Number.isNaN(Number(rating))) return '#94a3b8';
+    if (isTopRated) return '#2563eb';
     const r = Number(rating);
-    if (r >= 8.5) return '#2563eb';
     if (r >= 7.0) return '#10b981';
     if (r >= 6.0) return '#f59e0b';
     return '#ef4444';
