@@ -2251,7 +2251,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { initializeFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, arrayUnion, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, addDoc, increment, arrayUnion, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
         import { createDirectorEngine, escapeHtml } from "./director_engine.js";
         import {
             POSITION_COORDS,
@@ -2272,7 +2272,16 @@
         } from "./match_stats_logic.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
-        const auth = getAuth(app); const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        const auth = getAuth(app);
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+                experimentalAutoDetectLongPolling: true
+            });
+        } catch (_) {
+            db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        }
 
         const urlParams = new URLSearchParams(window.location.search);
         const matchId = urlParams.get('id');
@@ -3545,6 +3554,9 @@
                 }
             }
             if (td) {
+                if (td.logo && matchData[`team${team}`]) {
+                    matchData[`team${team}`].logo = td.logo;
+                }
                 teamKitMeta[team] = {
                     formation: td.formation || '',
                     coach: String(td.coach || '').trim(),
@@ -4591,7 +4603,7 @@
                 if(winner) { 
                     try {
                         const cleanParticipant = (participant) => ({
-                            team: { id: participant.id, name: participant.name, shortName: participant.shortName || participant.abbr || "", logo: participant.logo || "" },
+                            team: { id: participant.id, name: participant.name, shortName: participant.shortName || participant.abbr || "", logo: (typeof participant.logo === 'string' && !participant.logo.startsWith('data:')) ? participant.logo : "" },
                             roster: (participant.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false }))
                         });
                         const upsertParticipant = async (nodeId, slot, participant) => {

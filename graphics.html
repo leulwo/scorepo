@@ -1483,11 +1483,19 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { initializeFirestore, collection, getDocs, query, orderBy, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, orderBy, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
         const auth = getAuth(app);
-        const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+                experimentalAutoDetectLongPolling: true
+            });
+        } catch (_) {
+            db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        }
 
         const applySavedUiTheme = () => {
             let t = localStorage.getItem('scoreapp-theme') || 'light';
@@ -2092,6 +2100,7 @@
                 }
             }
 
+            const teamLogoMap = {};
             try {
                 const tQuery = tId
                     ? query(collection(db, "teams"), where("tournamentId", "==", tId))
@@ -2104,6 +2113,7 @@
                     tournamentTeams.push({ id: d.id, ...td });
                     const code = String(td?.shortName || td?.abbr || '').trim().toUpperCase().slice(0, 5);
                     if (code) teamShortMap[d.id] = code;
+                    if (td?.logo) teamLogoMap[d.id] = td.logo;
                 });
             } catch (_) {}
 
@@ -2116,6 +2126,8 @@
             snap.forEach(d => {
                 const m = d.data();
                 m.id = d.id;
+                if (m.teamA?.id && teamLogoMap[m.teamA.id]) m.teamA.logo = teamLogoMap[m.teamA.id];
+                if (m.teamB?.id && teamLogoMap[m.teamB.id]) m.teamB.logo = teamLogoMap[m.teamB.id];
                 if (studioIsSuperAdmin || allowedTourneyIds.has(m.tournamentId)) {
                     allMatches.push(m);
                 }

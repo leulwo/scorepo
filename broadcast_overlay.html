@@ -1173,7 +1173,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { initializeFirestore, doc, onSnapshot, collection, getDoc, getDocs, query, orderBy, setDoc, updateDoc, deleteDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, collection, getDoc, getDocs, query, orderBy, setDoc, updateDoc, deleteDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
         import {
             getVideoEncodingTargets,
             applySdpBitrateHints,
@@ -1198,7 +1198,15 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+                experimentalAutoDetectLongPolling: true
+            });
+        } catch (_) {
+            db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        }
 
         // WebRTC Configuration with public Google STUN servers & pre-gathered ICE pool
         const rtcConfig = {
@@ -1526,27 +1534,37 @@
         }
 
         const teamShortCache = new Map();
+        const teamLogoCache = new Map();
         async function hydrateTeamShortNames(m) {
             if (!m) return;
             for (const side of ['teamA', 'teamB']) {
                 const t = m[side];
-                if (!t || !t.id || t.id === 'TBD' || t.shortName || t.abbr) continue;
-                if (teamShortCache.has(t.id)) {
-                    const cached = teamShortCache.get(t.id);
-                    if (cached) t.shortName = cached;
+                if (!t || !t.id || t.id === 'TBD') continue;
+                const needsShort = !t.shortName && !t.abbr;
+                const needsLogo = !t.logo;
+                if (!needsShort && !needsLogo) continue;
+                if (teamShortCache.has(t.id) && teamLogoCache.has(t.id)) {
+                    const cachedShort = teamShortCache.get(t.id);
+                    const cachedLogo = teamLogoCache.get(t.id);
+                    if (needsShort && cachedShort) t.shortName = cachedShort;
+                    if (needsLogo && cachedLogo) t.logo = cachedLogo;
                     continue;
                 }
-                teamShortCache.set(t.id, '');
+                if (!teamShortCache.has(t.id)) teamShortCache.set(t.id, '');
+                if (!teamLogoCache.has(t.id)) teamLogoCache.set(t.id, '');
                 try {
                     const snap = await getDoc(doc(db, "teams", t.id));
                     if (snap.exists()) {
-                        const code = String(snap.data()?.shortName || snap.data()?.abbr || '').trim().toUpperCase().slice(0, 5);
-                        if (code) {
-                            teamShortCache.set(t.id, code);
-                            if (currentMatch?.[side]?.id === t.id) {
-                                currentMatch[side].shortName = code;
-                                updateScoreboard(currentMatch);
-                            }
+                        const td = snap.data() || {};
+                        const code = String(td.shortName || td.abbr || '').trim().toUpperCase().slice(0, 5);
+                        const logo = String(td.logo || '').trim();
+                        if (code) teamShortCache.set(t.id, code);
+                        if (logo) teamLogoCache.set(t.id, logo);
+                        if (currentMatch?.[side]?.id === t.id) {
+                            let changed = false;
+                            if (code && !currentMatch[side].shortName) { currentMatch[side].shortName = code; changed = true; }
+                            if (logo && !currentMatch[side].logo) { currentMatch[side].logo = logo; changed = true; }
+                            if (changed) updateScoreboard(currentMatch);
                         }
                     }
                 } catch (_) {}
@@ -1557,6 +1575,8 @@
             const isFirstLoad = !currentMatch;
             if (m?.teamA?.id && !m.teamA.shortName && teamShortCache.get(m.teamA.id)) m.teamA.shortName = teamShortCache.get(m.teamA.id);
             if (m?.teamB?.id && !m.teamB.shortName && teamShortCache.get(m.teamB.id)) m.teamB.shortName = teamShortCache.get(m.teamB.id);
+            if (m?.teamA?.id && !m.teamA.logo && teamLogoCache.get(m.teamA.id)) m.teamA.logo = teamLogoCache.get(m.teamA.id);
+            if (m?.teamB?.id && !m.teamB.logo && teamLogoCache.get(m.teamB.id)) m.teamB.logo = teamLogoCache.get(m.teamB.id);
             currentMatch = m;
             hydrateTeamShortNames(m);
 

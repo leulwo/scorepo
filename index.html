@@ -2038,7 +2038,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { initializeFirestore, getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc, getDoc, setDoc, deleteDoc, increment, getDocs, where, FieldPath, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, onSnapshot, query, orderBy, limit, doc, updateDoc, getDoc, setDoc, deleteDoc, increment, getDocs, where, FieldPath, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
         import { generateTournamentDraw, isTournamentDrawLocked, summarizeDrawMath } from "./draw_engine.js";
         import {
             POSITION_COORDS,
@@ -2054,7 +2054,16 @@
         } from "./lineup_pitch.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
-        const auth = getAuth(app); const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        const auth = getAuth(app);
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+                experimentalAutoDetectLongPolling: true
+            });
+        } catch (_) {
+            db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        }
         window.db = db; window.auth = auth; window.addDoc = addDoc; window.collection = collection; window.doc = doc; window.updateDoc = updateDoc; window.setDoc = setDoc;
         window.createUserWithEmailAndPassword = createUserWithEmailAndPassword; window.signInWithEmailAndPassword = signInWithEmailAndPassword; window.sendPasswordResetEmail = sendPasswordResetEmail; window.sendEmailVerification = sendEmailVerification;
 
@@ -2208,6 +2217,12 @@
             : 0;
         const hasAnyPlayerStatData = (stats, keys = playerStatKeys) => keys.some((key) => (stats?.[key] || 0) > 0);
         const safeJsString = (value = '') => String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
+        const stripInlineLogo = (logo) => (typeof logo === 'string' && !logo.startsWith('data:')) ? logo : '';
+        const resolveTeamLogo = (teamObj) => {
+            if (!teamObj) return 'logo.png';
+            const live = teamObj.id ? allTeams.find((t) => t.id === teamObj.id) : null;
+            return live?.logo || teamObj.logo || 'logo.png';
+        };
         const isLiveMatch = (match) => !['Pending', 'FINISHED', 'FT'].includes(match.status) && !!match.status;
         const isFinishedMatch = (match) => ['FINISHED', 'FT'].includes(match.status);
         const isOwnGoalScorer = (ev) => Boolean(ev && ((typeof ev === 'object' && ev.isOg === true) || String(typeof ev === 'string' ? ev : ev.name || '').includes('(OG)')));
@@ -3821,7 +3836,7 @@
             await Promise.all(pairings.map(([tA, tB], index) => addDoc(collection(db, "matches"), {
                 tournamentId: tourney.id, tournamentName: tourney.name, tournamentPhase: tourney.typeLabel, tournamentTypeKey: 'swiss', bracketSize: 0, playersPerTeam: tourney.playersPerTeam || 9, isOfficial: true, bracketNode: `Swiss-${round}-M${index}`,
                 matchLabel: `Swiss Round ${round}`,
-                teamA: { id: tA.id, name: tA.name, logo: tA.logo || "" }, teamB: { id: tB.id, name: tB.name, logo: tB.logo || "" },
+                teamA: { id: tA.id, name: tA.name, logo: stripInlineLogo(tA.logo) }, teamB: { id: tB.id, name: tB.name, logo: stripInlineLogo(tB.logo) },
                 timeInfo: "TBD", matchDate: "", status: "Pending", rawSeconds: 0, scoreA: 0, scoreB: 0, penalties: { A: 0, B: 0 }, commentary: [], subsEvents: { A: [], B: [] },
                 stats: { A: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] }, B: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] } },
                 squadA: (tA.roster || []).map(p => ({ name: p.name, pos: p.pos, isCap: p.isCap || false })),
@@ -5564,8 +5579,8 @@
                         isOfficial: true,
                         bracketNode: fx.bracketNode || null,
                         matchLabel: fx.matchLabel || '',
-                        teamA: { id: fx.teamA.id, name: fx.teamA.name, shortName: fx.teamA.shortName || fx.teamA.abbr || "", logo: fx.teamA.logo || "" },
-                        teamB: { id: fx.teamB.id, name: fx.teamB.name, shortName: fx.teamB.shortName || fx.teamB.abbr || "", logo: fx.teamB.logo || "" },
+                        teamA: { id: fx.teamA.id, name: fx.teamA.name, shortName: fx.teamA.shortName || fx.teamA.abbr || "", logo: stripInlineLogo(fx.teamA.logo) },
+                        teamB: { id: fx.teamB.id, name: fx.teamB.name, shortName: fx.teamB.shortName || fx.teamB.abbr || "", logo: stripInlineLogo(fx.teamB.logo) },
                         timeInfo: fx.timeInfo || 'TBD',
                         matchDate: fx.matchDate || '',
                         status: "Pending",
@@ -6316,7 +6331,7 @@
                             patch['teamA.name'] = teamName;
                             patch['teamA.shortName'] = teamShortName;
                             patch['teamA.coach'] = teamCoach;
-                            if (logoBase64) patch['teamA.logo'] = logoBase64;
+                            if (logoBase64) patch['teamA.logo'] = stripInlineLogo(logoBase64);
                             if (isPending) {
                                 patch['squadA'] = roster;
                                 if (!m.lineupA?.confirmed) patch['lineupA.coach'] = teamCoach;
@@ -6327,7 +6342,7 @@
                             patch['teamB.name'] = teamName;
                             patch['teamB.shortName'] = teamShortName;
                             patch['teamB.coach'] = teamCoach;
-                            if (logoBase64) patch['teamB.logo'] = logoBase64;
+                            if (logoBase64) patch['teamB.logo'] = stripInlineLogo(logoBase64);
                             if (isPending) {
                                 patch['squadB'] = roster;
                                 if (!m.lineupB?.confirmed) patch['lineupB.coach'] = teamCoach;
@@ -6429,7 +6444,7 @@
                 const newMatchPayload = {
                     tournamentId: tourney.id, tournamentName: tourney.name, tournamentPhase: tourney.typeLabel, tournamentTypeKey: tournamentMeta.key, bracketSize: tourney.bracketSize || 4, playersPerTeam: ppt, isOfficial: isOfficial, bracketNode: isOfficial ? activeBracketNode : null,
                     matchLabel: isOfficial ? (document.getElementById('bm-label')?.value || '') : (document.getElementById('m-label')?.value || ''),
-                    teamA: { id: tA.id, name: tA.name, shortName: tA.shortName || tA.abbr || "", coach: tA.coach || "", logo: tA.logo || "" }, teamB: { id: tB.id, name: tB.name, shortName: tB.shortName || tB.abbr || "", coach: tB.coach || "", logo: tB.logo || "" },
+                    teamA: { id: tA.id, name: tA.name, shortName: tA.shortName || tA.abbr || "", coach: tA.coach || "", logo: stripInlineLogo(tA.logo) }, teamB: { id: tB.id, name: tB.name, shortName: tB.shortName || tB.abbr || "", coach: tB.coach || "", logo: stripInlineLogo(tB.logo) },
                     timeInfo: timeStr, matchDate: matchDate, status: "Pending", rawSeconds: 0, scoreA: 0, scoreB: 0, penalties: { A: 0, B: 0 }, commentary: [], subsEvents: { A: [], B: [] },
                     stats: { A: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] }, B: { shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0, yellows: [], reds: [], scorers: [] } },
                     squadA: cleanRosterA, squadB: cleanRosterB,
@@ -6988,7 +7003,7 @@
             document.querySelectorAll('#home-container .news-item').forEach(el => newsObserver.observe(el));
         };
 
-        onSnapshot(query(collection(db, "announcements")), snap => {
+        onSnapshot(query(collection(db, "announcements"), limit(40)), snap => {
             const nextAnnouncements = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
             if (previousAnnouncementIds.size > 0 && localStorage.getItem('notif_news') !== 'false') {
                 nextAnnouncements.forEach((item) => {
@@ -8025,8 +8040,8 @@
             const pctA = rawTotal === 0 ? 0 : Math.round(((votes.A || 0) / total) * 100);
             const pctD = rawTotal === 0 ? 0 : Math.round(((votes.D || 0) / total) * 100);
             const pctB = rawTotal === 0 ? 0 : Math.max(0, 100 - pctA - pctD);
-            const logoA = match.teamA?.logo || allTeams.find(t => t.id === match.teamA?.id)?.logo || 'logo.png';
-            const logoB = match.teamB?.logo || allTeams.find(t => t.id === match.teamB?.id)?.logo || 'logo.png';
+            const logoA = resolveTeamLogo(match.teamA);
+            const logoB = resolveTeamLogo(match.teamB);
             const option = (key, label, logoUrl, pct) => {
                 // Grow proportionally inside the flex row as votes increase while staying tappable at 0%
                 const flexWeight = rawTotal === 0 ? 1 : (0.55 + (pct / 100) * 2.4).toFixed(2);
@@ -8128,8 +8143,10 @@
                 let rBHtml = Array(rB).fill(`<div class="red-card-icon"></div>`).join('');
 
                 document.getElementById('mc-tourney-name').innerText = m.tournamentName + " • " + m.tournamentPhase;
-                document.getElementById('mc-logo-a').src = m.teamA.logo; document.getElementById('mc-name-a').innerHTML = `${m.teamA.name} ${rAHtml}`;
-                document.getElementById('mc-logo-b').src = m.teamB.logo; document.getElementById('mc-name-b').innerHTML = `${rBHtml} ${m.teamB.name}`;
+                const mcLogoA = resolveTeamLogo(m.teamA);
+                const mcLogoB = resolveTeamLogo(m.teamB);
+                document.getElementById('mc-logo-a').src = mcLogoA; document.getElementById('mc-name-a').innerHTML = `${m.teamA.name} ${rAHtml}`;
+                document.getElementById('mc-logo-b').src = mcLogoB; document.getElementById('mc-name-b').innerHTML = `${rBHtml} ${m.teamB.name}`;
 
                 const scoreWrap = document.getElementById('mc-score-wrap');
                 const kickoffWrap = document.getElementById('mc-kickoff-wrap');
@@ -8334,8 +8351,8 @@
                     return html;
                 }
 
-                document.getElementById('lineups-team-a').innerHTML = buildPitch(m.lineupA, m.teamA.name, m.teamA.logo, 'A', m.teamA.id);
-                document.getElementById('lineups-team-b').innerHTML = buildPitch(m.lineupB, m.teamB.name, m.teamB.logo, 'B', m.teamB.id);
+                document.getElementById('lineups-team-a').innerHTML = buildPitch(m.lineupA, m.teamA.name, mcLogoA, 'A', m.teamA.id);
+                document.getElementById('lineups-team-b').innerHTML = buildPitch(m.lineupB, m.teamB.name, mcLogoB, 'B', m.teamB.id);
 
                 // Match Timeline
                 let timeline = [];
