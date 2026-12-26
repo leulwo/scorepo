@@ -2052,6 +2052,7 @@
             applyFormationToLineup,
             renderInteractivePitch
         } from "./lineup_pitch.js";
+        import { computePlayerMatchRating, getRatingColor } from "./match_stats_logic.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
         const auth = getAuth(app);
@@ -3675,21 +3676,35 @@
                         });
                     });
 
-                    // Accumulate match ratings ONCE per match (not twice per side!)
-                    if (m.ratings) {
-                        const findPlayerTeam = (rPlayer) => {
-                            const inA = (m.squadA || []).some(p => p?.name === rPlayer) || (m.lineupA?.starters || []).some(p => p?.name === rPlayer) || (m.lineupA?.subs || []).some(p => p?.name === rPlayer);
-                            if (inA) return m.teamA?.name || '';
-                            const inB = (m.squadB || []).some(p => p?.name === rPlayer) || (m.lineupB?.starters || []).some(p => p?.name === rPlayer) || (m.lineupB?.subs || []).some(p => p?.name === rPlayer);
-                            if (inB) return m.teamB?.name || '';
-                            return '';
-                        };
-                        for (let rPlayer in m.ratings) {
-                            initP(rPlayer, findPlayerTeam(rPlayer) || globalStats[rPlayer]?.team || 'Tournament');
-                            globalStats[rPlayer].ratingSum += Number(m.ratings[rPlayer]?.sum) || 0;
-                            globalStats[rPlayer].ratingVotes += Number(m.ratings[rPlayer]?.votes) || 0;
-                            globalStats[rPlayer].ratingModifier += Number(m.ratings[rPlayer]?.modifier) || 0;
-                        }
+                    // Accumulate event-weighted match ratings ONCE per match (skip forfeited matches)
+                    if (!m.forfeitedBy) {
+                        ['A', 'B'].forEach((side) => {
+                            const teamName = side === 'A' ? (m.teamA?.name || 'Team A') : (m.teamB?.name || 'Team B');
+                            const candidates = new Map();
+                            const addCandidate = (pName, pos = '') => {
+                                const clean = String(pName || '').trim();
+                                if (!clean || clean.toLowerCase() === 'anonymous' || clean.toLowerCase() === 'goal') return;
+                                const k = clean.toLowerCase();
+                                if (!candidates.has(k)) candidates.set(k, { name: clean, pos });
+                                else if (pos && !candidates.get(k).pos) candidates.get(k).pos = pos;
+                            };
+                            (m[`lineup${side}`]?.starters || []).forEach((p) => addCandidate(p?.name, p?.pos));
+                            (m[`lineup${side}`]?.subs || []).forEach((p) => addCandidate(p?.name, p?.pos));
+                            (m.stats?.[side]?.scorers || []).forEach((ev) => {
+                                if (ev?.name && !String(ev.name).includes('(OG)')) addCandidate(ev.name);
+                                if (ev?.assist && ev.assist !== 'None') addCandidate(ev.assist);
+                            });
+                            (m.stats?.[side]?.yellows || []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name));
+                            (m.stats?.[side]?.reds || []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name));
+                            candidates.forEach(({ name, pos }) => {
+                                const rated = computePlayerMatchRating(m, name, side, pos);
+                                if (rated !== null) {
+                                    initP(name, teamName);
+                                    globalStats[name].ratingTotal = (globalStats[name].ratingTotal || 0) + rated;
+                                    globalStats[name].ratingMatches = (globalStats[name].ratingMatches || 0) + 1;
+                                }
+                            });
+                        });
                     }
                 }
             });
@@ -3702,13 +3717,20 @@
             };
 
             const isFocused = currentTcStatsFilter !== 'all';
-            const rowLimit = isFocused ? 20 : 5;
+            const rowLimit = isFocused ? 50 : 5;
 
-            const buildCard = ({ title, unit, iconSvg, iconClass, items, emptyText, isRating = false }) => {
-                const rowsHtml = items.length > 0
-                    ? `<div class="stats-lb-list">${items.slice(0, rowLimit).map((p, i) => `
-                        <div class="stats-lb-row ${i === 0 ? 'is-leader' : ''}" onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(p.team)}')">
-                            <span class="stats-rank">${i + 1}</span>
+            const buildCard = ({ cat, title, unit, iconSvg, iconClass, items, emptyText, isRating = false }) => {
+                let prevRank = 1;
+                let prevKey = null;
+                const rankedRows = items.slice(0, rowLimit).map((p, i) => {
+                    const cmpKey = isRating ? Number(p.val).toFixed(1) : String(p.val);
+                    const rank = (i > 0 && cmpKey === prevKey) ? prevRank : (i + 1);
+                    prevRank = rank;
+                    prevKey = cmpKey;
+                    const isLeader = rank === 1;
+                    return `
+                        <div class="stats-lb-row ${isLeader ? 'is-leader' : ''}" onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(p.team)}')">
+                            <span class="stats-rank">${rank}</span>
                             <img class="stats-player-avatar" src="${escapeHtml(getPlayerAvatar(p.name, p.team))}" alt="">
                             <div class="stats-player-meta">
                                 <span class="stats-player-name">${escapeHtml(p.name)}</span>
@@ -3716,16 +3738,26 @@
                             </div>
                             <span class="stats-val-pill ${isRating ? 'is-rating-pill' : ''}">${isRating ? `${p.val.toFixed(1)} ★` : p.val}</span>
                         </div>
-                    `).join('')}</div>`
+                    `;
+                }).join('');
+
+                const rowsHtml = items.length > 0
+                    ? `<div class="stats-lb-list">${rankedRows}</div>`
                     : `<div class="stats-lb-empty">${escapeHtml(emptyText)}</div>`;
 
+                const canExpand = !isFocused && items.length > 0;
+                const expandAction = canExpand ? `onclick="setTournamentStatsFilter('${cat}')" style="cursor:pointer;" title="Click to view Top 50"` : '';
+                const rightMeta = canExpand
+                    ? `<span class="stats-lb-unit" style="color:var(--accent); font-weight:800;">Top 50 ›</span>`
+                    : `<span class="stats-lb-unit">${escapeHtml(unit)}</span>`;
+
                 return `<div class="stats-lb-card">
-                    <div class="stats-lb-head">
+                    <div class="stats-lb-head" ${expandAction}>
                         <div class="stats-lb-head-left">
                             <span class="stats-lb-icon ${iconClass}" aria-hidden="true">${iconSvg}</span>
                             <h4 class="stats-lb-title">${escapeHtml(title)}</h4>
                         </div>
-                        <span class="stats-lb-unit">${escapeHtml(unit)}</span>
+                        ${rightMeta}
                     </div>
                     ${rowsHtml}
                 </div>`;
@@ -3737,11 +3769,10 @@
                 .sort((a, b) => b.val - a.val || a.name.localeCompare(b.name));
 
             const ratingItems = Object.keys(globalStats)
-                .filter(k => globalStats[k].ratingVotes > 0 || globalStats[k].ratingModifier !== 0)
+                .filter(k => (globalStats[k].ratingMatches || 0) > 0)
                 .map(k => {
                     let v = globalStats[k];
-                    let baseAvg = v.ratingVotes > 0 ? (v.ratingSum / v.ratingVotes) : 6.0;
-                    let finalAvg = Math.max(1.0, Math.min(10.0, baseAvg + v.ratingModifier));
+                    let finalAvg = Math.round((v.ratingTotal / v.ratingMatches) * 10) / 10;
                     return { name: k, val: finalAvg, team: v.team };
                 })
                 .sort((a, b) => b.val - a.val || a.name.localeCompare(b.name));
@@ -8316,25 +8347,17 @@
 
                     lObj.starters.forEach(p => {
                         if (!p.name) return;
-                        let r = m.ratings?.[p.name];
-                        let baseAvg = r && r.votes > 0 ? (r.sum / r.votes) : 6.0;
-                        let modifier = r?.modifier || 0;
-                        let avgNum = Math.max(1.0, Math.min(10.0, baseAvg + modifier));
-                        let avg = (r && (r.votes > 0 || modifier !== 0)) ? avgNum.toFixed(1) : '-';
-                        let ratingBg = avg === '-' ? '#94a3b8' : (avgNum >= 7.0 ? '#10b981' : (avgNum >= 6.0 ? '#f59e0b' : '#ef4444'));
+                        const avgNum = computePlayerMatchRating(m, p.name, side, p.pos);
+                        const avg = avgNum !== null ? avgNum.toFixed(1) : '-';
+                        const ratingBg = getRatingColor(avgNum);
                         let pImg = teamData?.roster?.find(x => x.name === p.name)?.image || logo;
                         
                         let px = (p.x !== null && p.x !== undefined && Number.isFinite(Number(p.x))) ? Number(p.x) : 50;
                         let py = (p.y !== null && p.y !== undefined && Number.isFinite(Number(p.y))) ? Number(p.y) : 50;
-                        // For away team (B), we might want to flip the Y axis so they face the right way relative to their own half
-                        // if we assume team B is always playing upwards if this is a half-pitch? Wait, the Pitch in admin is a full pitch.
-                        // Actually, the pitch in index.html is originally rendered as a full pitch per team (top to bottom).
-                        // If they map it on a half pitch in admin, wait, `admin_tracker.html` has one full pitch. 
-                        // So the `y` is 0-100 across the full pitch.
 
                         let goals = m.stats?.[side]?.scorers?.filter(s => s.name === p.name).length || 0;
                         let assists = m.stats?.[side]?.scorers?.filter(s => s.assist === p.name).length || 0;
-                        let isMOTM = m.stats?.motm?.name === p.name;
+                        let isMOTM = !m.forfeitedBy && (m.motm === p.name || m.stats?.motm?.name === p.name);
                         
                         html += `<div class="pitch-player" onclick="openPlayerProfile('${p.name}', '${tName}')" style="position:absolute; left:${px}%; top:${py}%; transform:translate(-50%, -50%); margin:0; width:64px; z-index:10; display:flex; flex-direction:column; align-items:center;">
                             <div style="position:relative;">
@@ -8353,11 +8376,10 @@
                     html += `<h4 class="mc-sub-heading" style="margin-top:18px;">Substitutes</h4>`;
                     (lObj.subs || []).forEach(p => {
                         if (!p.name) return;
-                        let r = m.ratings?.[p.name];
-                        let baseAvg = r && r.votes > 0 ? (r.sum / r.votes) : 6.0;
-                        let modifier = r?.modifier || 0;
-                        let avg = (r && (r.votes > 0 || modifier !== 0)) ? Math.max(1.0, Math.min(10.0, baseAvg + modifier)).toFixed(1) : '-';
-                        html += `<div class="player-row" onclick="openPlayerProfile('${p.name}', '${tName}')"><span style="display:inline-flex; align-items:center; gap:10px; font-weight:700; font-size:14px;"><span class="tp-roster-pos">${escapeHtml(p.pos || 'SUB')}</span><span style="color:var(--text-primary);">${escapeHtml(p.name)}${p.isCap ? ' <span class="cap-icon">C</span>' : ''}</span>${getPlayerIcons(p.name, side, m)}</span><span class="rating-badge">★ ${avg}</span></div>`;
+                        const subNum = computePlayerMatchRating(m, p.name, side, p.pos);
+                        const avg = subNum !== null ? subNum.toFixed(1) : '-';
+                        const badgeStyle = subNum !== null ? `style="background:${getRatingColor(subNum)}; color:#fff; border-color:transparent;"` : '';
+                        html += `<div class="player-row" onclick="openPlayerProfile('${p.name}', '${tName}')"><span style="display:inline-flex; align-items:center; gap:10px; font-weight:700; font-size:14px;"><span class="tp-roster-pos">${escapeHtml(p.pos || 'SUB')}</span><span style="color:var(--text-primary);">${escapeHtml(p.name)}${p.isCap ? ' <span class="cap-icon">C</span>' : ''}</span>${getPlayerIcons(p.name, side, m)}</span><span class="rating-badge" ${badgeStyle}>★ ${avg}</span></div>`;
                     });
                     return html;
                 }

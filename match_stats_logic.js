@@ -3,6 +3,153 @@ export const EXTENDED_STAT_KEYS = ['offsides', 'chances', 'bigChances', 'touches
 
 const NUMERIC_STAT_KEYS = new Set(['shots', 'shotsOnTarget', 'corners', 'throws']);
 
+function getPositionGroup(pos = '') {
+    const p = String(pos || '').trim().toUpperCase();
+    if (p === 'GK') return 'GK';
+    if (['CB', 'LCB', 'RCB', 'LB', 'RB', 'LWB', 'RWB', 'DEF', 'SW'].includes(p)) return 'DEF';
+    if (['ST', 'CF', 'LS', 'RS', 'LW', 'RW', 'FWD', 'SS'].includes(p)) return 'FWD';
+    return 'MID';
+}
+
+export function getRatingColor(rating) {
+    if (rating === null || rating === undefined || Number.isNaN(Number(rating))) return '#94a3b8';
+    const r = Number(rating);
+    if (r >= 8.5) return '#2563eb';
+    if (r >= 7.0) return '#10b981';
+    if (r >= 6.0) return '#f59e0b';
+    return '#ef4444';
+}
+
+/**
+ * Event-weighted 0-10 football player rating engine (FotMob / SofaScore style)
+ * consistent with every match stat tracked by ScorePo, blended smoothly with fan votes.
+ * Returns a number in [3.0, 10.0] (1 decimal) or null if player did not participate / match pending or forfeited.
+ */
+export function computePlayerMatchRating(match, playerName, side, playerPos = '') {
+    if (!match || !playerName) return null;
+    if (!match.status || match.status === 'Pending' || match.forfeitedBy) return null;
+
+    const target = normName(playerName);
+    if (!target || target === 'anonymous' || target === 'unknown' || target === 'goal') return null;
+
+    const oppSide = side === 'A' ? 'B' : 'A';
+    const teamStats = match.stats?.[side] || {};
+    const oppStats = match.stats?.[oppSide] || {};
+    const lineup = match[`lineup${side}`] || {};
+    const starters = Array.isArray(lineup.starters) ? lineup.starters : [];
+    const subs = Array.isArray(lineup.subs) ? lineup.subs : [];
+    const subsEvents = Array.isArray(match.subsEvents?.[side]) ? match.subsEvents[side] : [];
+
+    const starterObj = starters.find((p) => normName(p?.name) === target);
+    const subObj = subs.find((p) => normName(p?.name) === target);
+    const subbedOn = subsEvents.some((ev) => normName(ev?.in || ev?.playerIn || '') === target);
+
+    const scorers = Array.isArray(teamStats.scorers) ? teamStats.scorers : [];
+    const oppScorers = Array.isArray(oppStats.scorers) ? oppStats.scorers : [];
+
+    let goals = 0;
+    let assists = 0;
+    scorers.forEach((ev) => {
+        if (!isOwnGoalEvent(ev) && normName(getEventName(ev)) === target) goals++;
+        if (!isOwnGoalEvent(ev) && ev?.assist && ev.assist !== 'None' && normName(ev.assist) === target) assists++;
+    });
+
+    let ownGoals = 0;
+    oppScorers.forEach((ev) => {
+        if (isOwnGoalEvent(ev)) {
+            const baseName = getEventName(ev).replace(/\s*\(OG\)\s*$/i, '');
+            if (normName(baseName) === target) ownGoals++;
+        }
+    });
+
+    const yellows = countNamedPlayer(Array.isArray(teamStats.yellows) ? teamStats.yellows : [], playerName);
+    const reds = countNamedPlayer(Array.isArray(teamStats.reds) ? teamStats.reds : [], playerName);
+    const fouls = Array.isArray(teamStats.fouls) ? countNamedPlayer(teamStats.fouls, playerName) : 0;
+    const offsides = Array.isArray(teamStats.offsides) ? countNamedPlayer(teamStats.offsides, playerName) : 0;
+    const chances = Array.isArray(teamStats.chances) ? countNamedPlayer(teamStats.chances, playerName) : 0;
+    const bigChances = Array.isArray(teamStats.bigChances) ? countNamedPlayer(teamStats.bigChances, playerName) : 0;
+    const touchesBox = Array.isArray(teamStats.touchesBox) ? countNamedPlayer(teamStats.touchesBox, playerName) : 0;
+    const passes = Array.isArray(teamStats.passes) ? countNamedPlayer(teamStats.passes, playerName) : 0;
+    const tackles = Array.isArray(teamStats.tackles) ? countNamedPlayer(teamStats.tackles, playerName) : 0;
+    const blocks = Array.isArray(teamStats.blocks) ? countNamedPlayer(teamStats.blocks, playerName) : 0;
+
+    // Look up fan votes (match both exact and case-insensitive key)
+    let ratingObj = match.ratings?.[playerName] || null;
+    if (!ratingObj && match.ratings && typeof match.ratings === 'object') {
+        const hitKey = Object.keys(match.ratings).find((k) => normName(k) === target);
+        if (hitKey) ratingObj = match.ratings[hitKey];
+    }
+    const fanVotes = Number(ratingObj?.votes) || 0;
+    const fanSum = Number(ratingObj?.sum) || 0;
+    const isMotm = normName(match.motm || match.stats?.motm?.name || '') === target;
+
+    const hasAnyEvent = (goals + assists + ownGoals + yellows + reds + fouls + offsides + chances + bigChances + touchesBox + passes + tackles + blocks) > 0;
+    const participated = Boolean(starterObj || subbedOn || hasAnyEvent || fanVotes > 0 || isMotm);
+    if (!participated) return null;
+
+    const pos = playerPos || starterObj?.pos || subObj?.pos || '';
+    const posGroup = getPositionGroup(pos);
+
+    let score = starterObj ? 6.3 : 6.1;
+
+    // Goals with diminishing returns (position-weighted)
+    const goalBase = posGroup === 'FWD' ? 1.05 : (posGroup === 'MID' ? 1.15 : 1.35);
+    for (let i = 0; i < goals; i++) {
+        score += goalBase * Math.pow(0.78, i);
+    }
+
+    // Assists with diminishing returns
+    for (let i = 0; i < assists; i++) {
+        score += 0.65 * Math.pow(0.8, i);
+    }
+
+    // Discipline & errors
+    score -= ownGoals * 1.0;
+    score -= yellows * 0.4;
+    score -= reds * 1.6;
+    score -= Math.min(0.5, fouls * 0.08);
+    score -= Math.min(0.3, offsides * 0.08);
+
+    // Extended positive actions
+    score += Math.min(1.0, bigChances * 0.30);
+    score += Math.min(0.8, chances * 0.20);
+    score += Math.min(0.8, tackles * 0.16);
+    score += Math.min(0.8, blocks * 0.16);
+    score += Math.min(0.4, touchesBox * 0.05);
+    score += Math.min(0.5, passes * 0.02);
+
+    // Team defensive & result impact (for starters & subbed-on players)
+    const myScore = Number(match[`score${side}`]) || 0;
+    const oppScore = Number(match[`score${oppSide}`]) || 0;
+    const isFinished = ['FINISHED', 'FT'].includes(match.status);
+    if (starterObj || subbedOn) {
+        if (isFinished && oppScore === 0) {
+            if (posGroup === 'GK') score += 0.65;
+            else if (posGroup === 'DEF') score += 0.45;
+            else if (posGroup === 'MID') score += 0.15;
+        } else if (oppScore >= 2) {
+            const extraConceded = oppScore - 1;
+            if (posGroup === 'GK') score -= Math.min(0.8, extraConceded * 0.18);
+            else if (posGroup === 'DEF') score -= Math.min(0.6, extraConceded * 0.12);
+        }
+        if (isFinished) {
+            if (myScore > oppScore) score += 0.20;
+            else if (myScore < oppScore) score -= 0.15;
+        }
+    }
+
+    if (isMotm) score += 0.30;
+
+    // Smooth blend with fan votes when fans have voted
+    if (fanVotes > 0) {
+        const fanAvg = Math.max(1.0, Math.min(10.0, fanSum / fanVotes));
+        const fanWeight = Math.min(0.35, fanVotes * 0.08);
+        score = score * (1 - fanWeight) + fanAvg * fanWeight;
+    }
+
+    return Math.round(Math.max(3.0, Math.min(10.0, score)) * 10) / 10;
+}
+
 function normName(name) {
     return String(name || '').trim().toLowerCase();
 }
