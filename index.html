@@ -7494,9 +7494,11 @@
             document.getElementById('matches-container').innerHTML = html || stateCard('No matches here', 'Try a different date, filter, or search term.', 'Clear Filters', "activeMatchFilter='all'; matchSearchQuery=''; userSelectedDateManually=true; selectedDateFilter=''; document.getElementById('match-search').value=''; renderMatchLists()");
             
             let todayHtml = '';
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
             const liveMatches = allMatches.filter(isLiveMatch);
             const upcomingMatches = allMatches.filter(m => m.status === 'Pending');
             const finishedMatches = allMatches.filter(m => ['FINISHED', 'FT'].includes(m.status));
+            const todayFinishedMatches = finishedMatches.filter(m => String(m.matchDate || '').trim() === todayStr);
             const homeMode = activeMatchFilter || 'all';
 
             if ((homeMode === 'all' || homeMode === 'live') && liveMatches.length > 0) {
@@ -7509,6 +7511,15 @@
                 </div>`;
                 sortMatches(liveMatches).forEach((match) => todayHtml += renderMatchCard(match));
             }
+            if (homeMode === 'all' && todayFinishedMatches.length > 0) {
+                todayHtml += `<div class="home-section-header">
+                    <div class="hsh-left">
+                        <h3>Today's Results</h3>
+                    </div>
+                    <button class="hsh-see-all" onclick="setMatchFilter('completed'); switchTab('matches')">See All ›</button>
+                </div>`;
+                sortMatches(todayFinishedMatches).reverse().forEach((match) => todayHtml += renderMatchCard(match));
+            }
             if ((homeMode === 'all' || homeMode === 'upcoming') && upcomingMatches.length > 0) {
                 todayHtml += `<div class="home-section-header">
                     <div class="hsh-left">
@@ -7518,14 +7529,14 @@
                 </div>`;
                 sortMatches(upcomingMatches).slice(0, homeMode === 'upcoming' ? 6 : 4).forEach((match) => todayHtml += renderMatchCard(match));
             }
-            if ((homeMode === 'finished' || homeMode === 'completed' || (homeMode === 'all' && liveMatches.length === 0 && upcomingMatches.length === 0)) && finishedMatches.length > 0) {
+            if ((homeMode === 'finished' || homeMode === 'completed' || (homeMode === 'all' && todayFinishedMatches.length === 0)) && finishedMatches.length > 0) {
                 todayHtml += `<div class="home-section-header">
                     <div class="hsh-left">
                         <h3>Recent Results</h3>
                     </div>
                     <button class="hsh-see-all" onclick="setMatchFilter('completed'); switchTab('matches')">See All ›</button>
                 </div>`;
-                sortMatches(finishedMatches).reverse().slice(0, 6).forEach((match) => todayHtml += renderMatchCard(match));
+                sortMatches(finishedMatches).reverse().slice(0, homeMode === 'all' ? 4 : 6).forEach((match) => todayHtml += renderMatchCard(match));
             }
             const homeEmptyMsg = homeMode === 'live'
                 ? stateCard('No live matches right now', 'Check upcoming fixtures or browse all leagues.', 'Upcoming Fixtures', "setMatchFilter('upcoming')")
