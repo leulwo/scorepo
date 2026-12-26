@@ -2268,7 +2268,8 @@
             EXTENDED_STAT_KEYS,
             ensureTeamStatsShape,
             applyStatIncrement,
-            applyStatDecrementOrRecall
+            applyStatDecrementOrRecall,
+            computePlayerMatchRating
         } from "./match_stats_logic.js";
 
         const app = initializeApp({ apiKey: "AIzaSyDLkd78YO50EuQVLWa2xNhwmyalut5j620", authDomain: "scorepo-app-8492.firebaseapp.com", projectId: "scorepo-app-8492", storageBucket: "scorepo-app-8492.firebasestorage.app", messagingSenderId: "133183206450", appId: "1:133183206450:web:9649b71be02dc06086382b" });
@@ -4680,8 +4681,25 @@
         async function triggerEndMatch() {
             await advanceKnockoutBracketIfNeeded();
             const sel = document.getElementById('motm-select'); sel.innerHTML = '';
-            const optA = document.createElement('optgroup'); optA.label = matchData.teamA.name; matchData.lineupA.starters.forEach(p=>{if(p.name) optA.appendChild(new Option(p.name, p.name))}); sel.appendChild(optA);
-            const optB = document.createElement('optgroup'); optB.label = matchData.teamB.name; matchData.lineupB.starters.forEach(p=>{if(p.name) optB.appendChild(new Option(p.name, p.name))}); sel.appendChild(optB);
+            const ranked = [];
+            ['A', 'B'].forEach((side) => {
+                const tName = matchData[`team${side}`]?.name || (`Team ${side}`);
+                const players = [...(matchData[`lineup${side}`]?.starters || []), ...(matchData[`lineup${side}`]?.subs || [])];
+                const seen = new Set();
+                players.forEach((p) => {
+                    if (!p?.name || seen.has(p.name)) return;
+                    seen.add(p.name);
+                    const rating = computePlayerMatchRating({ ...matchData, status: 'FINISHED' }, p.name, side, p.pos);
+                    ranked.push({ name: p.name, pos: p.pos || '', team: tName, rating });
+                });
+            });
+            ranked.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name));
+            ranked.forEach((p, idx) => {
+                const rLabel = p.rating !== null ? ` — ${p.rating.toFixed(1)} ★${idx === 0 ? ' (Top Rated)' : ''}` : '';
+                const posLabel = p.pos ? ` [${p.pos}]` : '';
+                sel.add(new Option(`${p.name}${posLabel} • ${p.team}${rLabel}`, p.name));
+            });
+            if (ranked.length > 0) sel.value = ranked[0].name;
             document.getElementById('motm-modal').style.display='flex';
         }
 
@@ -4944,7 +4962,7 @@
                 const extendedEnabled = Boolean(settings && settings.extendedRecord);
                 const minuteNow = Math.max(1, Math.ceil(matchSeconds / 60));
 
-                let requiresPlayer = ['goals', 'yellows', 'reds', 'fouls', ...extendedStatKeys].includes(key);
+                let requiresPlayer = ['goals', 'saves', 'yellows', 'reds', 'fouls', ...extendedStatKeys].includes(key);
                 if (key === 'throws') {
                     requiresPlayer = false;
                 }
@@ -4965,6 +4983,10 @@
                     const sel = document.getElementById('ev-player'); sel.innerHTML='';
                     let roster =[...matchData[`lineup${team}`].starters, ...matchData[`lineup${team}`].subs];
                     roster.forEach(p => { if(p.name) sel.add(new Option(p.name, p.name)); });
+                    if (key === 'saves') {
+                        const gk = roster.find(p => String(p.pos || '').toUpperCase() === 'GK');
+                        if (gk?.name) sel.value = gk.name;
+                    }
                     
                     if(key === 'goals') {
                         document.getElementById('ev-og-container').style.display = 'block';
@@ -5008,10 +5030,13 @@
                     return;
                 }
 
+                const quickGkName = (key === 'saves')
+                    ? ((matchData[`lineup${team}`]?.starters || []).find(p => String(p.pos || '').toUpperCase() === 'GK')?.name || 'Goalkeeper')
+                    : (key === 'goals' ? 'Goal' : 'Anonymous');
                 const res = amt < 0
                     ? applyStatDecrementOrRecall(matchData, team, key, { extendedEnabled, ratings: matchData.ratings })
                     : applyStatIncrement(matchData, team, key, {
-                        playerName: key === 'goals' ? 'Goal' : 'Anonymous',
+                        playerName: quickGkName,
                         minute: minuteNow,
                         isOg: false,
                         assist: 'None',
@@ -5026,7 +5051,7 @@
 
                 updateStatDisplays();
                 if (key === 'goals') { updatePenaltyButton(); syncPhaseButtonLabel(); }
-                await persistMatchStatsAndRatings(res.ratingDeltas, team);
+                await persistMatchStatsAndRatings(res.ratingDeltas, res.touchedOpp ? null : team);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${key.replace(/([A-Z])/g, ' $1')} updated (${res.cascaded.join(', ')}).`);
                 }
@@ -5078,7 +5103,7 @@
                 pendingStat = null;
                 updateStatDisplays();
                 if (key === 'goals') { updatePenaltyButton(); syncPhaseButtonLabel(); }
-                await persistMatchStatsAndRatings(res.ratingDeltas, team);
+                await persistMatchStatsAndRatings(res.ratingDeltas, res.touchedOpp ? null : team);
                 if (res.cascaded.length > 0) {
                     showSuccess(`${p} — ${res.cascaded.join(', ')}`);
                 }
@@ -5134,7 +5159,7 @@
                 updateStatDisplays();
                 updatePenaltyButton();
                 syncPhaseButtonLabel();
-                await persistMatchStatsAndRatings(res.ratingDeltas, team);
+                await persistMatchStatsAndRatings(res.ratingDeltas, res.touchedOpp ? null : team);
                 const cascadeNote = res.cascaded.length > 0 ? ` • ${res.cascaded.join(', ')}` : '';
                 showSuccess(`Event recalled (${reason})${cascadeNote}.`);
                 pendingRecall = null;

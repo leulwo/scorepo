@@ -3696,6 +3696,7 @@
                             });
                             (m.stats?.[side]?.yellows || []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name));
                             (m.stats?.[side]?.reds || []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name));
+                            (Array.isArray(m.stats?.[side]?.saves) ? m.stats[side].saves : []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name, 'GK'));
                             candidates.forEach(({ name, pos }) => {
                                 const rated = computePlayerMatchRating(m, name, side, pos);
                                 if (rated !== null) {
@@ -8257,9 +8258,11 @@
 
                 const buildStat = (lbl, vA, vB, pct) => { let tot = vA + vB || 1; return `<div class="stat-bar-container"><div class="stat-labels"><span>${vA}${pct ? '%' : ''}</span><span style="color:#aaa;">${lbl}</span><span>${vB}${pct ? '%' : ''}</span></div><div class="bar-bg"><div class="bar-fill-a" style="width:${(vA / tot) * 100}%"></div><div class="bar-fill-b" style="width:${(vB / tot) * 100}%"></div></div></div>`; }
                 
+                const getSavesVal = (side) => Array.isArray(m.stats?.[side]?.saves) ? m.stats[side].saves.length : (parseInt(m.stats?.[side]?.saves, 10) || 0);
                 let statsHtml = buildStat("Possession", m.stats?.A?.possession || 50, m.stats?.B?.possession || 50, true) + 
                                 buildStat("Shots", m.stats?.A?.shots || 0, m.stats?.B?.shots || 0, false) + 
-                                buildStat("Shots on Target", m.stats?.A?.shotsOnTarget || 0, m.stats?.B?.shotsOnTarget || 0, false);
+                                buildStat("Shots on Target", m.stats?.A?.shotsOnTarget || 0, m.stats?.B?.shotsOnTarget || 0, false) +
+                                buildStat("Saves", getSavesVal('A'), getSavesVal('B'), false);
                 
                 const getFoulsVal = (side) => Array.isArray(m.stats?.[side]?.fouls) ? m.stats[side].fouls.length : (m.stats?.[side]?.fouls || 0);
                 statsHtml += buildStat("Fouls", getFoulsVal('A'), getFoulsVal('B'), false);

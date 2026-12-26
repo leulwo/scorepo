@@ -1,4 +1,4 @@
-export const DEFAULT_STAT_KEYS = ['goals', 'shots', 'shotsOnTarget', 'fouls', 'corners', 'yellows', 'reds'];
+export const DEFAULT_STAT_KEYS = ['goals', 'shots', 'shotsOnTarget', 'saves', 'fouls', 'corners', 'yellows', 'reds'];
 export const EXTENDED_STAT_KEYS = ['offsides', 'chances', 'bigChances', 'touchesBox', 'passes', 'tackles', 'blocks', 'throws'];
 
 const NUMERIC_STAT_KEYS = new Set(['shots', 'shotsOnTarget', 'corners', 'throws']);
@@ -64,6 +64,7 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
 
     const yellows = countNamedPlayer(Array.isArray(teamStats.yellows) ? teamStats.yellows : [], playerName);
     const reds = countNamedPlayer(Array.isArray(teamStats.reds) ? teamStats.reds : [], playerName);
+    const saves = Array.isArray(teamStats.saves) ? countNamedPlayer(teamStats.saves, playerName) : 0;
     const fouls = Array.isArray(teamStats.fouls) ? countNamedPlayer(teamStats.fouls, playerName) : 0;
     const offsides = Array.isArray(teamStats.offsides) ? countNamedPlayer(teamStats.offsides, playerName) : 0;
     const chances = Array.isArray(teamStats.chances) ? countNamedPlayer(teamStats.chances, playerName) : 0;
@@ -83,7 +84,7 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
     const fanSum = Number(ratingObj?.sum) || 0;
     const isMotm = normName(match.motm || match.stats?.motm?.name || '') === target;
 
-    const hasAnyEvent = (goals + assists + ownGoals + yellows + reds + fouls + offsides + chances + bigChances + touchesBox + passes + tackles + blocks) > 0;
+    const hasAnyEvent = (goals + assists + ownGoals + saves + yellows + reds + fouls + offsides + chances + bigChances + touchesBox + passes + tackles + blocks) > 0;
     const participated = Boolean(starterObj || subbedOn || hasAnyEvent || fanVotes > 0 || isMotm);
     if (!participated) return null;
 
@@ -101,6 +102,14 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
     // Assists with diminishing returns
     for (let i = 0; i < assists; i++) {
         score += 0.65 * Math.pow(0.8, i);
+    }
+
+    // Goalkeeper & goal-line saves (serious GK shot-stopping evaluation)
+    if (saves > 0) {
+        const saveBase = posGroup === 'GK' ? 0.35 : 0.40;
+        for (let i = 0; i < saves; i++) {
+            score += saveBase * Math.pow(0.90, i);
+        }
     }
 
     // Discipline & errors
@@ -127,10 +136,23 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
             if (posGroup === 'GK') score += 0.65;
             else if (posGroup === 'DEF') score += 0.45;
             else if (posGroup === 'MID') score += 0.15;
-        } else if (oppScore >= 2) {
-            const extraConceded = oppScore - 1;
-            if (posGroup === 'GK') score -= Math.min(0.8, extraConceded * 0.18);
-            else if (posGroup === 'DEF') score -= Math.min(0.6, extraConceded * 0.12);
+        } else if (oppScore >= 1) {
+            if (posGroup === 'GK') {
+                // Fair GK goals-conceded adjustment (1st goal -0.10, each additional -0.22 capped at -1.0)
+                const concededPenalty = 0.10 + Math.max(0, oppScore - 1) * 0.22;
+                score -= Math.min(1.0, concededPenalty);
+            } else if (posGroup === 'DEF' && oppScore >= 2) {
+                score -= Math.min(0.6, (oppScore - 1) * 0.12);
+            }
+        }
+        // GK Save-Percentage bonus when facing >= 3 shots on target
+        if (posGroup === 'GK' && saves > 0) {
+            const facedSot = Math.max(Number(oppStats.shotsOnTarget) || 0, oppScore + saves);
+            if (facedSot >= 3) {
+                const savePct = saves / facedSot;
+                if (savePct >= 0.80) score += 0.35;
+                else if (savePct >= 0.65) score += 0.15;
+            }
         }
         if (isFinished) {
             if (myScore > oppScore) score += 0.20;
@@ -174,6 +196,10 @@ export function ensureTeamStatsShape(matchData, team) {
     s.goals = s.scorers;
     s.shots = Math.max(0, parseInt(s.shots, 10) || 0);
     s.shotsOnTarget = Math.max(0, parseInt(s.shotsOnTarget, 10) || 0);
+    if (!Array.isArray(s.saves)) {
+        const sc = Math.max(0, parseInt(s.saves, 10) || 0);
+        s.saves = Array.from({ length: sc }, () => ({ name: 'Goalkeeper', minute: 1 }));
+    }
     s.corners = Math.max(0, parseInt(s.corners, 10) || 0);
     s.yellows = Array.isArray(s.yellows) ? s.yellows : [];
     s.reds = Array.isArray(s.reds) ? s.reds : [];
@@ -308,6 +334,18 @@ export function applyStatIncrement(matchData, team, key, opts = {}) {
         return { ok: true, cascaded, ratingDeltas, secondYellowRed };
     }
 
+    if (key === 'saves') {
+        const oppTeam = team === 'A' ? 'B' : 'A';
+        const opp = ensureTeamStatsShape(matchData, oppTeam);
+        const gkName = playerName || 'Goalkeeper';
+        s.saves.push({ name: gkName, minute });
+        opp.shotsOnTarget += 1;
+        opp.shots = Math.max(opp.shots + 1, opp.shotsOnTarget);
+        cascaded.push(`+1 Opp Shot on Target`, `+1 Opp Shot`);
+        if (isNamed) ratingDeltas.push({ player: playerName, delta: 0.35 });
+        return { ok: true, cascaded, ratingDeltas, secondYellowRed, touchedOpp: true };
+    }
+
     if (key === 'yellows') {
         if (isNamed && hasNamedPlayer(s.reds, playerName)) {
             return { ok: false, warning: `${playerName} has already been sent off.`, cascaded, ratingDeltas, secondYellowRed };
@@ -417,6 +455,30 @@ export function applyStatDecrementOrRecall(matchData, team, key, opts = {}) {
         }
 
         return { ok: true, removed, cascaded, ratingDeltas };
+    }
+
+    if (key === 'saves') {
+        if (!Array.isArray(s.saves) || s.saves.length === 0) {
+            return { ok: false, warning: 'No saves to remove.', cascaded, ratingDeltas };
+        }
+        const idx = (opts.idx !== undefined && opts.idx >= 0 && opts.idx < s.saves.length) ? opts.idx : (s.saves.length - 1);
+        const removed = s.saves.splice(idx, 1)[0];
+        const oppTeam = team === 'A' ? 'B' : 'A';
+        const opp = ensureTeamStatsShape(matchData, oppTeam);
+        const minOppSot = countNonOgGoals(opp) + s.saves.length;
+        if (opp.shotsOnTarget > minOppSot) {
+            opp.shotsOnTarget -= 1;
+            cascaded.push('-1 Opp Shot on Target');
+        }
+        if (opp.shots > opp.shotsOnTarget) {
+            opp.shots -= 1;
+            cascaded.push('-1 Opp Shot');
+        }
+        const baseName = getEventName(removed).trim();
+        if (baseName && normName(baseName) !== 'goalkeeper' && normName(baseName) !== 'anonymous') {
+            ratingDeltas.push({ player: baseName, delta: -0.35 });
+        }
+        return { ok: true, removed, cascaded, ratingDeltas, touchedOpp: true };
     }
 
     if (key === 'shotsOnTarget') {
