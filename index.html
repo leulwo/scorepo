@@ -357,7 +357,7 @@
                     stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
                     <path d="M15 18l-6-6 6-6"></path>
                 </svg><span>Back</span></button>
-            <div style="font-size:12px; color:var(--text-secondary); font-weight:700; text-transform:uppercase; letter-spacing:1.4px;" id="mc-tourney-name">
+            <div style="font-size:12px; color:var(--text-secondary); font-weight:700; text-transform:uppercase; letter-spacing:1.4px; cursor:pointer; display:inline-block;" id="mc-tourney-name" role="button" tabindex="0" title="Open League" onclick="if(window.currentMatch?.tournamentId) openTournamentHub(window.currentMatch.tournamentId)">
                 Tournament</div>
             <div class="mc-score-row">
                 <div class="mc-team" onclick="if(window.currentMatch) viewTeamProfile(window.currentMatch.teamA.id)">
