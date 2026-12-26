@@ -4798,17 +4798,36 @@
                     type: 'forfeit',
                     timestamp: Date.now()
                 };
+                const emptyForfeitStats = () => ({
+                    shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0,
+                    yellows: [], reds: [], scorers: [], goals: []
+                });
+                matchData.motm = null;
+                matchData.ratings = {};
+                matchData.stats = { A: emptyForfeitStats(), B: emptyForfeitStats() };
+                matchData.penalties = { A: 0, B: 0 };
+                matchData.penaltyEvents = { A: [], B: [] };
+                matchData.subsEvents = { A: [], B: [] };
+                matchData.timeline = [];
+                matchData.commentary = [commEntry];
                 await updateDoc(doc(db, "matches", matchId), {
                     status: 'FINISHED',
                     scoreA: finalA,
                     scoreB: finalB,
                     rawSeconds: matchSeconds,
                     clockStartedAt: null,
+                    motm: null,
+                    ratings: {},
+                    stats: { A: emptyForfeitStats(), B: emptyForfeitStats() },
+                    penalties: { A: 0, B: 0 },
+                    penaltyEvents: { A: [], B: [] },
+                    subsEvents: { A: [], B: [] },
+                    timeline: [],
                     forfeitedBy: side,
                     forfeitTeamName: forfeitingName,
                     forfeitGoals: award,
                     forfeitReason: reason,
-                    commentary: arrayUnion(commEntry)
+                    commentary: [commEntry]
                 });
                 await advanceKnockoutBracketIfNeeded();
                 document.getElementById('forfeit-modal').style.display = 'none';

@@ -3448,16 +3448,27 @@
                     type: 'forfeit',
                     timestamp: Date.now()
                 };
+                const emptyForfeitStats = () => ({
+                    shots: 0, shotsOnTarget: 0, possession: 50, fouls: 0, corners: 0,
+                    yellows: [], reds: [], scorers: [], goals: []
+                });
                 await updateDoc(doc(db, "matches", m.id), {
                     status: 'FINISHED',
                     scoreA: finalA,
                     scoreB: finalB,
                     clockStartedAt: null,
+                    motm: null,
+                    ratings: {},
+                    stats: { A: emptyForfeitStats(), B: emptyForfeitStats() },
+                    penalties: { A: 0, B: 0 },
+                    penaltyEvents: { A: [], B: [] },
+                    subsEvents: { A: [], B: [] },
+                    timeline: [],
                     forfeitedBy: side,
                     forfeitTeamName: forfeitingName,
                     forfeitGoals: award,
                     forfeitReason: reason,
-                    commentary: arrayUnion(commEntry)
+                    commentary: [commEntry]
                 });
                 document.getElementById('modal-forfeit-match').style.display = 'none';
                 showSuccess(`Match forfeited by ${forfeitingName}. Final score: ${finalA}-${finalB}.`);
@@ -8231,7 +8242,16 @@
                     statsHtml += buildStat("Blocks", getExtVal('A', 'blocks'), getExtVal('B', 'blocks'), false);
                     statsHtml += buildStat("Throws", getExtVal('A', 'throws'), getExtVal('B', 'throws'), false);
                 }
-                document.getElementById('mc-stats-container').innerHTML = statsHtml;
+                if (m.forfeitedBy) {
+                    const ffTeam = m.forfeitTeamName || (m.forfeitedBy === 'A' ? m.teamA?.name : m.teamB?.name) || 'Team';
+                    const ffReason = m.forfeitReason ? ` (${escapeHtml(m.forfeitReason)})` : '';
+                    document.getElementById('mc-stats-container').innerHTML = stateCard(
+                        'Match Awarded by Forfeit',
+                        `${escapeHtml(ffTeam)} forfeited this match${ffReason}. No player or match statistics are recorded for forfeited matches.`
+                    );
+                } else {
+                    document.getElementById('mc-stats-container').innerHTML = statsHtml;
+                }
 
                 // PITCH LINEUPS
                 const categorize = (roster) => {
@@ -8336,7 +8356,7 @@
                 if (m.commentary && m.commentary.length > 0) { let cHTML = '';[...m.commentary].reverse().forEach(c => cHTML += `<div class="comm-item"><strong style="color:var(--primary);">${c.minute}'</strong> - ${c.text}</div>`); document.getElementById('mc-commentary-list').innerHTML = cHTML; }
                 else { document.getElementById('mc-commentary-list').innerHTML = "<p style='color:#666; font-style:italic;'>No updates yet.</p>"; }
 
-                if (m.motm) { document.getElementById('mc-motm-banner').innerText = "Man of the Match: " + m.motm; document.getElementById('mc-motm-banner').style.display = 'block'; } else { document.getElementById('mc-motm-banner').style.display = 'none'; }
+                if (m.motm && !m.forfeitedBy) { document.getElementById('mc-motm-banner').innerText = "Man of the Match: " + m.motm; document.getElementById('mc-motm-banner').style.display = 'block'; } else { document.getElementById('mc-motm-banner').style.display = 'none'; }
 
                 // LIVE TAB - YouTube embed
                 if (m.liveUrl) {
