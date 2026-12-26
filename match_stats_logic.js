@@ -145,6 +145,23 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
                 score -= Math.min(0.6, (oppScore - 1) * 0.12);
             }
         }
+        // Implied defensive blocks/clearances: opponent shots on target that were neither goals nor GK saves
+        if (posGroup === 'DEF') {
+            const oppSot = Math.max(0, Number(oppStats.shotsOnTarget) || 0);
+            const oppNonOgGoals = countNonOgGoals(oppStats);
+            const teamTotalSaves = Array.isArray(teamStats.saves)
+                ? teamStats.saves.length
+                : Math.max(0, parseInt(teamStats.saves, 10) || 0);
+            const teamTotalBlocks = Array.isArray(teamStats.blocks) ? teamStats.blocks.length : 0;
+            const impliedDefStops = Math.max(0, oppSot - oppNonOgGoals - teamTotalSaves - teamTotalBlocks);
+            if (impliedDefStops > 0) {
+                let defBoost = 0;
+                for (let i = 0; i < impliedDefStops; i++) {
+                    defBoost += 0.12 * Math.pow(0.90, i);
+                }
+                score += Math.min(0.60, defBoost);
+            }
+        }
         // GK Save-Percentage bonus when facing >= 3 shots on target
         if (posGroup === 'GK' && saves > 0) {
             const facedSot = Math.max(Number(oppStats.shotsOnTarget) || 0, oppScore + saves);
