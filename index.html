@@ -668,8 +668,7 @@
             </div>
 
             <div id="pp-rating-block" style="display:none; border-top:1px solid var(--border); padding-top:15px;">
-                <h3 style="margin-bottom:5px; color:var(--gold);">Rate Performance</h3>
-                <p style="font-size:12px; color:var(--text-secondary); margin-top:0; margin-bottom:15px;">Rate out of 5 stars (scaled out of 10).</p>
+                <h3 style="margin-bottom:10px; color:var(--gold);">Rate Performance</h3>
                 <div class="stars-container" id="star-box">
                     <span onclick="setStar(1)">★</span><span onclick="setStar(2)">★</span><span
                         onclick="setStar(3)">★</span><span onclick="setStar(4)">★</span><span
@@ -7944,7 +7943,7 @@
         window.submitRating = async () => {
             let btn = document.getElementById('submit-rating-btn'); btn.innerText = "Submitting..."; btn.disabled = true;
             try {
-                let scoreOutOf10 = selectedStarScore * 2.0; let pName = document.getElementById('pp-name').innerText;
+                let scoreOutOf10 = Math.round(selectedStarScore * 1.6 * 10) / 10; let pName = document.getElementById('pp-name').innerText;
                 const docRef = doc(db, "matches", window.currentMatch.id);
                 // Safe incrementation for ratings map using FieldPath to support dots in names
                 await updateDoc(docRef, new FieldPath('ratings', pName, 'sum'), increment(scoreOutOf10), new FieldPath('ratings', pName, 'votes'), increment(1));

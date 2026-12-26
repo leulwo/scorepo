@@ -162,9 +162,9 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
 
     if (isMotm) score += 0.30;
 
-    // Smooth blend with fan votes when fans have voted
+    // Smooth blend with fan votes when fans have voted (capped at 8.0/10 for 5-star fan votes)
     if (fanVotes > 0) {
-        const fanAvg = Math.max(1.0, Math.min(10.0, fanSum / fanVotes));
+        const fanAvg = Math.max(1.0, Math.min(8.0, fanSum / fanVotes));
         const fanWeight = Math.min(0.35, fanVotes * 0.08);
         score = score * (1 - fanWeight) + fanAvg * fanWeight;
     }
