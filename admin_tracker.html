@@ -4962,17 +4962,15 @@
                 const extendedEnabled = Boolean(settings && settings.extendedRecord);
                 const minuteNow = Math.max(1, Math.ceil(matchSeconds / 60));
 
-                let requiresPlayer = ['goals', 'saves', 'yellows', 'reds', 'fouls', ...extendedStatKeys].includes(key);
+                let requiresPlayer = ['goals', 'shots', 'shotsOnTarget', 'saves', 'yellows', 'reds', 'fouls', ...extendedStatKeys].includes(key);
                 if (key === 'throws') {
                     requiresPlayer = false;
                 }
 
                 const quickStatsToggle = document.getElementById('quick-stats-toggle');
                 const isQuickStatsOn = quickStatsToggle && quickStatsToggle.checked;
-                
-                // Exclude fouls, offsides, big chances, tackles and blocks from quick mark mode
-                const excludedFromQuickStats = ['fouls', 'offsides', 'bigChances', 'tackles', 'blocks'];
-                if (isQuickStatsOn && !excludedFromQuickStats.includes(key)) {
+                // In Quick Stats mode, never prompt for player — record instantly
+                if (isQuickStatsOn) {
                     requiresPlayer = false;
                 }
 
@@ -5004,7 +5002,7 @@
                     return;
                 }
 
-                if(amt < 0 && requiresPlayer) {
+                if(amt < 0 && requiresPlayer && !['shots', 'shotsOnTarget'].includes(key)) {
                     // Show recall modal instead of blind pop
                     const events = key === 'goals' ? matchData.stats[team].scorers : matchData.stats[team][key];
                     if(!events || events.length === 0) return showWarning(`No ${key} to remove.`);

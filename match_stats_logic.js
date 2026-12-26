@@ -65,6 +65,15 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
     const yellows = countNamedPlayer(Array.isArray(teamStats.yellows) ? teamStats.yellows : [], playerName);
     const reds = countNamedPlayer(Array.isArray(teamStats.reds) ? teamStats.reds : [], playerName);
     const saves = Array.isArray(teamStats.saves) ? countNamedPlayer(teamStats.saves, playerName) : 0;
+    const shotEvents = Array.isArray(teamStats.shotEvents) ? teamStats.shotEvents : [];
+    let shotsOnTargetByPlayer = 0;
+    let shotsOffTargetByPlayer = 0;
+    shotEvents.forEach((ev) => {
+        if (normName(getEventName(ev)) === target) {
+            if (ev?.onTarget) shotsOnTargetByPlayer++;
+            else shotsOffTargetByPlayer++;
+        }
+    });
     const fouls = Array.isArray(teamStats.fouls) ? countNamedPlayer(teamStats.fouls, playerName) : 0;
     const offsides = Array.isArray(teamStats.offsides) ? countNamedPlayer(teamStats.offsides, playerName) : 0;
     const chances = Array.isArray(teamStats.chances) ? countNamedPlayer(teamStats.chances, playerName) : 0;
@@ -84,7 +93,7 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
     const fanSum = Number(ratingObj?.sum) || 0;
     const isMotm = normName(match.motm || match.stats?.motm?.name || '') === target;
 
-    const hasAnyEvent = (goals + assists + ownGoals + saves + yellows + reds + fouls + offsides + chances + bigChances + touchesBox + passes + tackles + blocks) > 0;
+    const hasAnyEvent = (goals + assists + ownGoals + saves + shotsOnTargetByPlayer + shotsOffTargetByPlayer + yellows + reds + fouls + offsides + chances + bigChances + touchesBox + passes + tackles + blocks) > 0;
     const participated = Boolean(starterObj || subbedOn || hasAnyEvent || fanVotes > 0 || isMotm);
     if (!participated) return null;
 
@@ -111,6 +120,10 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
             score += saveBase * Math.pow(0.90, i);
         }
     }
+
+    // Shots & shots on target (non-goal testing of keeper / attacking threat)
+    if (shotsOnTargetByPlayer > 0) score += Math.min(0.75, shotsOnTargetByPlayer * 0.15);
+    if (shotsOffTargetByPlayer > 0) score += Math.min(0.25, shotsOffTargetByPlayer * 0.05);
 
     // Discipline & errors
     score -= ownGoals * 1.0;
@@ -213,6 +226,7 @@ export function ensureTeamStatsShape(matchData, team) {
     s.goals = s.scorers;
     s.shots = Math.max(0, parseInt(s.shots, 10) || 0);
     s.shotsOnTarget = Math.max(0, parseInt(s.shotsOnTarget, 10) || 0);
+    if (!Array.isArray(s.shotEvents)) s.shotEvents = [];
     if (!Array.isArray(s.saves)) {
         const sc = Math.max(0, parseInt(s.saves, 10) || 0);
         s.saves = Array.from({ length: sc }, () => ({ name: 'Goalkeeper', minute: 1 }));
@@ -342,12 +356,20 @@ export function applyStatIncrement(matchData, team, key, opts = {}) {
     if (key === 'shotsOnTarget') {
         s.shotsOnTarget += 1;
         s.shots = Math.max(s.shots + 1, s.shotsOnTarget);
+        if (isNamed) {
+            s.shotEvents.push({ name: playerName, minute, onTarget: true });
+            ratingDeltas.push({ player: playerName, delta: 0.15 });
+        }
         cascaded.push('+1 Shot');
         return { ok: true, cascaded, ratingDeltas, secondYellowRed };
     }
 
     if (key === 'shots') {
         s.shots += 1;
+        if (isNamed) {
+            s.shotEvents.push({ name: playerName, minute, onTarget: false });
+            ratingDeltas.push({ player: playerName, delta: 0.05 });
+        }
         return { ok: true, cascaded, ratingDeltas, secondYellowRed };
     }
 
@@ -510,6 +532,11 @@ export function applyStatDecrementOrRecall(matchData, team, key, opts = {}) {
             };
         }
         s.shotsOnTarget -= 1;
+        const removedSot = removeLastMatching(s.shotEvents, (ev) => ev?.onTarget === true);
+        if (removedSot) {
+            const pName = getEventName(removedSot).trim();
+            if (pName && normName(pName) !== 'anonymous') ratingDeltas.push({ player: pName, delta: -0.15 });
+        }
         if (s.shots > s.shotsOnTarget) {
             s.shots -= 1;
             cascaded.push('-1 Shot');
@@ -528,6 +555,11 @@ export function applyStatDecrementOrRecall(matchData, team, key, opts = {}) {
             };
         }
         s.shots -= 1;
+        const removedShot = removeLastMatching(s.shotEvents, (ev) => ev?.onTarget === false);
+        if (removedShot) {
+            const pName = getEventName(removedShot).trim();
+            if (pName && normName(pName) !== 'anonymous') ratingDeltas.push({ player: pName, delta: -0.05 });
+        }
         return { ok: true, cascaded, ratingDeltas };
     }
 
