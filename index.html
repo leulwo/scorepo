@@ -6318,26 +6318,23 @@
                             const penRes = renameEventArray(m.penaltyEvents[side]);
                             if (penRes.changed) patch[`penaltyEvents.${side}`] = penRes.arr;
                         }
-                        // Ratings map
+                        // Ratings map (build fresh object so swapping two names never merges/collides in-place)
                         if (m.ratings && typeof m.ratings === 'object') {
                             let ratingsChanged = false;
-                            const nextRatings = { ...m.ratings };
-                            Object.keys(m.ratings).forEach((rKey) => {
+                            const nextRatings = {};
+                            Object.entries(m.ratings).forEach(([rKey, val]) => {
                                 const r = mapRenamedValue(rKey);
-                                if (r.changed) {
-                                    const oldVal = nextRatings[rKey];
-                                    const existingNew = nextRatings[r.val];
-                                    if (existingNew && typeof existingNew === 'object' && oldVal && typeof oldVal === 'object') {
-                                        nextRatings[r.val] = {
-                                            sum: (Number(existingNew.sum) || 0) + (Number(oldVal.sum) || 0),
-                                            votes: (Number(existingNew.votes) || 0) + (Number(oldVal.votes) || 0),
-                                            modifier: (Number(existingNew.modifier) || 0) + (Number(oldVal.modifier) || 0)
-                                        };
-                                    } else {
-                                        nextRatings[r.val] = oldVal;
-                                    }
-                                    delete nextRatings[rKey];
-                                    ratingsChanged = true;
+                                const targetKey = r.changed ? r.val : rKey;
+                                if (r.changed) ratingsChanged = true;
+                                const existing = nextRatings[targetKey];
+                                if (existing && typeof existing === 'object' && val && typeof val === 'object') {
+                                    nextRatings[targetKey] = {
+                                        sum: (Number(existing.sum) || 0) + (Number(val.sum) || 0),
+                                        votes: (Number(existing.votes) || 0) + (Number(val.votes) || 0),
+                                        modifier: (Number(existing.modifier) || 0) + (Number(val.modifier) || 0)
+                                    };
+                                } else {
+                                    nextRatings[targetKey] = val;
                                 }
                             });
                             if (ratingsChanged) patch['ratings'] = nextRatings;
