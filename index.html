@@ -6160,12 +6160,16 @@
                 const tournamentId = document.getElementById('team-t-id').value;
                 if (!ensureTournamentAccess(tournamentId)) return;
                 syncRosterRowBadges();
-                const playerRenames = new Map();
+                const rawRowRenames = [];
+                const oldRowNamesLower = new Set();
+                const newRowNamesLower = new Set();
                 let promises = Array.from(document.querySelectorAll('.roster-row')).map(async row => {
                     let n = row.querySelector('.r-name').value.trim();
                     let origName = String(row.dataset.originalName || '').trim();
+                    if (origName) oldRowNamesLower.add(origName.toLowerCase());
+                    if (n) newRowNamesLower.add(n.toLowerCase());
                     if (origName && n && origName.toLowerCase() !== n.toLowerCase()) {
-                        playerRenames.set(origName.toLowerCase(), { oldName: origName, newName: n });
+                        rawRowRenames.push({ oldName: origName, newName: n });
                     }
                     let p = (row.dataset.pos && row.dataset.pos !== 'SUB' && row.dataset.pos !== 'POS') ? row.dataset.pos : '';
                     let isStarter = row.dataset.starter === 'true';
@@ -6190,6 +6194,15 @@
                 const teamShortName = (document.getElementById('team-short-name')?.value || '').trim().toUpperCase().slice(0, 5);
                 const teamCoach = (document.getElementById('team-coach')?.value || '').trim();
                 let roster = (await Promise.all(promises)).filter(p => p !== null);
+                const playerRenames = new Map();
+                rawRowRenames.forEach(({ oldName, newName }) => {
+                    const oldL = oldName.toLowerCase();
+                    const newL = newName.toLowerCase();
+                    // Only treat as a real rename if oldName left the squad AND newName wasn't already in the squad (prevents row-reordering/swaps from corrupting past match stats!)
+                    if (!newRowNamesLower.has(oldL) && !oldRowNamesLower.has(newL)) {
+                        playerRenames.set(oldL, { oldName, newName });
+                    }
+                });
                 const selectedTournament = allTournaments.find((item) => item.id === tournamentId);
                 const maxSquad = buildTournamentSettings(selectedTournament?.typeKey, selectedTournament?.settings).maxSquad || 20;
                 if (roster.length > maxSquad) return showWarning(`This tournament allows a maximum squad size of ${maxSquad}.`);
