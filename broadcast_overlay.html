@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ScorePo Multi-Camera Broadcast & TV Overlay Suite</title>
     <link rel="icon" type="image/png" href="icon.png">
+    <script>
+        (function () {
+            try {
+                var p = new URLSearchParams(window.location.search);
+                var mode = (p.get('mode') || 'overlay').toLowerCase();
+                var clean = p.get('clean') === '1' || p.get('clean') === 'true' || p.get('obs') === '1';
+                var cl = document.documentElement.classList;
+                cl.add('pre-mode-' + mode);
+                if (clean) cl.add('pre-clean');
+            } catch (_) {}
+        })();
+    </script>
     <script type="module" src="./ui_dialogs.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,6 +45,18 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+        }
+        /* Prevent white flash & placeholder TMA/HUD flash before Firebase module boots */
+        html.pre-mode-program, html.pre-mode-program body,
+        html.pre-mode-camera, html.pre-mode-camera body {
+            background: #000000 !important;
+        }
+        html.pre-mode-program #broadcast-stage,
+        html.pre-mode-program #operator-hud,
+        html.pre-mode-camera #broadcast-stage,
+        html.pre-mode-camera #operator-hud,
+        html.pre-clean #operator-hud {
+            display: none !important;
         }
 
         html, body {
@@ -981,7 +1005,7 @@
 
     <!-- DOM Broadcast Stage (active for transparent mode=overlay in OBS) -->
     <div id="broadcast-stage">
-        <div id="scorebug" class="scorebug-container">
+        <div id="scorebug" class="scorebug-container" style="display:none;">
             <div class="sb-clock-cap">
                 <span id="sb-clock">00:00</span>
                 <span id="sb-added-time" class="sb-added-time" style="display:none;">+0'</span>
@@ -1014,7 +1038,7 @@
         </div>
 
         <!-- Bottom-Right LIVE Bug (independent from Scorebug) -->
-        <div id="sb-live-corner" class="live-corner-bug">
+        <div id="sb-live-corner" class="live-corner-bug" style="display:none;">
             <span id="sb-live-badge" class="live-badge is-live">LIVE</span>
             <span class="live-corner-meta">
                 <img id="sb-tourney-logo" class="live-corner-logo" src="logo.png" alt="">
@@ -1606,6 +1630,8 @@
             if (sbEl) {
                 sbEl.style.display = (!m.status || m.status === 'Pending') ? 'none' : '';
             }
+            const cornerEl = document.getElementById('sb-live-corner');
+            if (cornerEl) cornerEl.style.display = '';
             const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
             const badge = document.getElementById('sb-live-badge');
             const phaseText = document.getElementById('sb-phase-text');
@@ -4056,6 +4082,8 @@
             if (sbEl) {
                 sbEl.style.display = (!m.status || m.status === 'Pending') ? 'none' : '';
             }
+            const cornerEl = document.getElementById('sb-live-corner');
+            if (cornerEl) cornerEl.style.display = '';
             const isLive = Boolean(m.status) && !['Pending', 'FINISHED', 'FT', 'HT', 'ET HT'].includes(m.status);
             const statusText = isLive
                 ? 'LIVE'
