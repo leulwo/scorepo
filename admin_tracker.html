@@ -1697,6 +1697,10 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span>Confirm Match Lineups</span>
                 </button>
+                <button type="button" id="btn-edit-motm" class="ctrl-btn" onclick="openMotmEditor()" title="Edit Man of the Match">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Edit MOTM</span>
+                </button>
                 <button type="button" id="forfeit-btn" class="ctrl-btn ctrl-btn-danger" onclick="openForfeitModal()" title="Forfeit match or edit Full Time to forfeit">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
                     <span>Forfeit</span>
@@ -2181,7 +2185,7 @@
         </div>
     </div>
 
-    <div id="motm-modal" class="modal"><div class="modal-content"><h2 style="margin-top:0;">Assign MOTM</h2><p style="font-size:13px; color:var(--text-sub); margin-top:-6px;">The match is finished. Select Man of the Match.</p><select id="motm-select"></select><button onclick="confirmMOTM()">Confirm Full Time</button></div></div>
+    <div id="motm-modal" class="modal"><div class="modal-content"><h2 id="motm-modal-title" style="margin-top:0;">Assign MOTM</h2><p id="motm-modal-desc" style="font-size:13px; color:var(--text-sub); margin-top:-6px;">The match is finished. Select Man of the Match.</p><select id="motm-select"></select><div style="display:flex; gap:8px; margin-top:4px;"><button type="button" id="motm-confirm-btn" onclick="confirmMOTM()" style="flex:1;">Confirm Full Time</button><button type="button" onclick="document.getElementById('motm-modal').style.display='none'" style="background:var(--bg-surface-2); color:var(--text-main); width:auto; padding:0 16px;">Cancel</button></div></div></div>
 <div id="forfeit-modal" class="modal"><div class="modal-content" style="max-width:440px; text-align:left;"><h2 style="margin-top:0; color:#ef4444;">Forfeit Match</h2><p id="ctrl-ff-desc" style="font-size:13px; color:var(--text-sub); margin-top:-4px; line-height:1.45;">Select which team forfeited. Works for pre-match, ongoing, or finished matches.</p><div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;"><button type="button" id="ctrl-ff-pick-a" onclick="selectCtrlForfeitSide('A')" style="margin:0; padding:12px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg-surface-2); color:var(--text-main); font-weight:700; font-size:13px; cursor:pointer;">Team A</button><button type="button" id="ctrl-ff-pick-b" onclick="selectCtrlForfeitSide('B')" style="margin:0; padding:12px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg-surface-2); color:var(--text-main); font-weight:700; font-size:13px; cursor:pointer;">Team B</button></div><label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Awarded Goals (to non-forfeiting team)</label><input type="number" id="ctrl-ff-goals" value="3" min="1" max="15" oninput="refreshCtrlForfeitPreview()" style="margin-bottom:10px;"><div id="ctrl-ff-preview" style="padding:10px 12px; border-radius:10px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); font-size:12.5px; font-weight:700; color:var(--text-main); margin-bottom:12px; text-align:center;">Select the forfeiting team above</div><label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Reason (Optional)</label><input type="text" id="ctrl-ff-reason" placeholder="e.g. No-show, Walked off, Ineligible player" style="margin-bottom:12px;"><div style="display:flex; gap:8px;"><button type="button" id="ctrl-ff-confirm" onclick="confirmForfeit()" style="background:#dc2626; color:#fff; font-weight:800; flex:1;">Confirm Forfeit</button><button type="button" onclick="document.getElementById('forfeit-modal').style.display='none'" style="background:var(--bg-surface-2); color:var(--text-main); width:auto; padding:0 16px;">Cancel</button></div></div></div>
     
     <div id="sub-modal" class="modal">
@@ -4678,19 +4682,37 @@
             }
         }
 
-        async function triggerEndMatch() {
-            await advanceKnockoutBracketIfNeeded();
-            const sel = document.getElementById('motm-select'); sel.innerHTML = '';
+        let isEditingExistingMotm = false;
+
+        function populateMotmSelect(preselectName = '') {
+            const sel = document.getElementById('motm-select');
+            if (!sel) return;
+            sel.innerHTML = '';
             const ranked = [];
             ['A', 'B'].forEach((side) => {
                 const tName = matchData[`team${side}`]?.name || (`Team ${side}`);
-                const players = [...(matchData[`lineup${side}`]?.starters || []), ...(matchData[`lineup${side}`]?.subs || [])];
+                const players = [
+                    ...(matchData[`lineup${side}`]?.starters || []),
+                    ...(matchData[`lineup${side}`]?.subs || []),
+                    ...(matchData[`squad${side}`] || [])
+                ];
                 const seen = new Set();
                 players.forEach((p) => {
-                    if (!p?.name || seen.has(p.name)) return;
-                    seen.add(p.name);
-                    const rating = computePlayerMatchRating({ ...matchData, status: 'FINISHED' }, p.name, side, p.pos);
-                    ranked.push({ name: p.name, pos: p.pos || '', team: tName, rating });
+                    const pName = String(p?.name || '').trim();
+                    if (!pName || seen.has(pName.toLowerCase())) return;
+                    seen.add(pName.toLowerCase());
+                    const rating = computePlayerMatchRating({ ...matchData, status: 'FINISHED' }, pName, side, p.pos);
+                    ranked.push({ name: pName, pos: p.pos || '', team: tName, rating });
+                });
+                // Also include any event scorer/assister/saver not in lineup/squad
+                (matchData.stats?.[side]?.scorers || []).forEach((ev) => {
+                    [ev?.name, ev?.assist].forEach((raw) => {
+                        const pName = String(raw || '').trim();
+                        if (!pName || pName === 'None' || pName.includes('(OG)') || seen.has(pName.toLowerCase())) return;
+                        seen.add(pName.toLowerCase());
+                        const rating = computePlayerMatchRating({ ...matchData, status: 'FINISHED' }, pName, side, '');
+                        ranked.push({ name: pName, pos: '', team: tName, rating });
+                    });
                 });
             });
             ranked.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name));
@@ -4699,16 +4721,63 @@
                 const posLabel = p.pos ? ` [${p.pos}]` : '';
                 sel.add(new Option(`${p.name}${posLabel} • ${p.team}${rLabel}`, p.name));
             });
-            if (ranked.length > 0) sel.value = ranked[0].name;
+            sel.add(new Option('None (Clear MOTM)', ''));
+            if (preselectName && ranked.some((p) => p.name === preselectName)) {
+                sel.value = preselectName;
+            } else if (ranked.length > 0) {
+                sel.value = ranked[0].name;
+            }
+        }
+
+        async function triggerEndMatch() {
+            await advanceKnockoutBracketIfNeeded();
+            isEditingExistingMotm = false;
+            const titleEl = document.getElementById('motm-modal-title');
+            const descEl = document.getElementById('motm-modal-desc');
+            const btnEl = document.getElementById('motm-confirm-btn');
+            if (titleEl) titleEl.innerText = 'Assign MOTM';
+            if (descEl) descEl.innerText = 'The match is finished. Select Man of the Match.';
+            if (btnEl) btnEl.innerText = 'Confirm Full Time';
+            populateMotmSelect(matchData.motm || '');
             document.getElementById('motm-modal').style.display='flex';
         }
+
+        window.openMotmEditor = () => {
+            if (!hasMatchWriteAccess()) {
+                return showWarning("Permission denied: You do not have write access for this match.");
+            }
+            if (!matchData) return;
+            if (matchData.forfeitedBy) {
+                return showWarning("Forfeited matches cannot have a Man of the Match.");
+            }
+            isEditingExistingMotm = true;
+            const titleEl = document.getElementById('motm-modal-title');
+            const descEl = document.getElementById('motm-modal-desc');
+            const btnEl = document.getElementById('motm-confirm-btn');
+            if (titleEl) titleEl.innerText = 'Edit Man of the Match';
+            if (descEl) descEl.innerText = matchData.motm
+                ? `Current MOTM: ${matchData.motm}. Choose a new player below or clear it.`
+                : 'Select the Man of the Match (sorted by highest rating).';
+            if (btnEl) btnEl.innerText = 'Save MOTM';
+            populateMotmSelect(matchData.motm || '');
+            document.getElementById('motm-modal').style.display = 'flex';
+        };
 
         window.confirmMOTM = async () => {
             if (!hasMatchWriteAccess()) {
                 return showWarning("Permission denied: You do not have write access for this match.");
             }
+            const chosenMotm = document.getElementById('motm-select').value || null;
+            if (isEditingExistingMotm) {
+                matchData.motm = chosenMotm;
+                document.getElementById('motm-modal').style.display = 'none';
+                await updateDoc(doc(db, "matches", matchId), { motm: chosenMotm });
+                showSuccess(chosenMotm ? `Man of the Match updated to ${chosenMotm}.` : "Man of the Match cleared.");
+                isEditingExistingMotm = false;
+                return;
+            }
             matchSeconds = computeLiveMatchSeconds(matchData);
-            matchData.motm = document.getElementById('motm-select').value;
+            matchData.motm = chosenMotm;
             matchData.status = 'FINISHED'; 
             matchData.clockStartedAt = null;
             matchData.rawSeconds = matchSeconds;
