@@ -2645,19 +2645,25 @@ export function createDirectorEngine({
             return;
         }
 
-        const isBreakStatus = ['HT', 'FT', 'ET HT', 'FINISHED'].includes(status);
+        const isHalfBreakStatus = ['HT', 'ET HT'].includes(status);
+        const isFullTimeStatus = ['FT', 'FINISHED'].includes(status);
         const isLivePlayStatus = ['1H', '2H', 'ET1', 'ET2'].includes(status);
 
         if (lastObservedMatchStatus && status !== lastObservedMatchStatus) {
+            const wasFullTime = ['FT', 'FINISHED'].includes(lastObservedMatchStatus);
             if (isLivePlayStatus && ['Pending', 'HT', 'FT', 'ET HT'].includes(lastObservedMatchStatus)) {
                 showBottomScoreBanner({ reason: 'kickoff', durationMs: 10000, persistent: false, broadcast: true });
-            } else if (isBreakStatus) {
+            } else if (isHalfBreakStatus) {
                 showBottomScoreBanner({ reason: 'break', persistent: true, broadcast: true });
+            } else if (isFullTimeStatus && !wasFullTime) {
+                showBottomScoreBanner({ reason: 'fulltime', durationMs: 15000, persistent: false, broadcast: true });
             } else if (bottomBannerState.persistent) {
                 hideBottomScoreBanner(true);
             }
-        } else if (!lastObservedMatchStatus && isBreakStatus) {
+        } else if (!lastObservedMatchStatus && isHalfBreakStatus) {
             showBottomScoreBanner({ reason: 'break', persistent: true, broadcast: true });
+        } else if (!lastObservedMatchStatus && isFullTimeStatus) {
+            showBottomScoreBanner({ reason: 'fulltime', durationMs: 15000, persistent: false, broadcast: true });
         }
         lastObservedMatchStatus = status;
 
