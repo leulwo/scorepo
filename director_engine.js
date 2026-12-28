@@ -2654,14 +2654,14 @@ export function createDirectorEngine({
             if (isLivePlayStatus && ['Pending', 'HT', 'FT', 'ET HT'].includes(lastObservedMatchStatus)) {
                 showBottomScoreBanner({ reason: 'kickoff', durationMs: 10000, persistent: false, broadcast: true });
             } else if (isHalfBreakStatus) {
-                showBottomScoreBanner({ reason: 'break', persistent: true, broadcast: true });
+                showBottomScoreBanner({ reason: 'break', durationMs: 15000, persistent: false, broadcast: true });
             } else if (isFullTimeStatus && !wasFullTime) {
                 showBottomScoreBanner({ reason: 'fulltime', durationMs: 15000, persistent: false, broadcast: true });
             } else if (bottomBannerState.persistent) {
                 hideBottomScoreBanner(true);
             }
         } else if (!lastObservedMatchStatus && isHalfBreakStatus) {
-            showBottomScoreBanner({ reason: 'break', persistent: true, broadcast: true });
+            showBottomScoreBanner({ reason: 'break', durationMs: 15000, persistent: false, broadcast: true });
         } else if (!lastObservedMatchStatus && isFullTimeStatus) {
             showBottomScoreBanner({ reason: 'fulltime', durationMs: 15000, persistent: false, broadcast: true });
         }
