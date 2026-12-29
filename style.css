@@ -5608,3 +5608,97 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
         font-size: 11px !important;
     }
 }
+
+/* ===== REORGANIZED CONTEXTUAL TOOLBARS, MORE GROUPS & MATCH OVERFLOW MENU ===== */
+.contextual-action-btn {
+    background: var(--accent) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 999px !important;
+    padding: 7px 14px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter 0.15s ease, transform 0.12s ease;
+}
+.contextual-action-btn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+.more-section-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin: 18px 4px 8px;
+}
+.more-screen .more-menu-list + .more-section-label {
+    margin-top: 20px;
+}
+.tc-tab-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.mc-follow-row {
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.mc-more-wrap {
+    position: relative;
+    display: inline-block;
+}
+.mc-more-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 176px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 14px 34px var(--shadow);
+    z-index: 260;
+    flex-direction: column;
+    gap: 4px;
+}
+.mc-more-menu.is-open {
+    display: flex;
+}
+.mc-more-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+.mc-more-item svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+.mc-more-item:hover {
+    background: var(--bg-surface-2);
+}
+.mc-more-item.is-danger {
+    color: var(--accent-live);
+}
+.mc-more-item.is-danger:hover {
+    background: rgba(239, 68, 68, 0.12);
+}

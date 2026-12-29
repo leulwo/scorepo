@@ -439,7 +439,7 @@ export function applyStatIncrement(matchData, team, key, opts = {}) {
     if (!Array.isArray(s[key])) s[key] = [];
     s[key].push({ name: playerName || 'Anonymous', minute });
     if (isNamed) {
-        if (key === 'fouls') ratingDeltas.push({ player: playerName, delta: -0.1 });
+        if (key === 'fouls' || key === 'offsides') ratingDeltas.push({ player: playerName, delta: -0.1 });
         else if (EXTENDED_STAT_KEYS.includes(key)) ratingDeltas.push({ player: playerName, delta: 0.1 });
     }
     return { ok: true, cascaded, ratingDeltas, secondYellowRed };
@@ -645,7 +645,7 @@ export function applyStatDecrementOrRecall(matchData, team, key, opts = {}) {
         const removed = s[key].splice(idx, 1)[0];
         const playerName = getEventName(removed).trim();
         if (playerName && normName(playerName) !== 'anonymous') {
-            if (key === 'fouls') ratingDeltas.push({ player: playerName, delta: 0.1 });
+            if (key === 'fouls' || key === 'offsides') ratingDeltas.push({ player: playerName, delta: 0.1 });
             else if (EXTENDED_STAT_KEYS.includes(key)) ratingDeltas.push({ player: playerName, delta: -0.1 });
         }
         return { ok: true, removed, cascaded, ratingDeltas };

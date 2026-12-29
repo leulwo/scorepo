@@ -144,29 +144,6 @@
                     </path>
                     <path d="M10 21a2 2 0 0 0 4 0"></path>
                 </svg></button>
-
-            <button class="header-btn hide-compact"
-                onclick="document.getElementById('settings-modal').style.display='flex'" title="Settings"><svg
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" style="width:20px; height:20px;">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path
-                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
-                    </path>
-                </svg></button>
-            <button class="header-btn profile-dot-btn" onclick="switchTab('profile')" title="Profile"
-                aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" style="width:20px; height:20px;">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                </svg></button>
-            <button class="header-btn" onclick="openSideMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                    style="width:22px; height:22px;">
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg></button>
         </div>
     </div>
 
@@ -220,25 +197,6 @@
 
     <!-- Main Content -->
     <div class="content" id="main-content">
-        <!-- Admin Bar -->
-        <div class="admin-controls" id="admin-panel">
-            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" style="width:20px; height:20px; vertical-align:middle; margin-right:5px;">
-                    <path
-                        d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
-                    </path>
-                </svg>Admin Panel</h3>
-            <button class="btn-icon admin-btn-info" onclick="openMyAssignmentsModal()" id="btn-my-assignments" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px;"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg><span>Broadcast Assignments (<span id="my-assignments-count">0</span>)</span></button>
-            <button class="btn-icon" onclick="openAdminHubModal('requests')" id="btn-admin-hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span>Organizers &amp; Billing</span></button>
-            <button onclick="document.getElementById('modal-tourney').style.display='flex'"
-                id="btn-create-tourney">Create Tournament</button>
-            <button onclick="openMatchModal()">Schedule Friendly</button>
-            <button onclick="document.getElementById('modal-news').style.display='flex'; populateNewsModal()">Post
-                Update</button>
-            <button class="btn-icon" onclick="openFeatureRequestsAdmin()" id="btn-feature-reqs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Feedback</span></button>
-            <button onclick="logoutAdmin()" class="admin-btn-danger">Sign Out</button>
-        </div>
-
         <div id="tab-home" class="view-section active">
             <div class="home-quick-filters" id="home-filter-tabs">
                 <button class="active" onclick="setMatchFilter('all', this)">All</button>
@@ -272,6 +230,8 @@
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                         <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                     </svg>News</h3>
+                <button id="btn-home-post-news" class="contextual-action-btn" style="display:none;"
+                    onclick="document.getElementById('modal-news').style.display='flex'; populateNewsModal()">+ Post Update</button>
             </div>
             <div id="post-filter-bar" class="post-filter-bar">
                 <button id="pf-popular" class="post-filter-btn active" onclick="setPostFilter('popular', this)">
@@ -315,7 +275,11 @@
         </div>
 
         <div id="tab-tournaments" class="view-section">
-            <h3 class="section-title">All Tournaments</h3>
+            <div class="section-heading-row" style="margin-top:0; margin-bottom:12px;">
+                <h3 class="section-title" style="border:none; margin:0; padding:0;">All Tournaments</h3>
+                <button id="btn-create-tourney" class="contextual-action-btn" style="display:none;"
+                    onclick="document.getElementById('modal-tourney').style.display='flex'">+ Create Tournament</button>
+            </div>
             <input type="search" id="tournament-search" class="search-input" placeholder="Search tournaments..."
                 oninput="updateTournamentSearch(this.value)">
             <div id="tournaments-list-container" style="display:flex; flex-direction:column; gap:12px;"></div>
@@ -338,14 +302,27 @@
                 </div>
                 <span class="profile-chevron">›</span>
             </button>
+
+            <div id="more-mgmt-section" style="display:none;">
+                <div class="more-section-label">Management</div>
+                <div class="settings-list more-menu-list">
+                    <button id="btn-profile-assignments" onclick="openMyAssignmentsModal()" style="display:none;"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></span><span class="more-menu-label">Broadcast Schedule</span><span id="profile-assignments-badge" style="background:#0284c7; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; margin-left:auto; margin-right:6px;">0</span><span>›</span></button>
+                    <button id="btn-profile-admin-hub" onclick="openAdminHubModal('requests')" style="display:none;"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><span class="more-menu-label">Organizers &amp; Billing</span><span>›</span></button>
+                    <button id="btn-profile-feature-reqs" onclick="openFeatureRequestsAdmin()" style="display:none;"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><span class="more-menu-label">User Feedback Inbox</span><span>›</span></button>
+                </div>
+            </div>
+
+            <div class="more-section-label">Preferences</div>
             <div class="settings-list more-menu-list">
-                <button id="btn-profile-assignments" onclick="openMyAssignmentsModal()" style="display:none;"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></span><span class="more-menu-label">Broadcast Schedule</span><span id="profile-assignments-badge" style="background:#0284c7; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; margin-left:auto; margin-right:6px;">0</span><span>›</span></button>
-                <button id="btn-profile-admin-hub" onclick="openAdminHubModal('requests')" style="display:none;"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><span class="more-menu-label">Organizers &amp; Billing</span><span>›</span></button>
                 <button onclick="document.getElementById('settings-modal').style.display='flex'"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.31.22.65.22 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span><span class="more-menu-label">Settings</span><span>›</span></button>
                 <button id="more-dark-mode-btn" type="button" onclick="toggleDarkMode()"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.6 6.6 0 0 0 21 12.8z"></path></svg></span><span class="more-menu-label">Dark Mode</span><span id="more-dark-toggle" class="more-toggle is-on" aria-hidden="true"></span></button>
-                <button onclick="openFeatureRequest()"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><span class="more-menu-label">Feedback</span><span>›</span></button>
-                <button onclick="document.getElementById('modal-request-host').style.display='flex'"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span><span class="more-menu-label">Request to Host</span><span>›</span></button>
-                <button onclick="logoutAdmin()" id="profile-logout-btn" style="display:none;"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></span><span class="more-menu-label">Log Out</span><span>›</span></button>
+            </div>
+
+            <div class="more-section-label">Community &amp; Hosting</div>
+            <div class="settings-list more-menu-list">
+                <button id="btn-profile-request-host" onclick="document.getElementById('modal-request-host').style.display='flex'"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span><span class="more-menu-label">Request to Host Tournament</span><span>›</span></button>
+                <button onclick="openFeatureRequest()"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><span class="more-menu-label">Send Feedback</span><span>›</span></button>
+                <button onclick="logoutAdmin()" id="profile-logout-btn" style="display:none; color:var(--accent-live);"><span class="more-menu-icon"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></span><span class="more-menu-label">Log Out</span><span>›</span></button>
             </div>
         </div>
     </div>
@@ -388,16 +365,20 @@
                         </svg></span>
                     <span id="mc-notify-label">Follow Match Alerts</span>
                 </button>
+                <button class="mc-follow-btn" onclick="if(window.currentMatch) shareMatch(window.currentMatch.id)" title="Share Match">
+                    <span class="inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg></span>
+                    <span>Share</span>
+                </button>
             </div>
 
             <div id="mc-admin-buttons"
-                style="display:none; margin-top:16px; gap:8px; justify-content:center; flex-wrap:wrap;">
-                <button class="action-pill" id="btn-edit-match-info" style="display:none;"
-                    onclick="openEditMatchModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" style="width:15px; height:15px;">
-                        <path d="M12 20h9"></path>
-                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                    </svg><span>Edit Info</span></button>
+                style="display:none; margin-top:12px; gap:8px; justify-content:center; flex-wrap:wrap; align-items:center;">
                 <button class="action-pill is-live" id="btn-broadcast-match"
                     onclick="launchBroadcast()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" style="width:15px; height:15px;">
@@ -407,50 +388,39 @@
                         <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
                         <path d="M4.93 19.07a10 10 0 0 1 0-14.14"></path>
                     </svg><span>Match Control Room</span></button>
-                <button class="action-pill" id="btn-assign-broadcaster"
-                    style="display:none;"
-                    onclick="openAssignBroadcasterModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                <button class="action-pill" id="btn-edit-match-info" style="display:none;"
+                    onclick="openEditMatchModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" style="width:15px; height:15px;">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="8.5" cy="7" r="4"></circle>
-                        <polyline points="17 11 19 13 23 9"></polyline>
-                    </svg><span>Assign Staff</span></button>
-                <button class="action-pill" id="btn-forfeit-match" style="display:none; color:#ef4444; border-color:rgba(239,68,68,0.35);"
-                    onclick="openForfeitMatchModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" style="width:15px; height:15px;">
-                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-                        <line x1="4" y1="22" x2="4" y2="15"></line>
-                    </svg><span>Forfeit</span></button>
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg><span>Edit Info</span></button>
                 <button id="mc-export-fixture" class="action-pill is-accent-outline" style="display:none;"
                     onclick="exportFixtureImage()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" style="width:15px; height:15px;">
                         <path d="M12 3v12"></path>
                         <path d="M5 21h14"></path>
                     </svg><span>Match Graphic</span></button>
-                <button class="action-pill"
-                    onclick="shareMatch(window.currentMatch.id)"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" style="width:15px; height:15px;">
-                        <circle cx="18" cy="5" r="3"></circle>
-                        <circle cx="6" cy="12" r="3"></circle>
-                        <circle cx="18" cy="19" r="3"></circle>
-                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                    </svg><span>Share</span></button>
-                <button id="btn-del-match" class="action-pill is-danger" style="display:none;"
-                    onclick="deleteCurrentMatch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" style="width:15px; height:15px;">
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                        <line x1="10" y1="11" x2="10" y2="17"></line>
-                        <line x1="14" y1="11" x2="14" y2="17"></line>
-                    </svg><span>Delete</span></button>
+                <div class="mc-more-wrap" id="mc-more-wrap" style="display:none;">
+                    <button type="button" class="action-pill" id="mc-more-btn" onclick="toggleMcMoreMenu(event)" title="More Match Actions" aria-haspopup="true" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:15px; height:15px;"><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle><circle cx="5" cy="12" r="1.5"></circle></svg>
+                        <span>More</span>
+                    </button>
+                    <div class="mc-more-menu" id="mc-more-menu" role="menu">
+                        <button type="button" id="btn-forfeit-match" class="mc-more-item is-danger" onclick="closeMcMoreMenu(); openForfeitMatchModal()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                            <span>Forfeit Match</span>
+                        </button>
+                        <button type="button" id="btn-del-match" class="mc-more-item is-danger" onclick="closeMcMoreMenu(); deleteCurrentMatch()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                            <span>Delete Match</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 
         <div class="mc-nav" id="mc-nav">
             <div class="mc-tab active" onclick="switchMcTab('overview', this)">Overview</div>
-            <div class="mc-tab" onclick="switchMcTab('timeline', this)">Timeline</div>
             <div class="mc-tab" onclick="switchMcTab('stats', this)">Stats</div>
             <div class="mc-tab" onclick="switchMcTab('lineups', this)">Lineups</div>
             <div class="mc-tab" onclick="switchMcTab('h2h', this)">H2H</div>
@@ -478,11 +448,6 @@
                             <p style="color:var(--text-secondary); font-size:13px;">No commentary updates yet.</p>
                         </div>
                     </div>
-                </div>
-            </div>
-            <div id="mc-tab-timeline" class="view-section">
-                <div class="timeline-shell">
-                    <div id="mc-events-list-standalone"></div>
                 </div>
             </div>
             <div id="mc-tab-stats" class="view-section">
@@ -566,16 +531,11 @@
                 <div id="tc-tools-row" style="display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px;">
                     <button id="tc-settings-btn" class="action-pill" onclick="openTournamentSettings()" style="display:none;"
                         title="Tournament Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>Settings</span></button>
-                    <button id="tc-weather-btn" class="action-pill" onclick="getTournamentWeather()" style="display:none;"
-                        title="Tournament Weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg><span>Weather</span></button>
                     <button id="tc-graphics-btn" class="action-pill is-accent-outline" onclick="getTournamentGraphics()" style="display:none;"
                         title="Export Graphics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><span>Graphic Studio</span></button>
-                </div>
-                <!-- Organizer quick-action buttons - shown only to tournament managers -->
-                <div id="tc-organizer-btns"
-                    style="display:none; gap:8px; margin-top:10px; flex-wrap:wrap; justify-content:center;">
-                    <button class="action-pill is-primary" onclick="openFriendlyModalForTournament()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>Schedule Friendly</span></button>
-                    <button class="action-pill" onclick="document.getElementById('modal-news').style.display='flex'; populateNewsModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span>Post Update</span></button>
+                    <button id="tc-weather-btn" class="action-pill" onclick="getTournamentWeather()" style="display:none;"
+                        title="Tournament Weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg><span>Weather</span></button>
+                    <button id="tc-news-btn" class="action-pill" onclick="document.getElementById('modal-news').style.display='flex'; populateNewsModal()" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span>Post Update</span></button>
                 </div>
                 <!-- Frozen tournament banner -->
                 <div id="tc-frozen-banner"
@@ -609,6 +569,16 @@
                 </div>
             </div>
             <div id="tc-tab-matches" class="view-section">
+                <div id="tc-matches-admin-bar" class="tc-tab-toolbar" style="display:none;">
+                    <button id="tc-matches-draw-btn" class="action-pill is-primary" onclick="openDrawModal()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                        <span>Draw Fixtures</span>
+                    </button>
+                    <button class="action-pill" onclick="openFriendlyModalForTournament()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        <span>Schedule Friendly</span>
+                    </button>
+                </div>
                 <div id="tc-matches-container"></div>
             </div>
             <div id="tc-tab-stats" class="view-section">
@@ -624,6 +594,12 @@
                 <div id="tc-extended-leaderboards" style="display:none; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border);"></div>
             </div>
             <div id="tc-tab-teams" class="view-section">
+                <div id="tc-teams-admin-bar" class="tc-tab-toolbar" style="display:none;">
+                    <button id="tc-teams-register-btn" class="action-pill is-primary" onclick="openTeamModalForTournament()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:14px; height:14px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>Register Team</span>
+                    </button>
+                </div>
                 <div id="tc-teams-container" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;"></div>
             </div>
         </div>
@@ -634,12 +610,13 @@
         <div class="modal-content" style="width: 95%; max-width: 450px;">
             <h2 id="pp-name" style="color:var(--primary); margin-top:0; margin-bottom:5px;">Player Name</h2>
             <div id="pp-team"
-                style="color:var(--primary); font-size:14px; margin-bottom:20px; text-transform:uppercase; letter-spacing:1px; cursor:pointer; text-decoration:underline; display:inline-block;">
+                style="color:var(--primary); font-size:14px; margin-bottom:14px; text-transform:uppercase; letter-spacing:1px; cursor:pointer; text-decoration:underline; display:inline-block;">
                 Team Name</div>
+            <div id="pp-meta-pills" style="display:none; justify-content:center; flex-wrap:wrap; gap:6px; margin:0 0 16px;"></div>
 
             <h4 id="pp-stats-header" class="mc-sub-heading" style="text-align:left; margin-bottom:14px;">All-Time Tournament Stats</h4>
             <div
-                style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:20px; font-weight:bold; background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:15px; border-radius:8px;">
+                style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px; font-weight:bold; background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:15px; border-radius:8px;">
                 <div>G/A<br><span id="pp-ga" style="color:var(--primary); font-size:20px;">0</span></div>
                 <div>Goals<br><span id="pp-goals" style="color:var(--text-primary); font-size:20px;">0</span></div>
                 <div>Assists<br><span id="pp-assists" style="color:#3498db; font-size:20px;">0</span></div>
@@ -647,24 +624,13 @@
                 <div>YC<br><span id="pp-yellows" style="color:var(--gold); font-size:20px;">0</span></div>
                 <div>RC<br><span id="pp-reds" style="color:var(--red); font-size:20px;">0</span></div>
             </div>
-            <div id="pp-extended-stats-container" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:20px; font-weight:bold; background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:15px; border-radius:8px; font-size:12px; text-align:center;">
-                <div>Fouls<br><span id="pp-fouls" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Offsides<br><span id="pp-offsides" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Chances<br><span id="pp-chances" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Big Chances<br><span id="pp-bigChances" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Box Touches<br><span id="pp-touchesBox" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Passes<br><span id="pp-passes" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Tackles<br><span id="pp-tackles" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Blocks<br><span id="pp-blocks" style="color:var(--text-primary); font-size:16px;">0</span></div>
-                <div>Throws<br><span id="pp-throws" style="color:var(--text-primary); font-size:16px;">0</span></div>
-            </div>
+            <div id="pp-extended-stats-container" style="display:none; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:16px; font-weight:bold; background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:14px; border-radius:8px; font-size:12px; text-align:center;"></div>
             <div
                 style="text-align:center; font-weight:bold; background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:10px; border-radius:8px; margin-bottom:20px;">
-                Average Match Rating: <span id="pp-avg-rating"
+                <span id="pp-rating-label">Match Rating</span>: <span id="pp-avg-rating"
                     style="color:var(--gold); font-size:24px; margin-left:10px;">-</span><span
                     style="font-size:12px; color:var(--text-secondary);">/10</span>
-                <div id="pp-rating-votes" style="font-size:12px; color:var(--text-secondary); font-weight:normal; margin-top:5px;">(0
-                    votes)</div>
+                <div id="pp-rating-votes" style="font-size:12px; color:var(--text-secondary); font-weight:normal; margin-top:5px;">No rating yet</div>
             </div>
 
             <div id="pp-rating-block" style="display:none; border-top:1px solid var(--border); padding-top:15px;">
@@ -864,16 +830,6 @@
                         </span>
                     </label>
                 </div>
-            </div>
-
-            <div class="settings-section">
-                <div class="settings-section-title">Organize</div>
-                <button type="button" class="settings-action-btn"
-                    onclick="document.getElementById('modal-request-host').style.display='flex'; document.getElementById('settings-modal').style.display='none'">
-                    <span class="settings-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg></span>
-                    <span class="settings-action-label">Request to Host Tournament</span>
-                    <span class="settings-action-chevron" aria-hidden="true">›</span>
-                </button>
             </div>
 
             <button type="button" class="settings-close-btn"
@@ -1127,19 +1083,6 @@
                 </div>
                 <button type="button" id="btn-save-pricing" onclick="savePricingConfig()" style="margin-bottom:0;">Save Pricing &amp; Payment Settings</button>
             </div>
-        </div>
-    </div>
-
-    <!-- Schedule Existing Match Modal -->
-    <div id="modal-schedule" class="modal">
-        <div class="modal-content">
-            <h2>Schedule Match</h2>
-            <label>Match Date</label><input type="date" id="sched-date">
-            <label>Kickoff Time</label>
-            <div style="display:flex; gap:10px;"><input type="time" id="sched-time" step="60" style="flex:1;"></div>
-            <button onclick="saveSchedule()">Save Schedule</button>
-            <button style="background:var(--bg-surface-3); color:var(--text-primary);"
-                onclick="document.getElementById('modal-schedule').style.display='none'">Cancel</button>
         </div>
     </div>
 
@@ -1437,41 +1380,6 @@
             <button id="team-save-btn" onclick="saveTeam()">Register Team</button>
             <button id="team-del-btn" onclick="deleteTeam()" class="del-btn" style="display:none;">Delete Team</button>
             <button class="modal-cancel-btn" onclick="closeTeamModal()">Cancel</button>
-        </div>
-    </div>
-
-    <!-- Match Scorekeeper & Secret Fan Camera Link Modal -->
-    <div id="modal-assign-broadcaster" class="modal">
-        <div class="modal-content" style="max-width:500px; text-align:left;">
-            <h2 style="font-size:20px; font-weight:800; margin-bottom:4px;">Match Staff & Fan Camera Link</h2>
-            <div id="assign-modal-match-title" style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">Assign optional scorekeeper & manage secret fan camera links</div>
-            
-            <div style="margin-bottom:16px;">
-                <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px; color:var(--accent);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Match Scorekeeper Email (Optional)
-                </label>
-                <input type="email" id="assign-bc-email" placeholder="scorekeeper@example.com" style="width:100%; margin-bottom:4px;">
-                <div style="font-size:11px; color:var(--text-secondary);">Permitted to update only this match's score, goals, cards, lineups, possession &amp; clock in Match Control Room.</div>
-            </div>
-
-            <div style="background:var(--bg-surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:18px; display:flex; flex-direction:column; gap:10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <div style="font-size:12px; font-weight:800; color:var(--primary); display:flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>Secret Fan Camera Link (No Login Needed)</div>
-                    <button type="button" class="secondary-btn btn-icon" style="font-size:11px; padding:4px 10px; color:#d97706; border-color:rgba(217,119,6,0.35);" onclick="rotateMatchCameraLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px; height:12px;"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg><span>Rotate Link</span></button>
-                </div>
-                <input type="text" id="assign-cam-secret-url" readonly value="Generating secret match link..." style="width:100%; font-size:11px; font-family:monospace; color:var(--text-primary); margin:0; box-sizing:border-box;">
-                <div style="font-size:11px; color:var(--text-secondary);">Anyone with this secret link can film from their phone and wait in your Director Pending Lobby for approval. Rotate to revoke old links.</div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="secondary-btn btn-icon" style="flex:1; font-size:11px; padding:7px 10px;" onclick="copyStaffLink('camera')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px; height:13px;"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy Camera Link</span></button>
-                    <button type="button" class="secondary-btn btn-icon" style="flex:1; font-size:11px; padding:7px 10px;" onclick="copyStaffLink('tracker')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px; height:13px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><span>Copy Tracker Link</span></button>
-                    <button type="button" class="secondary-btn btn-icon" style="flex:1; font-size:11px; padding:7px 10px; background:#0284c7; color:#fff; border:none;" onclick="launchBroadcast('broadcast')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px; height:13px;"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg><span>Open Broadcast &amp; Cams</span></button>
-                </div>
-            </div>
-
-            <div style="display:flex; gap:10px;">
-                <button onclick="saveBroadcasterAssignment()" id="assign-bc-btn" style="flex:1;">Save Scorekeeper</button>
-                <button class="secondary-btn" onclick="document.getElementById('modal-assign-broadcaster').style.display='none'">Close</button>
-            </div>
         </div>
     </div>
 
@@ -1849,9 +1757,6 @@
 
             <label style="margin-top: 15px;">Max Squad Size</label>
             <input type="number" id="ts-maxSquad" value="20" min="5" max="30">
-            
-            <label>Location (City Name for Weather)</label>
-            <input type="text" id="ts-location" placeholder="e.g. London">
 
             <div id="ts-draw-section" style="margin-top:20px; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--bg-surface-2);">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
@@ -1899,14 +1804,6 @@
                 </div>
             </div>
 
-            <div style="margin-top:20px; padding-top:20px; border-top:1px solid var(--border);">
-                <label style="color:var(--text-secondary); margin-bottom:10px; display:block; font-size:13px;">Quick Actions</label>
-                <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <button type="button" class="btn-icon" onclick="document.getElementById('modal-tourney-settings').style.display='none'; openTeamModalForTournament()" style="flex:1; background:var(--accent); white-space:nowrap;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Register Team</span></button>
-                    <button type="button" class="btn-icon" onclick="document.getElementById('modal-tourney-settings').style.display='none'; openFeatureRequest()" style="flex:1; background:#8e44ad; white-space:nowrap;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Send Feedback</span></button>
-                </div>
-            </div>
-
             <button onclick="saveTournamentSettings()" style="margin-top:20px;">Save Settings</button>
             <button style="background:var(--bg-surface-3); color:var(--text-primary);"
                 onclick="document.getElementById('modal-tourney-settings').style.display='none'">Cancel</button>
@@ -1935,55 +1832,6 @@
         </div>
     </div>
 
-    <!-- Interactive Side Menu -->
-    <div id="side-menu-overlay" class="side-menu-overlay" onclick="closeSideMenu()"></div>
-    <div id="side-menu" class="side-menu">
-        <div class="side-menu-header">
-            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    style="width:20px; height:20px;">
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg> Menu</h3>
-            <button onclick="closeSideMenu()">Close</button>
-        </div>
-        <div class="side-menu-content">
-            <button onclick="switchTab('home'); closeSideMenu()"><span class="nav-icon"><svg viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" style="width:18px; height:18px;">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                    </svg></span> Home</button>
-            <button onclick="switchTab('matches'); closeSideMenu()"><span class="nav-icon"><svg viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" style="width:18px; height:18px;">
-                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg></span> Matches</button>
-            <button onclick="switchTab('tournaments'); closeSideMenu()"><span class="nav-icon"><svg viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" style="width:18px; height:18px;">
-                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                        <polyline points="2 17 12 22 22 17"></polyline>
-                        <polyline points="2 12 12 17 22 12"></polyline>
-                    </svg></span> Tournaments</button>
-            <hr style="border-color:var(--border); margin:10px 0;">
-            <button onclick="document.getElementById('settings-modal').style.display='flex'; closeSideMenu()"><span
-                    class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        style="width:18px; height:18px;">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path
-                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
-                        </path>
-                    </svg></span> Settings</button>
-            <button onclick="openAuthModal('login'); closeSideMenu()"><span
-                    class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        style="width:18px; height:18px;">
-                        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg></span> Login</button>
-        </div>
-    </div>
-
     <!-- Feedback Modal -->
     <div id="modal-feature-request" class="modal">
         <div class="modal-content">
@@ -2004,32 +1852,6 @@
             <div id="admin-feature-requests-list" style="max-height: 400px; overflow-y: auto; text-align: left;"></div>
             <button style="background:var(--bg-surface-3); color:var(--text-primary); margin-top:15px;"
                 onclick="document.getElementById('modal-admin-feature-requests').style.display='none'">Close</button>
-        </div>
-    </div>
-
-    <!-- Goal Editor Modal -->
-    <div id="modal-goal-editor" class="modal">
-        <div class="modal-content" style="max-width:500px;">
-            <h2 style="display:flex; align-items:center; justify-content:center; gap:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px; height:18px; color:var(--accent);"><circle cx="12" cy="12" r="10"></circle><polygon points="12 7 16 10 14.5 15 9.5 15 8 10"></polygon></svg>Edit Player Goals</h2>
-            <p style="font-size:12px; color:var(--text-secondary); margin-bottom:15px;">Quickly increment or decrement
-                goals for players in this match.</p>
-            <div style="display:flex; justify-content: space-between; margin-bottom: 10px;">
-                <div style="flex:1; text-align:center; font-weight:bold; color:var(--text-primary);" id="ge-teamA-name">
-                    Team A</div>
-                <div style="width: 20px;"></div>
-                <div style="flex:1; text-align:center; font-weight:bold; color:var(--text-primary);" id="ge-teamB-name">
-                    Team B</div>
-            </div>
-            <div style="display:flex; justify-content: space-between;">
-                <div id="ge-teamA-players"
-                    style="flex:1; max-height: 300px; overflow-y: auto; padding-right: 5px; border-right: 1px solid var(--border);">
-                </div>
-                <div style="width: 10px;"></div>
-                <div id="ge-teamB-players" style="flex:1; max-height: 300px; overflow-y: auto; padding-left: 5px;">
-                </div>
-            </div>
-            <button style="background:var(--bg-surface-3); color:var(--text-primary); margin-top:15px;"
-                onclick="document.getElementById('modal-goal-editor').style.display='none'">Done</button>
         </div>
     </div>
 
@@ -2092,7 +1914,7 @@
         window.getTournamentWeather = () => {
             if (!window.activeTournamentId || !canManageTournament(window.activeTournamentId)) return;
             const t = window.allTournaments.find(t => t.id === window.activeTournamentId);
-            const loc = t?.settings?.location || '';
+            const loc = t?.locationName || t?.settings?.location || '';
             window.location.href = `weather.html?location=${encodeURIComponent(loc)}`;
         };
         window.getTournamentGraphics = () => {
@@ -2187,10 +2009,17 @@
             { key: 'touchesBox', label: 'Box Touches', title: 'Top Box Touches', color: '#38bdf8' },
             { key: 'passes', label: 'Passes', title: 'Top Passes', color: '#14b8a6' },
             { key: 'tackles', label: 'Tackles', title: 'Top Tackles', color: '#22c55e' },
-            { key: 'blocks', label: 'Blocks', title: 'Top Blocks', color: '#f97316' },
-            { key: 'throws', label: 'Throws', title: 'Top Throws', color: '#eab308' }
+            { key: 'blocks', label: 'Blocks', title: 'Top Blocks', color: '#f97316' }
         ];
         const playerStatKeys = playerStatDefs.map((stat) => stat.key);
+        const normPlayerKey = (name = '') => String(name || '').trim().toLowerCase();
+        const getMatchFanRating = (match, playerName) => {
+            if (!match?.ratings || typeof match.ratings !== 'object' || !playerName) return null;
+            if (match.ratings[playerName]) return match.ratings[playerName];
+            const target = normPlayerKey(playerName);
+            const hitKey = Object.keys(match.ratings).find((k) => normPlayerKey(k) === target);
+            return hitKey ? match.ratings[hitKey] : null;
+        };
         const createEmptyPlayerStats = (team = '') => ({
             goals: 0,
             assists: 0,
@@ -2198,6 +2027,12 @@
             yellows: 0,
             reds: 0,
             motms: 0,
+            shots: 0,
+            shotsOnTarget: 0,
+            saves: 0,
+            cleanSheets: 0,
+            ratingTotal: 0,
+            ratingMatches: 0,
             ratingSum: 0,
             ratingVotes: 0,
             ratingModifier: 0,
@@ -2209,9 +2044,11 @@
             if (typeof event === 'string') return event;
             return event.name || event.player || event.playerName || '';
         };
-        const getPlayerStatEventCount = (events, playerName) => Array.isArray(events)
-            ? events.filter((event) => getEventPlayerName(event) === playerName).length
-            : 0;
+        const getPlayerStatEventCount = (events, playerName) => {
+            const target = normPlayerKey(playerName);
+            if (!target || !Array.isArray(events)) return 0;
+            return events.filter((event) => normPlayerKey(getEventPlayerName(event)) === target).length;
+        };
         const countPlayerStatEvents = (events) => Array.isArray(events)
             ? events.filter((event) => !!getEventPlayerName(event)).length
             : 0;
@@ -3027,14 +2864,26 @@
             }
         });
 
-        window.openSideMenu = () => {
-            document.getElementById('side-menu-overlay').classList.add('show');
-            document.getElementById('side-menu').classList.add('open');
+        window.openSideMenu = () => switchTab('profile');
+        window.closeSideMenu = () => {};
+        window.toggleMcMoreMenu = (e) => {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('mc-more-menu');
+            const btn = document.getElementById('mc-more-btn');
+            if (!menu) return;
+            const isOpen = menu.classList.toggle('is-open');
+            if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         };
-        window.closeSideMenu = () => {
-            document.getElementById('side-menu-overlay').classList.remove('show');
-            document.getElementById('side-menu').classList.remove('open');
+        window.closeMcMoreMenu = () => {
+            const menu = document.getElementById('mc-more-menu');
+            const btn = document.getElementById('mc-more-btn');
+            if (menu) menu.classList.remove('is-open');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
         };
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('mc-more-wrap');
+            if (wrap && !wrap.contains(e.target)) closeMcMoreMenu();
+        });
         window.toggleNotif = async (type, state) => {
             if (state) {
                 const allowed = await ensureNotificationPermission('send notifications');
@@ -3247,7 +3096,6 @@
             }
             // Login modal uses native <form onsubmit> per view (login / register / reset)
             wireImplicitSubmit('modal-request-host', () => submitHostRequest());
-            wireImplicitSubmit('modal-schedule', () => saveSchedule());
             wireImplicitSubmit('modal-edit-match', () => saveEditMatchInfo());
             wireImplicitSubmit('modal-tourney', () => createTournament());
             wireImplicitSubmit('modal-match', () => createMatch(false));
@@ -3351,8 +3199,7 @@
                 else topModal.style.display = 'none';
                 return;
             }
-            const sideMenu = document.getElementById('side-menu');
-            if (sideMenu && sideMenu.classList.contains('open')) closeSideMenu();
+            closeMcMoreMenu();
         });
         const normalizeTimeInputValue = (raw) => {
             const s = String(raw || '').trim();
@@ -3368,12 +3215,6 @@
                 try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) {}
             }
         });
-        window.openScheduleModal = () => {
-            if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
-            document.getElementById('sched-date').value = window.currentMatch.matchDate || '';
-            document.getElementById('sched-time').value = normalizeTimeInputValue(window.currentMatch.timeInfo);
-            document.getElementById('modal-schedule').style.display = 'flex';
-        };
         let pendingForfeitSide = null;
         const getEffectiveForfeitGoals = (m) => {
             const tourney = m?.tournamentId ? allTournaments.find((t) => t.id === m.tournamentId) : null;
@@ -3602,26 +3443,6 @@
                 return null;
             }
         }
-        window.saveSchedule = async () => {
-            if (!window.currentMatch || !ensureMatchAccess(window.currentMatch)) return;
-            let date = document.getElementById('sched-date').value;
-            let time = document.getElementById('sched-time').value.trim();
-            let weatherData = null;
-            if (window.currentMatch.tournamentId && date && time) {
-                const t = allTournaments.find(x => x.id === window.currentMatch.tournamentId);
-                if (t?.locationLat && t?.locationLon) {
-                    const w = await getAutoWeather(date, time, t.locationLat, t.locationLon);
-                    if (w) weatherData = { bucket: w.bucket, label: w.label, temp: w.temp, summary: w.summary };
-                }
-            }
-            document.getElementById('modal-schedule').style.display = 'none';
-            let timeStr = time || 'TBD';
-            await updateDoc(doc(db, "matches", window.currentMatch.id), {
-                matchDate: date,
-                timeInfo: timeStr,
-                ...(weatherData ? { weather: weatherData } : {})
-            });
-        };
         // ------------------------------
 
         document.getElementById('t-type').addEventListener('change', (e) => {
@@ -3656,11 +3477,36 @@
                     ['A', 'B'].forEach(side => {
                         let tName = m[`team${side}`]?.name || "Unknown";
                         m.stats?.[side]?.scorers?.forEach(s => {
-                            if (s.name && !isOwnGoalScorer(s)) { initP(s.name, tName); globalStats[s.name].goals++; globalStats[s.name].ga++; }
+                            if (s.name && !isOwnGoalScorer(s)) {
+                                initP(s.name, tName);
+                                globalStats[s.name].goals++;
+                                globalStats[s.name].ga++;
+                                globalStats[s.name].shots++;
+                                globalStats[s.name].shotsOnTarget++;
+                            }
                             if (!isOwnGoalScorer(s) && s.assist && s.assist !== "None") { initP(s.assist, tName); globalStats[s.assist].assists++; globalStats[s.assist].ga++; }
                         });
                         m.stats?.[side]?.yellows?.forEach(s => { let n = typeof s === 'string' ? s : s.name; if (n) { initP(n, tName); globalStats[n].yellows++; } });
                         m.stats?.[side]?.reds?.forEach(s => { let n = typeof s === 'string' ? s : s.name; if (n) { initP(n, tName); globalStats[n].reds++; } });
+                        if (Array.isArray(m.stats?.[side]?.saves)) {
+                            m.stats[side].saves.forEach(s => {
+                                let n = getEventPlayerName(s);
+                                if (n && normPlayerKey(n) !== 'goalkeeper' && normPlayerKey(n) !== 'anonymous') {
+                                    initP(n, tName);
+                                    globalStats[n].saves++;
+                                }
+                            });
+                        }
+                        if (Array.isArray(m.stats?.[side]?.shotEvents)) {
+                            m.stats[side].shotEvents.forEach(s => {
+                                let n = getEventPlayerName(s);
+                                if (n && normPlayerKey(n) !== 'anonymous') {
+                                    initP(n, tName);
+                                    globalStats[n].shots++;
+                                    if (s?.onTarget) globalStats[n].shotsOnTarget++;
+                                }
+                            });
+                        }
                         playerStatKeys.forEach(k => {
                             const events = m.stats?.[side]?.[k];
                             if (!Array.isArray(events)) return;
@@ -3696,12 +3542,32 @@
                             (m.stats?.[side]?.yellows || []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name));
                             (m.stats?.[side]?.reds || []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name));
                             (Array.isArray(m.stats?.[side]?.saves) ? m.stats[side].saves : []).forEach((ev) => addCandidate(typeof ev === 'string' ? ev : ev?.name, 'GK'));
+                            (Array.isArray(m.stats?.[side]?.shotEvents) ? m.stats[side].shotEvents : []).forEach((ev) => addCandidate(getEventPlayerName(ev)));
+                            playerStatKeys.forEach((k) => {
+                                (Array.isArray(m.stats?.[side]?.[k]) ? m.stats[side][k] : []).forEach((ev) => addCandidate(getEventPlayerName(ev)));
+                            });
+                            const oppSide = side === 'A' ? 'B' : 'A';
+                            const oppScore = Number(m[`score${oppSide}`]) || 0;
+                            const isFinishedMatch = ['FINISHED', 'FT'].includes(m.status);
+                            const starterSet = new Set((m[`lineup${side}`]?.starters || []).map((p) => normPlayerKey(p?.name)).filter(Boolean));
+                            const subOnSet = new Set((m.subsEvents?.[side] || []).map((ev) => normPlayerKey(ev?.in || ev?.playerIn || '')).filter(Boolean));
                             candidates.forEach(({ name, pos }) => {
                                 const rated = computePlayerMatchRating(m, name, side, pos);
                                 if (rated !== null) {
                                     initP(name, teamName);
                                     globalStats[name].ratingTotal = (globalStats[name].ratingTotal || 0) + rated;
                                     globalStats[name].ratingMatches = (globalStats[name].ratingMatches || 0) + 1;
+                                    const posUpper = String(pos || '').trim().toUpperCase();
+                                    const isDefOrGk = ['GK', 'CB', 'LCB', 'RCB', 'LB', 'RB', 'LWB', 'RWB', 'DEF', 'SW'].includes(posUpper);
+                                    const played = starterSet.has(normPlayerKey(name)) || subOnSet.has(normPlayerKey(name));
+                                    if (isFinishedMatch && oppScore === 0 && isDefOrGk && played) {
+                                        globalStats[name].cleanSheets = (globalStats[name].cleanSheets || 0) + 1;
+                                    }
+                                    const fanObj = getMatchFanRating(m, name);
+                                    if (fanObj) {
+                                        globalStats[name].ratingVotes = (globalStats[name].ratingVotes || 0) + (Number(fanObj.votes) || 0);
+                                        globalStats[name].ratingSum = (globalStats[name].ratingSum || 0) + (Number(fanObj.sum) || 0);
+                                    }
                                 }
                             });
                         });
@@ -3796,24 +3662,30 @@
                 gridEl.innerHTML = visibleCards.map(buildCard).join('');
             }
 
-            let tourney = allTournaments.find(t => t.id === tId);
-            let showExt = tourney?.extendedRecord || recordedPlayerStatKeys.size > 0 || Object.values(globalStats).some((stats) => hasAnyPlayerStatData(stats));
             let extContainer = document.getElementById('tc-extended-leaderboards');
             if (extContainer) {
-                if (showExt && currentTcStatsFilter === 'all') {
-                    const extCards = playerStatDefs
-                        .filter((stat) => tourney?.extendedRecord || recordedPlayerStatKeys.has(stat.key) || Object.values(globalStats).some((p) => (p[stat.key] || 0) > 0))
-                        .map((stat) => buildCard({
+                if (currentTcStatsFilter === 'all') {
+                    const extraLeaderboardDefs = [
+                        { key: 'shots', label: 'Shots', title: 'Most Shots', iconSvg: svgIcons.goalNet, iconClass: 'is-goals' },
+                        { key: 'shotsOnTarget', label: 'On Target', title: 'Shots on Target', iconSvg: svgIcons.goalNet, iconClass: 'is-assists' },
+                        { key: 'saves', label: 'Saves', title: 'Top Saves', iconSvg: svgIcons.star, iconClass: 'is-rating' },
+                        { key: 'cleanSheets', label: 'Clean Sheets', title: 'Clean Sheets', iconSvg: svgIcons.star, iconClass: 'is-goals' },
+                        ...playerStatDefs.map((s) => ({ ...s, iconSvg: svgIcons.ga, iconClass: 'is-goals' }))
+                    ];
+                    const extCards = extraLeaderboardDefs
+                        .map((stat) => ({ stat, items: getItems(stat.key) }))
+                        .filter(({ items }) => items.length > 0)
+                        .map(({ stat, items }) => buildCard({
                             title: stat.title,
                             unit: stat.label || 'Total',
-                            iconSvg: svgIcons.ga,
-                            iconClass: 'is-goals',
-                            items: getItems(stat.key),
+                            iconSvg: stat.iconSvg,
+                            iconClass: stat.iconClass,
+                            items,
                             emptyText: `No ${stat.title.toLowerCase()} yet`
                         }));
                     extContainer.style.display = extCards.length ? 'block' : 'none';
                     extContainer.innerHTML = extCards.length ? `
-                        <h3 class="section-title" style="border:none; margin:0 0 12px; padding:0; font-size:15px;">Extended Match Statistics</h3>
+                        <h3 class="section-title" style="border:none; margin:0 0 12px; padding:0; font-size:15px;">Performance &amp; Shooting Stats</h3>
                         <div class="stats-lb-grid">${extCards.join('')}</div>
                     ` : '';
                 } else {
@@ -4023,41 +3895,34 @@
             document.getElementById('tc-brackets-container').innerHTML = html || "<p style='color:#888; font-size:13px;'>No matches scheduled.</p>";
         }
 
+        function syncMoreManagementSection() {
+            const sec = document.getElementById('more-mgmt-section');
+            if (!sec) return;
+            const anyVisible = ['btn-profile-assignments', 'btn-profile-admin-hub', 'btn-profile-feature-reqs'].some((id) => {
+                const el = document.getElementById(id);
+                return el && el.style.display !== 'none';
+            });
+            sec.style.display = anyVisible ? '' : 'none';
+        }
+
         function applyRoleUIState() {
             isAdmin = (userRole === 'super_admin' || userRole === 'organizer');
-            const panel = document.getElementById('admin-panel');
-            if (panel) panel.style.display = (isAdmin || userRole === 'broadcaster') ? 'flex' : 'none';
-            renderMyAssignments();
 
-            const btnT = document.getElementById('btn-create-tourney');
-            const btnHub = document.getElementById('btn-admin-hub');
-            const btnFeat = document.getElementById('btn-feature-reqs');
-            const btnMatch = document.querySelector('button[onclick="openMatchModal()"]');
-            const btnNews = document.querySelector('button[onclick*="populateNewsModal"]');
+            const btnCreateTourney = document.getElementById('btn-create-tourney');
+            const btnHomeNews = document.getElementById('btn-home-post-news');
             const profHub = document.getElementById('btn-profile-admin-hub');
+            const profFeat = document.getElementById('btn-profile-feature-reqs');
+            const profReqHost = document.getElementById('btn-profile-request-host');
 
-            if (userRole === 'super_admin') {
-                if (btnT) btnT.style.display = '';
-                if (btnMatch) btnMatch.style.display = '';
-                if (btnNews) btnNews.style.display = '';
-                if (btnHub) btnHub.style.display = '';
-                if (btnFeat) btnFeat.style.display = '';
-                if (profHub) profHub.style.display = '';
-            } else if (userRole === 'organizer') {
-                if (btnT) btnT.style.display = 'none';
-                if (btnMatch) btnMatch.style.display = '';
-                if (btnNews) btnNews.style.display = '';
-                if (btnHub) btnHub.style.display = 'none';
-                if (btnFeat) btnFeat.style.display = 'none';
-                if (profHub) profHub.style.display = 'none';
-            } else {
-                if (btnT) btnT.style.display = 'none';
-                if (btnHub) btnHub.style.display = 'none';
-                if (btnFeat) btnFeat.style.display = 'none';
-                if (btnMatch) btnMatch.style.display = 'none';
-                if (btnNews) btnNews.style.display = 'none';
-                if (profHub) profHub.style.display = 'none';
-            }
+            const isSuper = userRole === 'super_admin';
+            if (btnCreateTourney) btnCreateTourney.style.display = isSuper ? '' : 'none';
+            if (btnHomeNews) btnHomeNews.style.display = isAdmin ? '' : 'none';
+            if (profHub) profHub.style.display = isSuper ? '' : 'none';
+            if (profFeat) profFeat.style.display = isSuper ? '' : 'none';
+            if (profReqHost) profReqHost.style.display = isSuper ? 'none' : '';
+
+            renderMyAssignments();
+            syncMoreManagementSection();
         }
 
         let authSyncSeq = 0;
@@ -4624,112 +4489,9 @@
         };
         window.reqPrevStep = (current) => showStep(current - 1);
 
-        function generateRandomCameraKey() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-            const arr = new Uint8Array(24);
-            crypto.getRandomValues(arr);
-            return Array.from(arr, b => chars[b % chars.length]).join('');
-        }
-
-        async function getOrCreateMatchCameraKey(matchId, forceRotate = false) {
-            if (!matchId) return '';
-            const privRef = doc(db, "matches", matchId, "private", "broadcast");
-            if (!forceRotate) {
-                try {
-                    const snap = await getDoc(privRef);
-                    if (snap.exists() && snap.data().cameraKey) {
-                        return snap.data().cameraKey;
-                    }
-                } catch (e) {
-                    console.warn("Could not read private/broadcast:", e);
-                }
-            }
-            const newKey = generateRandomCameraKey();
-            await setDoc(privRef, {
-                cameraKey: newKey,
-                rotatedAt: Date.now(),
-                rotatedBy: currentUserEmail || auth.currentUser?.email || 'organizer'
-            }, { merge: true });
-            return newKey;
-        }
-
         function getMatchBaseOrigin() {
             return window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'));
         }
-
-        window.openAssignBroadcasterModal = async () => {
-            if (!window.currentMatch) return;
-            const tA = window.currentMatch.teamA?.name || 'Team A';
-            const tB = window.currentMatch.teamB?.name || 'Team B';
-            const titleEl = document.getElementById('assign-modal-match-title');
-            if (titleEl) titleEl.innerText = `${tA} vs ${tB} • ${window.currentMatch.tournamentName || 'Tournament'}`;
-            document.getElementById('assign-bc-email').value = window.currentMatch.broadcasterEmail || '';
-            const urlInput = document.getElementById('assign-cam-secret-url');
-            if (urlInput) urlInput.value = 'Loading secret match camera link...';
-            document.getElementById('modal-assign-broadcaster').style.display = 'flex';
-            try {
-                const key = await getOrCreateMatchCameraKey(window.currentMatch.id, false);
-                if (urlInput) urlInput.value = `${getMatchBaseOrigin()}/broadcast_overlay.html?id=${window.currentMatch.id}&mode=camera&key=${key}`;
-            } catch (e) {
-                if (urlInput) urlInput.value = 'Error loading secret link: ' + e.message;
-            }
-        };
-
-        window.rotateMatchCameraLink = async () => {
-            if (!window.currentMatch || !canManageTournament(window.currentMatch.tournamentId)) {
-                return showWarning("Only this tournament's organizer can rotate camera links.");
-            }
-            if (!(await uiConfirm("Generate a new secret camera link? Any old fan camera links for this match will immediately stop working.", { title: 'Rotate Camera Link', confirmText: 'Rotate Link', danger: true }))) return;
-            const urlInput = document.getElementById('assign-cam-secret-url');
-            if (urlInput) urlInput.value = 'Rotating key...';
-            try {
-                const key = await getOrCreateMatchCameraKey(window.currentMatch.id, true);
-                if (urlInput) urlInput.value = `${getMatchBaseOrigin()}/broadcast_overlay.html?id=${window.currentMatch.id}&mode=camera&key=${key}`;
-                showSuccess("New secret camera link generated! Old links are now revoked.");
-            } catch (e) {
-                showError("Failed to rotate link: " + e.message);
-            }
-        };
-
-        window.copyStaffLink = async (type) => {
-            if (!window.currentMatch) return;
-            const origin = getMatchBaseOrigin();
-            let url = '';
-            if (type === 'tracker') {
-                url = `${origin}/admin_tracker.html?id=${window.currentMatch.id}`;
-            } else if (type === 'camera') {
-                const key = await getOrCreateMatchCameraKey(window.currentMatch.id, false);
-                url = `${origin}/broadcast_overlay.html?id=${window.currentMatch.id}&mode=camera&key=${key}`;
-            } else {
-                url = `${origin}/broadcast_overlay.html?id=${window.currentMatch.id}&mode=overlay`;
-            }
-            navigator.clipboard.writeText(url).then(() => {
-                showSuccess("Link copied to clipboard!");
-            }).catch(() => {
-                uiPrompt("Copy link:", url, { title: 'Copy Staff Link', readOnly: true, confirmText: 'Done' });
-            });
-        };
-
-        window.saveBroadcasterAssignment = async () => {
-            if (!window.currentMatch || !canManageTournament(window.currentMatch.tournamentId)) {
-                return showWarning("Only tournament organizers or super admins can assign a scorekeeper.");
-            }
-            const btn = document.getElementById('assign-bc-btn');
-            btn.innerText = 'Saving...'; btn.disabled = true;
-            try {
-                const bcEmail = document.getElementById('assign-bc-email').value.trim().toLowerCase();
-                await updateDoc(doc(db, "matches", window.currentMatch.id), {
-                    broadcasterEmail: bcEmail || null
-                });
-                window.currentMatch.broadcasterEmail = bcEmail || null;
-                document.getElementById('modal-assign-broadcaster').style.display = 'none';
-                showSuccess(bcEmail ? `Scorekeeper set to ${bcEmail}.` : "Scorekeeper cleared.");
-                renderMyAssignments();
-            } catch (e) {
-                showError("Failed to save scorekeeper: " + e.message);
-            }
-            btn.innerText = 'Save Scorekeeper'; btn.disabled = false;
-        };
 
         window.openTvOverlay = () => {
             if (!window.currentMatch) return;
@@ -4738,14 +4500,12 @@
         };
 
         window.renderMyAssignments = () => {
-            const btn = document.getElementById('btn-my-assignments');
-            const countEl = document.getElementById('my-assignments-count');
             const profileBtn = document.getElementById('btn-profile-assignments');
             const profileBadge = document.getElementById('profile-assignments-badge');
-            
+
             if (!currentUserEmail || !allMatches || allMatches.length === 0) {
-                if (btn) btn.style.display = 'none';
                 if (profileBtn) profileBtn.style.display = 'none';
+                syncMoreManagementSection();
                 return;
             }
 
@@ -4753,14 +4513,12 @@
             const count = assigned.length;
 
             if (count > 0) {
-                if (btn) { btn.style.display = 'inline-block'; }
-                if (countEl) countEl.innerText = count;
-                if (profileBtn) { profileBtn.style.display = ''; }
+                if (profileBtn) profileBtn.style.display = '';
                 if (profileBadge) profileBadge.innerText = count;
             } else {
-                if (btn) btn.style.display = 'none';
                 if (profileBtn) profileBtn.style.display = 'none';
             }
+            syncMoreManagementSection();
         };
 
         window.openMyAssignmentsModal = () => {
@@ -5356,6 +5114,7 @@
 
         function syncDrawButtonState(tId) {
             const btn = document.getElementById('ts-draw-btn');
+            const tabDrawBtn = document.getElementById('tc-matches-draw-btn');
             const statusEl = document.getElementById('ts-draw-status');
             if (!tId) return;
             const official = allMatches.filter(m => m.tournamentId === tId && m.isOfficial !== false);
@@ -5366,24 +5125,22 @@
                 else statusEl.innerText = 'Not drawn yet';
                 statusEl.style.color = locked ? '#f87171' : (official.length > 0 ? 'var(--gold)' : 'var(--text-secondary)');
             }
-            if (!btn) return;
-            const span = btn.querySelector('span');
-            if (locked) {
-                btn.disabled = true;
-                btn.style.opacity = '0.55';
-                btn.style.cursor = 'not-allowed';
-                btn.style.background = '#334155';
-                btn.style.color = '#cbd5e1';
-                btn.title = 'Re-draw is locked because matches have already started or recorded scores/time.';
-                if (span) span.innerText = 'Draw Locked';
-            } else {
-                btn.disabled = false;
-                btn.style.opacity = '1';
-                btn.style.cursor = 'pointer';
-                btn.style.background = 'var(--primary)';
-                btn.style.color = '#04130a';
-                btn.title = official.length > 0 ? 'Re-shuffle and replace unstarted fixtures' : 'Generate tournament draw';
-                if (span) span.innerText = official.length > 0 ? 'Re-Draw Fixtures' : 'Draw Fixtures';
+            const label = locked ? 'Draw Locked' : (official.length > 0 ? 'Re-Draw Fixtures' : 'Draw Fixtures');
+            const tip = locked
+                ? 'Re-draw is locked because matches have already started or recorded scores/time.'
+                : (official.length > 0 ? 'Re-shuffle and replace unstarted fixtures' : 'Generate tournament draw');
+            [btn, tabDrawBtn].forEach((b) => {
+                if (!b) return;
+                const span = b.querySelector('span');
+                b.disabled = locked;
+                b.style.opacity = locked ? '0.55' : '1';
+                b.style.cursor = locked ? 'not-allowed' : 'pointer';
+                b.title = tip;
+                if (span) span.innerText = label;
+            });
+            if (btn) {
+                btn.style.background = locked ? '#334155' : 'var(--primary)';
+                btn.style.color = locked ? '#cbd5e1' : '#04130a';
             }
         }
 
@@ -7689,7 +7446,16 @@
 
         window.switchTab = (id) => window.switchMainTab(id);
 
-        window.switchMcTab = (id, el) => { activeMcTab = id; document.querySelectorAll('#match-center .mc-content .view-section').forEach(d => d.classList.remove('active')); document.querySelectorAll('#match-center .mc-tab').forEach(t => t.classList.remove('active')); document.getElementById(`mc-tab-${id}`).classList.add('active'); if (el) el.classList.add('active'); else { document.querySelectorAll('#mc-nav .mc-tab').forEach(t => { if (t.getAttribute('onclick')?.includes(`'${id}'`)) t.classList.add('active'); }); } }
+        window.switchMcTab = (id, el) => {
+            const normalizedId = id === 'timeline' ? 'overview' : id;
+            activeMcTab = normalizedId;
+            document.querySelectorAll('#match-center .mc-content .view-section').forEach(d => d.classList.remove('active'));
+            document.querySelectorAll('#match-center .mc-tab').forEach(t => t.classList.remove('active'));
+            const pane = document.getElementById(`mc-tab-${normalizedId}`);
+            if (pane) pane.classList.add('active');
+            if (el) el.classList.add('active');
+            else { document.querySelectorAll('#mc-nav .mc-tab').forEach(t => { if (t.getAttribute('onclick')?.includes(`'${normalizedId}'`)) t.classList.add('active'); }); }
+        }
 
         window.switchTcTab = (id, el) => {
             activeTcTab = id;
@@ -7790,14 +7556,18 @@
             const settingsBtn = document.getElementById('tc-settings-btn');
             const weatherBtn = document.getElementById('tc-weather-btn');
             const graphicsBtn = document.getElementById('tc-graphics-btn');
-            const orgBtns = document.getElementById('tc-organizer-btns');
+            const newsBtn = document.getElementById('tc-news-btn');
+            const matchesAdminBar = document.getElementById('tc-matches-admin-bar');
+            const teamsAdminBar = document.getElementById('tc-teams-admin-bar');
             const printBtn = document.getElementById('tc-print-btn');
 
             if (toolsRow) toolsRow.style.display = isManager ? 'flex' : 'none';
             if (settingsBtn) settingsBtn.style.display = isManager ? 'inline-flex' : 'none';
             if (weatherBtn) weatherBtn.style.display = isManager ? 'inline-flex' : 'none';
             if (graphicsBtn) graphicsBtn.style.display = isManager ? 'inline-flex' : 'none';
-            if (orgBtns) orgBtns.style.display = isManager ? 'flex' : 'none';
+            if (newsBtn) newsBtn.style.display = isManager ? 'inline-flex' : 'none';
+            if (matchesAdminBar) matchesAdminBar.style.display = isManager ? 'flex' : 'none';
+            if (teamsAdminBar) teamsAdminBar.style.display = isManager ? 'flex' : 'none';
             if (printBtn) printBtn.style.display = isManager ? 'inline-flex' : 'none';
 
             // Frozen / Revoked banner — visible only to super_admin or the tournament's organizer
@@ -7870,80 +7640,257 @@
         }
 
         window.openPlayerProfile = (pName, teamName) => {
-            let pTeam = (window.allTeams || []).find(x => x.name === teamName);
+            const targetKey = normPlayerKey(pName);
+            const normTeam = normPlayerKey(teamName);
+            let pTeam = (window.allTeams || []).find(x => normPlayerKey(x.name) === normTeam);
             let tId = pTeam ? pTeam.tournamentId : window.activeTournamentId;
             let tourney = tId ? (window.allTournaments || []).find(t => t.id === tId) : null;
 
-            if (tourney && (!globalStats || Object.keys(globalStats).length === 0 || !globalStats[pName])) {
+            const lookupGlobalStats = () => {
+                if (!globalStats) return null;
+                if (globalStats[pName]) return globalStats[pName];
+                const hit = Object.keys(globalStats).find((k) => normPlayerKey(k) === targetKey);
+                return hit ? globalStats[hit] : null;
+            };
+
+            if (tourney && (!globalStats || Object.keys(globalStats).length === 0 || !lookupGlobalStats())) {
                 recalculateTournamentStats(tourney.id);
             }
 
-            let pStats = globalStats[pName] || createEmptyPlayerStats(teamName);
+            let pStats = lookupGlobalStats() || createEmptyPlayerStats(teamName);
             const statsHeader = document.getElementById('pp-stats-header');
-            
-            if (window.currentMatch && document.getElementById('match-center').style.display === 'block') {
-                if (statsHeader) statsHeader.innerText = "Match Day Stats";
-                const side = window.currentMatch.teamA?.name === teamName ? 'A' : (window.currentMatch.teamB?.name === teamName ? 'B' : null);
-                if (side) {
-                    const scorers = window.currentMatch.stats?.[side]?.scorers;
-                    const goals = Array.isArray(scorers) ? scorers.filter((item) => item && !isOwnGoalScorer(item) && item.name === pName).length : 0;
-                    const assists = Array.isArray(scorers) ? scorers.filter((item) => item && !isOwnGoalScorer(item) && item.assist === pName).length : 0;
-                    
-                    const yellowsArr = window.currentMatch.stats?.[side]?.yellows;
-                    const yellows = Array.isArray(yellowsArr) ? yellowsArr.filter((item) => item && (typeof item === 'string' ? item : item.name) === pName).length : 0;
-                    
-                    const redsArr = window.currentMatch.stats?.[side]?.reds;
-                    const reds = Array.isArray(redsArr) ? redsArr.filter((item) => item && (typeof item === 'string' ? item : item.name) === pName).length : 0;
-                    
-                    let ext = Object.fromEntries(playerStatKeys.map((key) => [key, 0]));
-                    playerStatKeys.forEach(k => {
-                        ext[k] = getPlayerStatEventCount(window.currentMatch.stats?.[side]?.[k], pName);
-                    });
+            const ratingLabelEl = document.getElementById('pp-rating-label');
 
-                    const rating = window.currentMatch.ratings?.[pName];
-                    pStats = {
-                        goals,
-                        assists,
-                        ga: goals + assists,
-                        yellows,
-                        reds,
-                        ...ext,
-                        motms: window.currentMatch.motm === pName ? 1 : 0,
-                        ratingSum: rating?.sum || 0,
-                        ratingVotes: rating?.votes || 0,
-                        ratingModifier: rating?.modifier || 0
-                    };
+            const mcEl = document.getElementById('match-center');
+            const tpEl = document.getElementById('team-profile');
+            const mcVisible = Boolean(mcEl && window.getComputedStyle(mcEl).display !== 'none');
+            const tpVisible = Boolean(tpEl && window.getComputedStyle(tpEl).display !== 'none');
+            const matchSide = (window.currentMatch && mcVisible && !tpVisible)
+                ? (normPlayerKey(window.currentMatch.teamA?.name) === normTeam ? 'A'
+                    : (normPlayerKey(window.currentMatch.teamB?.name) === normTeam ? 'B' : null))
+                : null;
+            const isMatchContext = Boolean(window.currentMatch && matchSide);
+
+            let avgNum = null;
+            let ratingSubtext = 'No rating yet';
+            let metaPills = [];
+            let detailTiles = [];
+            const isGkPos = (pos = '') => String(pos || '').trim().toUpperCase() === 'GK';
+            const isDefPos = (pos = '') => ['CB', 'LCB', 'RCB', 'LB', 'RB', 'LWB', 'RWB', 'DEF', 'SW'].includes(String(pos || '').trim().toUpperCase());
+
+            if (isMatchContext) {
+                if (statsHeader) statsHeader.innerText = "Match Day Stats";
+                if (ratingLabelEl) ratingLabelEl.innerText = "Match Rating";
+                const m = window.currentMatch;
+                const oppSide = matchSide === 'A' ? 'B' : 'A';
+                const sideStats = m.stats?.[matchSide] || {};
+                const oppStats = m.stats?.[oppSide] || {};
+                const scorers = sideStats.scorers;
+                const oppScorers = oppStats.scorers;
+                const goals = Array.isArray(scorers)
+                    ? scorers.filter((item) => item && !isOwnGoalScorer(item) && normPlayerKey(item.name) === targetKey).length
+                    : 0;
+                const assists = Array.isArray(scorers)
+                    ? scorers.filter((item) => item && !isOwnGoalScorer(item) && normPlayerKey(item.assist) === targetKey).length
+                    : 0;
+                const ownGoals = Array.isArray(oppScorers)
+                    ? oppScorers.filter((item) => item && isOwnGoalScorer(item) && normPlayerKey(String(item.name || '').replace(/\s*\(OG\)\s*$/i, '')) === targetKey).length
+                    : 0;
+                const yellows = getPlayerStatEventCount(sideStats.yellows, pName);
+                const reds = getPlayerStatEventCount(sideStats.reds, pName);
+                const saves = getPlayerStatEventCount(sideStats.saves, pName);
+                const shotEvents = Array.isArray(sideStats.shotEvents) ? sideStats.shotEvents : [];
+                let nonGoalShots = 0;
+                let nonGoalSot = 0;
+                shotEvents.forEach((ev) => {
+                    if (normPlayerKey(getEventPlayerName(ev)) === targetKey) {
+                        nonGoalShots++;
+                        if (ev?.onTarget) nonGoalSot++;
+                    }
+                });
+                const shots = goals + nonGoalShots;
+                const shotsOnTarget = goals + nonGoalSot;
+
+                let ext = Object.fromEntries(playerStatKeys.map((key) => [key, 0]));
+                playerStatKeys.forEach(k => {
+                    ext[k] = getPlayerStatEventCount(sideStats[k], pName);
+                });
+
+                const lineup = m[`lineup${matchSide}`] || {};
+                const squad = Array.isArray(m[`squad${matchSide}`]) ? m[`squad${matchSide}`] : [];
+                const starterHit = (lineup.starters || []).find((pl) => normPlayerKey(pl?.name) === targetKey);
+                const subHit = (lineup.subs || []).find((pl) => normPlayerKey(pl?.name) === targetKey);
+                const matchedPlayer = starterHit || subHit || [...squad, ...(pTeam?.roster || [])].find((pl) => normPlayerKey(pl?.name) === targetKey);
+                const playerPos = String(matchedPlayer?.pos || '').trim().toUpperCase();
+                const subOnEv = (m.subsEvents?.[matchSide] || []).find((ev) => normPlayerKey(ev?.in || ev?.playerIn || '') === targetKey);
+                const subOutEv = (m.subsEvents?.[matchSide] || []).find((ev) => normPlayerKey(ev?.out || ev?.playerOut || '') === targetKey);
+
+                const oppScore = Number(m[`score${oppSide}`]) || 0;
+                const isFinishedMatch = ['FINISHED', 'FT'].includes(m.status);
+                const played = Boolean(starterHit || subOnEv || goals || assists || yellows || reds || shots || saves || Object.values(ext).some((v) => v > 0));
+                const gotCleanSheet = Boolean(!m.forfeitedBy && isFinishedMatch && oppScore === 0 && (isGkPos(playerPos) || isDefPos(playerPos)) && (starterHit || subOnEv));
+
+                if (playerPos && playerPos !== 'SUB' && playerPos !== 'POS') metaPills.push({ text: playerPos, tone: 'neutral' });
+                if (starterHit) {
+                    metaPills.push({ text: subOutEv ? `Starter • Off ${subOutEv.minute || ''}'` : 'Starter', tone: 'neutral' });
+                } else if (subOnEv) {
+                    metaPills.push({ text: `Subbed On${subOnEv.minute ? ` ${subOnEv.minute}'` : ''}`, tone: 'info' });
+                } else if (subHit) {
+                    metaPills.push({ text: played ? 'Substitute' : 'Unused Sub', tone: 'neutral' });
+                }
+                if (gotCleanSheet) metaPills.push({ text: 'Clean Sheet', tone: 'ok' });
+
+                const fanRating = getMatchFanRating(m, pName);
+                const fanVotes = Number(fanRating?.votes) || 0;
+                const isMotm = !m.forfeitedBy && normPlayerKey(m.motm || m.stats?.motm?.name || '') === targetKey;
+
+                pStats = {
+                    goals,
+                    assists,
+                    ga: goals + assists,
+                    yellows,
+                    reds,
+                    shots,
+                    shotsOnTarget,
+                    saves,
+                    ...ext,
+                    motms: isMotm ? 1 : 0,
+                    ratingVotes: fanVotes
+                };
+
+                if (!m.forfeitedBy && m.status !== 'Pending') {
+                    if (isGkPos(playerPos)) {
+                        detailTiles.push({ label: 'Saves', val: saves });
+                        detailTiles.push({ label: 'Conceded', val: oppScore });
+                        if (saves > 0) {
+                            const faced = Math.max(Number(oppStats.shotsOnTarget) || 0, oppScore + saves);
+                            detailTiles.push({ label: 'Save %', val: `${Math.round((saves / Math.max(1, faced)) * 100)}%` });
+                        } else if (isFinishedMatch) {
+                            detailTiles.push({ label: 'Clean Sheet', val: oppScore === 0 ? 'Yes' : 'No' });
+                        }
+                        if (shots > 0) {
+                            detailTiles.push({ label: 'Shots', val: shots });
+                            detailTiles.push({ label: 'On Target', val: shotsOnTarget });
+                        }
+                    } else {
+                        if (played || shots > 0) {
+                            detailTiles.push({ label: 'Shots', val: shots });
+                            detailTiles.push({ label: 'Shots on Target', val: shotsOnTarget });
+                            if (shots > 0) {
+                                detailTiles.push({ label: 'Shot Accuracy', val: `${Math.round((shotsOnTarget / shots) * 100)}%` });
+                            } else if (isDefPos(playerPos) && isFinishedMatch) {
+                                detailTiles.push({ label: 'Clean Sheet', val: oppScore === 0 ? 'Yes' : 'No' });
+                            }
+                        }
+                        if (saves > 0) detailTiles.push({ label: 'Saves', val: saves });
+                    }
+                    if (ownGoals > 0) detailTiles.push({ label: 'Own Goals', val: ownGoals });
+                    playerStatDefs.forEach((stat) => {
+                        const v = pStats[stat.key] || 0;
+                        if (v > 0) detailTiles.push({ label: stat.label, val: v });
+                    });
+                }
+
+                avgNum = computePlayerMatchRating(m, pName, matchSide, playerPos);
+                if (m.forfeitedBy) {
+                    ratingSubtext = 'Ratings disabled for forfeited match';
+                } else if (m.status === 'Pending' || avgNum === null) {
+                    ratingSubtext = m.status === 'Pending' ? 'Match has not started yet' : 'Did not appear in this match';
+                } else if (fanVotes > 0) {
+                    ratingSubtext = `Event-weighted + ${fanVotes} fan vote${fanVotes === 1 ? '' : 's'}`;
+                } else {
+                    ratingSubtext = 'Based on match performance • 0 fan votes';
                 }
             } else {
                 if (statsHeader) statsHeader.innerText = "All-Time Tournament Stats";
+                if (ratingLabelEl) ratingLabelEl.innerText = "Average Match Rating";
+                const rosterHit = (pTeam?.roster || []).find((pl) => normPlayerKey(pl?.name) === targetKey);
+                const rosterPos = String(rosterHit?.pos || '').trim().toUpperCase();
+                const ratedMatches = Number(pStats.ratingMatches) || 0;
+                const totalVotes = Number(pStats.ratingVotes) || 0;
+                const cleanSheets = Number(pStats.cleanSheets) || 0;
+                const shots = Number(pStats.shots) || 0;
+                const shotsOnTarget = Number(pStats.shotsOnTarget) || 0;
+                const saves = Number(pStats.saves) || 0;
+
+                if (rosterPos && rosterPos !== 'SUB' && rosterPos !== 'POS') metaPills.push({ text: rosterPos, tone: 'neutral' });
+                if (ratedMatches > 0) metaPills.push({ text: `${ratedMatches} Match${ratedMatches === 1 ? '' : 'es'}`, tone: 'neutral' });
+                if (cleanSheets > 0) metaPills.push({ text: `${cleanSheets} Clean Sheet${cleanSheets === 1 ? '' : 's'}`, tone: 'ok' });
+
+                if (isGkPos(rosterPos)) {
+                    detailTiles.push({ label: 'Matches', val: ratedMatches });
+                    detailTiles.push({ label: 'Saves', val: saves });
+                    detailTiles.push({ label: 'Clean Sheets', val: cleanSheets });
+                    if (shots > 0) {
+                        detailTiles.push({ label: 'Shots', val: shots });
+                        detailTiles.push({ label: 'Shots on Target', val: shotsOnTarget });
+                    }
+                } else {
+                    if (ratedMatches > 0 || shots > 0) {
+                        detailTiles.push({ label: 'Matches', val: ratedMatches });
+                        detailTiles.push({ label: 'Shots', val: shots });
+                        detailTiles.push({ label: 'Shots on Target', val: shotsOnTarget });
+                        if (shots > 0) {
+                            detailTiles.push({ label: 'Shot Accuracy', val: `${Math.round((shotsOnTarget / shots) * 100)}%` });
+                        }
+                    }
+                    if (saves > 0) detailTiles.push({ label: 'Saves', val: saves });
+                    if (cleanSheets > 0) detailTiles.push({ label: 'Clean Sheets', val: cleanSheets });
+                }
+                playerStatDefs.forEach((stat) => {
+                    const v = pStats[stat.key] || 0;
+                    if (v > 0) detailTiles.push({ label: stat.label, val: v });
+                });
+
+                avgNum = ratedMatches > 0 ? Math.round((pStats.ratingTotal / ratedMatches) * 10) / 10 : null;
+                ratingSubtext = ratedMatches > 0
+                    ? `Across ${ratedMatches} match${ratedMatches === 1 ? '' : 'es'} • ${totalVotes} fan vote${totalVotes === 1 ? '' : 's'}`
+                    : 'No rated matches yet';
             }
+
             document.getElementById('pp-name').innerText = pName;
             const ppTeamEl = document.getElementById('pp-team');
             ppTeamEl.innerText = teamName;
             ppTeamEl.onclick = () => openTeamByIdOrName(null, teamName, tourney?.id || '');
-            document.getElementById('pp-ga').innerText = pStats.ga; document.getElementById('pp-goals').innerText = pStats.goals; document.getElementById('pp-assists').innerText = pStats.assists; document.getElementById('pp-yellows').innerText = pStats.yellows; document.getElementById('pp-reds').innerText = pStats.reds; document.getElementById('pp-motms').innerText = pStats.motms;
-            
-            // Player-attributed tracker stats
-            let hasExtended = hasAnyPlayerStatData(pStats);
-            let mSettings = window.currentMatch ? getMatchSettings(window.currentMatch) : null;
-            let showExtended = hasExtended || (mSettings?.extendedRecord) || (window.currentMatch?.tournamentData?.extendedRecord) || (window.activeBracketTourney?.extendedRecord) || (tourney?.extendedRecord) || false;
+            const pillsEl = document.getElementById('pp-meta-pills');
+            if (pillsEl) {
+                pillsEl.style.display = metaPills.length > 0 ? 'flex' : 'none';
+                pillsEl.innerHTML = metaPills.map((p) => {
+                    const bg = p.tone === 'ok' ? 'rgba(34, 197, 94, 0.16)' : (p.tone === 'info' ? 'rgba(56, 189, 248, 0.16)' : 'var(--bg-surface-2)');
+                    const fg = p.tone === 'ok' ? 'var(--primary)' : (p.tone === 'info' ? '#38bdf8' : 'var(--text-secondary)');
+                    const bd = p.tone === 'ok' ? 'rgba(34, 197, 94, 0.35)' : (p.tone === 'info' ? 'rgba(56, 189, 248, 0.35)' : 'var(--border)');
+                    return `<span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:${bg}; color:${fg}; border:1px solid ${bd};">${escapeHtml(p.text)}</span>`;
+                }).join('');
+            }
+            document.getElementById('pp-ga').innerText = pStats.ga || 0;
+            document.getElementById('pp-goals').innerText = pStats.goals || 0;
+            document.getElementById('pp-assists').innerText = pStats.assists || 0;
+            document.getElementById('pp-yellows').innerText = pStats.yellows || 0;
+            document.getElementById('pp-reds').innerText = pStats.reds || 0;
+            document.getElementById('pp-motms').innerText = pStats.motms || 0;
+
             const extContainer = document.getElementById('pp-extended-stats-container');
             if (extContainer) {
-                extContainer.style.display = showExtended ? 'grid' : 'none';
-                extContainer.innerHTML = playerStatDefs
-                    .filter((stat) => showExtended || (pStats[stat.key] || 0) > 0)
-                    .map((stat) => `<div>${escapeHtml(stat.label)}<br><span style="color:var(--text-primary); font-size:16px;">${pStats[stat.key] || 0}</span></div>`)
+                extContainer.style.display = detailTiles.length > 0 ? 'grid' : 'none';
+                extContainer.style.gridTemplateColumns = detailTiles.length === 1 ? '1fr' : (detailTiles.length === 2 ? '1fr 1fr' : 'repeat(3, 1fr)');
+                extContainer.innerHTML = detailTiles
+                    .map((stat) => `<div><span style="color:var(--text-secondary); font-size:11px; font-weight:700;">${escapeHtml(stat.label)}</span><br><span style="color:var(--text-primary); font-size:17px; font-weight:800;">${escapeHtml(String(stat.val))}</span></div>`)
                     .join('');
             }
 
-            const avgNum = computePlayerRatingAvg(pStats.ratingSum, pStats.ratingVotes, pStats.ratingModifier);
-            let avg = avgNum !== null ? avgNum.toFixed(1) : '-';
-            document.getElementById('pp-avg-rating').innerText = avg;
-            document.getElementById('pp-rating-votes').innerText = `(${pStats.ratingVotes} vote${pStats.ratingVotes === 1 ? '' : 's'})`;
+            const avgEl = document.getElementById('pp-avg-rating');
+            if (avgEl) {
+                avgEl.innerText = avgNum !== null ? avgNum.toFixed(1) : '-';
+                avgEl.style.color = avgNum !== null ? getRatingColor(avgNum) : 'var(--text-secondary)';
+            }
+            document.getElementById('pp-rating-votes').innerText = ratingSubtext;
 
-            if (window.currentMatch && !['Pending'].includes(window.currentMatch.status)) {
-                document.getElementById('pp-rating-block').style.display = 'block'; window.setStar(5);
-            } else { document.getElementById('pp-rating-block').style.display = 'none'; }
+            if (isMatchContext && !['Pending'].includes(window.currentMatch.status) && !window.currentMatch.forfeitedBy) {
+                document.getElementById('pp-rating-block').style.display = 'block';
+                window.setStar(5);
+            } else {
+                document.getElementById('pp-rating-block').style.display = 'none';
+            }
 
             document.getElementById('player-profile-modal').style.display = 'flex';
         }
@@ -7951,6 +7898,7 @@
         window.setStar = (num) => { selectedStarScore = num; let spans = document.getElementById('star-box').getElementsByTagName('span'); for (let i = 0; i < 5; i++) { spans[i].className = i < num ? 'active' : ''; } }
 
         window.submitRating = async () => {
+            if (!window.currentMatch || window.currentMatch.forfeitedBy) return;
             let btn = document.getElementById('submit-rating-btn'); btn.innerText = "Submitting..."; btn.disabled = true;
             try {
                 let scoreOutOf10 = Math.round(selectedStarScore * 1.6 * 10) / 10; let pName = document.getElementById('pp-name').innerText;
@@ -7959,7 +7907,7 @@
                 await updateDoc(docRef, new FieldPath('ratings', pName, 'sum'), increment(scoreOutOf10), new FieldPath('ratings', pName, 'votes'), increment(1));
                 document.getElementById('player-profile-modal').style.display = 'none'; showSuccess("Rating saved.");
             } catch (e) { console.error(e); showError("Error saving rating."); }
-            btn.innerText = "Submit Fan Rating"; btn.disabled = false;
+            btn.innerText = "Submit Rating"; btn.disabled = false;
         }
 
         window.openTeamByIdOrName = (teamId, teamName = '', tournamentId = '') => {
@@ -8002,11 +7950,13 @@
             const teamPlayerNames = roster.map(p => p.name);
             let topScorer = { name: '-', val: 0 }, topAssister = { name: '-', val: 0 }, topRated = { name: '-', val: '-' };
             teamPlayerNames.forEach(n => {
-                const s = globalStats[n];
+                const key = normPlayerKey(n);
+                const hitKey = globalStats[n] ? n : Object.keys(globalStats).find((k) => normPlayerKey(k) === key);
+                const s = hitKey ? globalStats[hitKey] : null;
                 if (!s) return;
                 if (s.goals > topScorer.val) { topScorer = { name: n, val: s.goals }; }
                 if (s.assists > topAssister.val) { topAssister = { name: n, val: s.assists }; }
-                const avg = computePlayerRatingAvg(s.ratingSum, s.ratingVotes, s.ratingModifier);
+                const avg = (s.ratingMatches || 0) > 0 ? Math.round((s.ratingTotal / s.ratingMatches) * 10) / 10 : null;
                 if (avg !== null && (topRated.val === '-' || avg > topRated.val)) { topRated = { name: n, val: avg }; }
             });
             const statSvg = {
@@ -8304,14 +8254,23 @@
                         let val = m.stats?.[side]?.[key];
                         return Array.isArray(val) ? val.length : (parseInt(val) || 0);
                     };
-                    statsHtml += buildStat("Offsides", getExtVal('A', 'offsides'), getExtVal('B', 'offsides'), false);
-                    statsHtml += buildStat("Chances", getExtVal('A', 'chances'), getExtVal('B', 'chances'), false);
-                    statsHtml += buildStat("Big Chances", getExtVal('A', 'bigChances'), getExtVal('B', 'bigChances'), false);
-                    statsHtml += buildStat("Box Touches", getExtVal('A', 'touchesBox'), getExtVal('B', 'touchesBox'), false);
-                    statsHtml += buildStat("Passes", getExtVal('A', 'passes'), getExtVal('B', 'passes'), false);
-                    statsHtml += buildStat("Tackles", getExtVal('A', 'tackles'), getExtVal('B', 'tackles'), false);
-                    statsHtml += buildStat("Blocks", getExtVal('A', 'blocks'), getExtVal('B', 'blocks'), false);
-                    statsHtml += buildStat("Throws", getExtVal('A', 'throws'), getExtVal('B', 'throws'), false);
+                    const extStatRows = [
+                        ['Offsides', 'offsides'],
+                        ['Chances', 'chances'],
+                        ['Big Chances', 'bigChances'],
+                        ['Box Touches', 'touchesBox'],
+                        ['Passes', 'passes'],
+                        ['Tackles', 'tackles'],
+                        ['Blocks', 'blocks'],
+                        ['Throws', 'throws']
+                    ];
+                    extStatRows.forEach(([label, key]) => {
+                        const a = getExtVal('A', key);
+                        const b = getExtVal('B', key);
+                        if (a > 0 || b > 0) {
+                            statsHtml += buildStat(label, a, b, false);
+                        }
+                    });
                 }
                 if (m.forfeitedBy) {
                     const ffTeam = m.forfeitTeamName || (m.forfeitedBy === 'A' ? m.teamA?.name : m.teamB?.name) || 'Team';
@@ -8383,9 +8342,10 @@
                         let px = (p.x !== null && p.x !== undefined && Number.isFinite(Number(p.x))) ? Number(p.x) : 50;
                         let py = (p.y !== null && p.y !== undefined && Number.isFinite(Number(p.y))) ? Number(p.y) : 50;
 
-                        let goals = m.stats?.[side]?.scorers?.filter(s => s.name === p.name).length || 0;
-                        let assists = m.stats?.[side]?.scorers?.filter(s => s.assist === p.name).length || 0;
-                        let isMOTM = !m.forfeitedBy && (m.motm === p.name || m.stats?.motm?.name === p.name);
+                        const pKey = normPlayerKey(p.name);
+                        let goals = m.stats?.[side]?.scorers?.filter(s => !isOwnGoalScorer(s) && normPlayerKey(s.name) === pKey).length || 0;
+                        let assists = m.stats?.[side]?.scorers?.filter(s => !isOwnGoalScorer(s) && normPlayerKey(s.assist) === pKey).length || 0;
+                        let isMOTM = !m.forfeitedBy && (normPlayerKey(m.motm) === pKey || normPlayerKey(m.stats?.motm?.name) === pKey);
                         
                         html += `<div class="pitch-player" onclick="openPlayerProfile('${p.name}', '${tName}')" style="position:absolute; left:${px}%; top:${py}%; transform:translate(-50%, -50%); margin:0; width:64px; z-index:10; display:flex; flex-direction:column; align-items:center;">
                             <div style="position:relative;">
@@ -8430,7 +8390,6 @@
                 timeline.sort((a, b) => a.min - b.min);
                 let tHTML = ''; timeline.forEach(t => { let align = t.side === 'B' ? 'text-align:right; flex-direction:row-reverse;' : ''; tHTML += `<div style="padding:11px 6px; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:center; ${align}"><span>${t.icon}</span><span style="color:var(--accent); font-weight:800; width:34px; font-variant-numeric:tabular-nums;">${t.rMin}'</span><span style="flex:1; font-size:14px; color:var(--text-primary);">${t.text}</span></div>`; });
                 document.getElementById('mc-events-list').innerHTML = tHTML || "<p style='color:var(--text-secondary); font-size:13px;'>No match events yet.</p>";
-                document.getElementById('mc-events-list-standalone').innerHTML = tHTML || stateCard('No events yet', 'Goals, cards, and substitutions will appear here.');
 
                 if (m.commentary && m.commentary.length > 0) { let cHTML = '';[...m.commentary].reverse().forEach(c => cHTML += `<div class="comm-item"><strong style="color:var(--primary);">${c.minute}'</strong> - ${c.text}</div>`); document.getElementById('mc-commentary-list').innerHTML = cHTML; }
                 else { document.getElementById('mc-commentary-list').innerHTML = "<p style='color:#666; font-style:italic;'>No updates yet.</p>"; }
@@ -8466,10 +8425,8 @@
         }
         function syncMatchCenterRoleControls(m) {
             const adminWrap = document.getElementById('mc-admin-buttons');
-            const btnAssign = document.getElementById('btn-assign-broadcaster');
             const btnEditMatch = document.getElementById('btn-edit-match-info');
-            const btnForfeit = document.getElementById('btn-forfeit-match');
-            const btnDel = document.getElementById('btn-del-match');
+            const moreWrap = document.getElementById('mc-more-wrap');
             const btnTrack = document.getElementById('btn-broadcast-match');
             const btnGraphic = document.getElementById('mc-export-fixture');
             const lineupExportWrap = document.getElementById('mc-export-lineup-wrap');
@@ -8477,6 +8434,7 @@
             if (!m) {
                 if (adminWrap) adminWrap.style.display = 'none';
                 if (lineupExportWrap) lineupExportWrap.style.display = 'none';
+                closeMcMoreMenu();
                 return;
             }
             const isOrg = canManageTournament(m.tournamentId);
@@ -8484,10 +8442,9 @@
             const canManage = isOrg || isScorer;
 
             if (adminWrap) adminWrap.style.display = canManage ? 'flex' : 'none';
-            if (btnAssign) btnAssign.style.display = 'none';
             if (btnEditMatch) btnEditMatch.style.display = isOrg ? 'inline-flex' : 'none';
-            if (btnForfeit) btnForfeit.style.display = isOrg ? 'inline-flex' : 'none';
-            if (btnDel) btnDel.style.display = isOrg ? 'inline-flex' : 'none';
+            if (moreWrap) moreWrap.style.display = isOrg ? 'inline-block' : 'none';
+            if (!isOrg) closeMcMoreMenu();
             if (btnGraphic) btnGraphic.style.display = isOrg ? 'inline-flex' : 'none';
             if (btnTrack) {
                 btnTrack.style.display = canManage ? 'inline-flex' : 'none';
@@ -9496,96 +9453,6 @@
         };
 
         // --- GOAL EDITOR ---
-        window.openGoalEditor = () => {
-            if (!window.currentMatch || !canManageMatch(window.currentMatch)) return;
-            const m = window.currentMatch;
-            document.getElementById('ge-teamA-name').innerText = m.teamA?.name || 'Team A';
-            document.getElementById('ge-teamB-name').innerText = m.teamB?.name || 'Team B';
-
-            const renderTeamPlayers = (side, containerId) => {
-                const teamId = side === 'A' ? m.teamA?.id : m.teamB?.id;
-                const fullTeam = allTeams.find(t => t.id === teamId);
-                const teamPlayers = fullTeam?.roster || [];
-                let html = '';
-                if (teamPlayers.length > 0) {
-                    teamPlayers.forEach(p => {
-                        const goals = m.stats?.[side]?.scorers?.filter(s => s.name === p.name).length || 0;
-                        html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
-                            <div style="font-size:13px; text-align:left; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.number ? `[${p.number}] ` : ''}${escapeHtml(p.name)}</div>
-                            <div style="display:flex; align-items:center; gap:8px;">
-                                <button onclick="modPlayerGoal('${side}', '${escapeHtml(p.name)}', -1)" style="width:24px; height:24px; padding:0; border-radius:50%; background:var(--bg-surface-3); border:none; color:var(--text-primary); font-weight:bold; cursor:pointer;">-</button>
-                                <span style="font-size:13px; font-weight:bold; width:15px; text-align:center;">${goals}</span>
-                                <button onclick="modPlayerGoal('${side}', '${escapeHtml(p.name)}', 1)" style="width:24px; height:24px; padding:0; border-radius:50%; background:var(--primary); border:none; color:#000; font-weight:bold; cursor:pointer;">+</button>
-                            </div>
-                        </div>`;
-                    });
-                } else {
-                    html = '<p style="font-size:12px; color:#888;">No players found for this team.</p>';
-                }
-                document.getElementById(containerId).innerHTML = html;
-            };
-
-            renderTeamPlayers('A', 'ge-teamA-players');
-            renderTeamPlayers('B', 'ge-teamB-players');
-            document.getElementById('modal-goal-editor').style.display = 'flex';
-        };
-
-        window.modPlayerGoal = async (side, pName, mod) => {
-            if (!window.currentMatch || !canManageMatch(window.currentMatch)) return;
-            const m = window.currentMatch;
-            let currentScorers = m.stats?.[side]?.scorers || [];
-
-            if (mod > 0) {
-                // Add a goal
-                currentScorers.push({ name: pName, assist: 'None', time: m.time || 0 });
-            } else if (mod < 0) {
-                // Remove a goal (find the last one by this player and remove it)
-                const revIndex = [...currentScorers].reverse().findIndex(s => s.name === pName);
-                if (revIndex !== -1) {
-                    const trueIndex = currentScorers.length - 1 - revIndex;
-                    currentScorers.splice(trueIndex, 1);
-                }
-            }
-
-            // Re-calculate the total score for this side
-            let scoreA = m.scoreA || 0;
-            let scoreB = m.scoreB || 0;
-            if (side === 'A') {
-                scoreA += mod;
-                if (scoreA < 0) scoreA = 0;
-            } else {
-                scoreB += mod;
-                if (scoreB < 0) scoreB = 0;
-            }
-
-            // Also need to update the player in the team doc's roster list to update their goals stat
-            const teamId = side === 'A' ? m.teamA?.id : m.teamB?.id;
-            if (teamId) {
-                const tRef = doc(db, "teams", teamId);
-                const tSnap = await getDoc(tRef);
-                if (tSnap.exists()) {
-                    let teamData = tSnap.data();
-                    let players = teamData.roster || [];
-                    let pIndex = players.findIndex(p => p.name === pName);
-                    if (pIndex !== -1) {
-                        players[pIndex].goals = Math.max(0, (players[pIndex].goals || 0) + mod);
-                        await updateDoc(tRef, { roster: players });
-                    }
-                }
-            }
-
-            try {
-                await updateDoc(doc(db, "matches", m.id), {
-                    scoreA, scoreB,
-                    [`stats.${side}.scorers`]: currentScorers
-                });
-                showToast("Goal updated.", "success", 1000);
-                openGoalEditor();
-            } catch (e) {
-                console.error("Error updating goal:", e);
-                showWarning("Failed to update goal.");
-            }
-        };
     </script>
 </body>
 

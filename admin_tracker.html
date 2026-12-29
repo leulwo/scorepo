@@ -5,11 +5,6 @@
     <link rel="icon" type="image/png" href="icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Match Control Room — ScorePo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <script type="module" src="./ui_dialogs.js"></script>
-    <script src="qrcode.min.js"></script>
     <script>
         (function () {
             let saved = localStorage.getItem('scoreapp-theme') || 'light';
@@ -18,6 +13,12 @@
             document.documentElement.setAttribute('data-theme', saved);
         })();
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+    <script type="module" src="./ui_dialogs.js"></script>
+    <script defer src="qrcode.min.js"></script>
     <style>
         :root {
             --bg-page: #090d13;
@@ -505,14 +506,19 @@
         .commentary-bar {
             background: var(--bg-elevated);
             border: 1px solid var(--border);
-            padding: 10px 12px;
-            border-radius: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+        .commentary-bar-row {
             display: flex;
             align-items: center;
             gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 14px;
-            box-shadow: var(--shadow-sm);
         }
         .commentary-bar input {
             flex: 1;
@@ -532,21 +538,76 @@
             box-shadow: 0 0 0 3px var(--accent-soft);
         }
 
-        /* Quick Stats Bar */
-        .quick-stats-card {
+        /* Pre-Match Lineup Setup Banner */
+        .prematch-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            border-radius: 12px;
+            background: var(--accent-soft);
+            border: 1px solid rgba(22, 163, 74, 0.35);
+        }
+        .prematch-banner.is-confirmed {
+            background: var(--bg-elevated);
+            border-color: var(--border);
+        }
+        .prematch-banner-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .prematch-banner-info strong {
+            font-size: 13.5px;
+            color: var(--text-main);
+        }
+        .prematch-banner-info span {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        /* Compact Scoring Toolbar */
+        .scoring-toolbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
-            padding: 13px 16px;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+        .scoring-toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .quick-mark-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .quick-mark-hint {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--text-sub);
         }
 
         /* Team Stat Columns */
-        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         .team-column {
             background: var(--bg-elevated);
-            padding: 16px;
+            padding: 14px 16px;
             border-radius: 14px;
             border: 1px solid var(--border);
             box-shadow: var(--shadow-sm);
@@ -555,10 +616,17 @@
         .team-col-header {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 10px;
-            padding-bottom: 12px;
+            padding-bottom: 10px;
             margin-bottom: 12px;
             border-bottom: 1px solid var(--border);
+        }
+        .team-col-identity {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
         }
         .team-col-logo {
             width: 26px;
@@ -576,6 +644,196 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+        .team-sub-btn {
+            padding: 6px 10px !important;
+            font-size: 11.5px !important;
+            flex-shrink: 0;
+        }
+        .stat-group-label {
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-sub);
+            margin: 12px 0 6px 2px;
+        }
+        .stat-group-label:first-child { margin-top: 0; }
+        .extended-stats-group {
+            margin-top: 10px;
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+        }
+        .extended-stats-group summary {
+            list-style: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-sub);
+            padding: 4px 2px 8px;
+            user-select: none;
+        }
+        .extended-stats-group summary::-webkit-details-marker { display: none; }
+        .extended-stats-group summary::after {
+            content: '▸';
+            font-size: 12px;
+            transition: transform 0.15s ease;
+        }
+        .extended-stats-group[open] summary::after { transform: rotate(90deg); }
+
+        /* Broadcast Monitor Dock & Studio Modules */
+        .monitor-control-dock {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 12px;
+            background: #0c121c;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .monitor-dock-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .studio-section-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 14px 0 10px;
+        }
+        .studio-subsection {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+        .studio-subsection:first-of-type {
+            padding-top: 0;
+            border-top: none;
+        }
+        .studio-sub-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+        .stream-quality-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+        .stream-quality-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 1;
+            justify-content: flex-end;
+        }
+        .stream-quality-controls select {
+            width: auto;
+            min-width: 120px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Match & Events Cards */
+        .utility-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .utility-card-head h3 { margin: 0; }
+        .utility-meta-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            background: var(--bg-card);
+            color: var(--text-sub);
+            border: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        .utility-meta-pill.is-gold {
+            background: var(--gold-soft);
+            color: var(--warn-text);
+            border-color: rgba(217, 119, 6, 0.35);
+        }
+        .utility-meta-pill.is-ok {
+            background: var(--accent-soft);
+            color: var(--accent-text);
+            border-color: rgba(22, 163, 74, 0.35);
+        }
+        .utility-card.is-danger-zone {
+            border-color: rgba(220, 38, 38, 0.35);
+            background: linear-gradient(180deg, var(--danger-soft) 0%, var(--bg-elevated) 100%);
+        }
+        .utility-card.is-danger-zone h3 { color: var(--danger-text); }
+        .danger-zone-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 14px;
+            padding: 16px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(220, 38, 38, 0.35);
+            background: linear-gradient(90deg, var(--danger-soft) 0%, var(--bg-elevated) 75%);
+            box-shadow: var(--shadow-sm);
+        }
+        .danger-zone-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 240px;
+            flex: 1;
+        }
+        .danger-zone-info h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--danger-text);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .danger-zone-info p {
+            margin: 0;
+            font-size: 12.5px;
+            color: var(--text-sub);
+            line-height: 1.45;
         }
         .stat-row {
             display: flex;
@@ -1443,21 +1701,21 @@
             top: 0; left: 0; right: 0; bottom: 0;
             background-color: var(--border-strong);
             transition: .22s;
-            border-radius: 28px;
+            border-radius: 24px;
         }
         .quick-stats-slider:before {
             position: absolute;
             content: "";
-            height: 20px;
-            width: 20px;
-            left: 4px;
-            bottom: 4px;
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
             background-color: white;
             transition: .22s;
             border-radius: 50%;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
         }
-        .quick-stats-switch input:checked + .quick-stats-slider:before { transform: translateX(26px); }
+        .quick-stats-switch input:checked + .quick-stats-slider:before { transform: translateX(24px); }
 
         /* Non-blocking Added Time Prompt Panel (visible over Match Tracker & Broadcast Studio) */
         .added-time-dock {
@@ -1632,6 +1890,12 @@
         window.allAppErrors = [];
         window.addEventListener('error', function(e) {
             window.allAppErrors.push(e);
+            var mainUi = document.getElementById('main-ui');
+            var mainVisible = mainUi && window.getComputedStyle(mainUi).display !== 'none';
+            if (mainVisible) {
+                console.error('Runtime error after tracker load:', e.message || e);
+                return;
+            }
             var screen = document.getElementById('loading-screen');
             if (screen) {
                 screen.style.display = 'flex';
@@ -1652,6 +1916,12 @@
         });
         window.addEventListener('unhandledrejection', function(e) {
             window.allAppErrors.push(e);
+            var mainUi = document.getElementById('main-ui');
+            var mainVisible = mainUi && window.getComputedStyle(mainUi).display !== 'none';
+            if (mainVisible) {
+                console.error('Unhandled async error after tracker load:', e.reason || e);
+                return;
+            }
             var screen = document.getElementById('loading-screen');
             if (screen) {
                 screen.style.display = 'flex';
@@ -1693,18 +1963,6 @@
                 <button type="button" id="btn-ctrl-theme" class="ctrl-btn ctrl-btn-icon" onclick="toggleControlTheme()" title="Switch Light / Dark theme" aria-label="Switch theme">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                 </button>
-                <button type="button" id="btn-edit-lineups" class="ctrl-btn ctrl-btn-primary" onclick="openLineupEditor()" style="display:none;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <span>Confirm Match Lineups</span>
-                </button>
-                <button type="button" id="btn-edit-motm" class="ctrl-btn" onclick="openMotmEditor()" title="Edit Man of the Match">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    <span>Edit MOTM</span>
-                </button>
-                <button type="button" id="forfeit-btn" class="ctrl-btn ctrl-btn-danger" onclick="openForfeitModal()" title="Forfeit match or edit Full Time to forfeit">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-                    <span>Forfeit</span>
-                </button>
             </div>
         </div>
 
@@ -1735,6 +1993,18 @@
             <div class="team-score-wrapper" style="flex-direction:row-reverse; text-align:right;"><img id="scoreB-logo" class="scoreboard-logo" alt=""><div id="scoreB-name">Team B</div></div>
         </div>
 
+        <!-- Contextual Pre-Match Lineup Setup Banner (only shown before kickoff) -->
+        <div id="prematch-lineups-banner" class="prematch-banner">
+            <div class="prematch-banner-info">
+                <strong id="prematch-lineups-title">Pre-Match Lineups Required</strong>
+                <span id="prematch-lineups-sub">Confirm starting XIs for both teams before starting the 1st half.</span>
+            </div>
+            <button type="button" id="btn-edit-lineups" class="ctrl-btn ctrl-btn-primary" onclick="openLineupEditor()" style="display:none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Confirm Match Lineups</span>
+            </button>
+        </div>
+
         <!-- Workspace Tabs -->
         <div class="workspace-tabs" id="workspace-tabs" role="tablist">
             <button type="button" class="ws-tab" id="ws-tab-split" data-view="split" onclick="setControlView('split')" style="display:none;">
@@ -1752,7 +2022,7 @@
             </button>
             <button type="button" class="ws-tab" id="ws-tab-events" data-view="events" onclick="setControlView('events')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span>Events &amp; Match</span>
+                <span>Match &amp; Events</span>
             </button>
             <button type="button" class="ws-tab" id="ws-tab-links" data-view="links" onclick="setControlView('links')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -1764,49 +2034,66 @@
             <div class="workspace-primary-grid" id="workspace-primary-grid">
                 <!-- PANE 1: SCORING & LIVE EVENTS -->
                 <section id="pane-scoring" class="control-pane">
-                    <div class="commentary-bar">
-                        <input type="text" id="comm-input" placeholder="Live text commentary (e.g., Great save by the keeper!)">
-                        <button type="button" class="ctrl-btn ctrl-btn-primary" onclick="postCommentary()">Post to App</button>
+                    <div class="scoring-toolbar">
+                        <div class="scoring-toolbar-left">
+                            <span class="quick-mark-inline">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px; color:var(--gold);"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                                Quick-Mark
+                            </span>
+                            <label class="quick-stats-switch" style="position:relative; display:inline-block; width:48px; height:24px; flex-shrink:0;" title="Skip player prompts for rapid stat logging">
+                                <input type="checkbox" id="quick-stats-toggle" style="opacity:0; width:0; height:0;" onchange="localStorage.setItem('scorepo-quick-stats', this.checked)">
+                                <span class="quick-stats-slider"></span>
+                            </label>
+                            <span class="quick-mark-hint">Skip player prompts</span>
+                        </div>
+                        <button type="button" class="ctrl-btn" onclick="openEditEventsModal()" title="Edit recorded goals and cards">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                            <span>Edit Events</span>
+                        </button>
                     </div>
 
-                    <div id="penalties-ui" style="display:none; background:var(--bg-elevated); border:1px solid var(--border); padding:14px; margin-bottom:16px; border-radius:10px; justify-content:center; gap:20px; align-items:center; flex-wrap:wrap;">
+                    <div id="penalties-ui" style="display:none; background:var(--bg-elevated); border:1px solid var(--border); padding:14px; margin-bottom:14px; border-radius:12px; justify-content:center; gap:20px; align-items:center; flex-wrap:wrap;">
                         <div class="stat-controls">Team A Pens <button type="button" onclick="changePen('A',-1)">Undo</button><button type="button" onclick="recordPenalty('A','scored')">Score</button><button type="button" onclick="recordPenalty('A','missed')">Miss</button></div>
                         <strong style="color:var(--gold);">PENALTY SHOOTOUT</strong>
                         <div class="stat-controls">Team B Pens <button type="button" onclick="changePen('B',-1)">Undo</button><button type="button" onclick="recordPenalty('B','scored')">Score</button><button type="button" onclick="recordPenalty('B','missed')">Miss</button></div>
                     </div>
 
-                    <div class="panel-card quick-stats-card">
-                        <div>
-                            <strong style="color:var(--gold); font-size:13.5px; display:flex; align-items:center; gap:6px;">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px; color:var(--gold);"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-                                Quick-Mark Stats Mode
-                            </strong>
-                            <p class="panel-subtext" style="margin:3px 0 0 0; font-size:12px;">Skips player name prompts for rapid live stat updates.</p>
-                        </div>
-                        <label class="quick-stats-switch" style="position:relative; display:inline-block; width:54px; height:28px; flex-shrink:0;">
-                            <input type="checkbox" id="quick-stats-toggle" style="opacity:0; width:0; height:0;" onchange="localStorage.setItem('scorepo-quick-stats', this.checked)">
-                            <span class="quick-stats-slider"></span>
-                        </label>
-                    </div>
-
                     <div class="stats-grid">
                         <div class="team-column" id="colA">
                             <div class="team-col-header">
-                                <img id="colA-logo" class="team-col-logo" alt="">
-                                <h3 id="colA-title">Team A Stats</h3>
+                                <div class="team-col-identity">
+                                    <img id="colA-logo" class="team-col-logo" alt="">
+                                    <h3 id="colA-title">Team A Stats</h3>
+                                </div>
+                                <button type="button" class="ctrl-btn ctrl-btn-info team-sub-btn" onclick="openSubModal('A')" title="Record a substitution for Team A">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                                    <span>Sub</span>
+                                </button>
                             </div>
-                            <div class="stat-row"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posA" value="50" min="0" max="100" onchange="updatePossession('A')"></div></div>
-                            <div style="margin-bottom:12px;"><button type="button" class="ctrl-btn ctrl-btn-info" style="width:100%;" onclick="openSubModal('A')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Make Substitution</span></button></div>
                             <div id="statsA-container"></div>
+                            <div class="stat-row" style="margin-top:8px;"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posA" value="50" min="0" max="100" onchange="updatePossession('A')"></div></div>
                         </div>
                         <div class="team-column" id="colB">
                             <div class="team-col-header">
-                                <img id="colB-logo" class="team-col-logo" alt="">
-                                <h3 id="colB-title">Team B Stats</h3>
+                                <div class="team-col-identity">
+                                    <img id="colB-logo" class="team-col-logo" alt="">
+                                    <h3 id="colB-title">Team B Stats</h3>
+                                </div>
+                                <button type="button" class="ctrl-btn ctrl-btn-info team-sub-btn" onclick="openSubModal('B')" title="Record a substitution for Team B">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                                    <span>Sub</span>
+                                </button>
                             </div>
-                            <div class="stat-row"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posB" value="50" min="0" max="100" onchange="updatePossession('B')"></div></div>
-                            <div style="margin-bottom:12px;"><button type="button" class="ctrl-btn ctrl-btn-info" style="width:100%;" onclick="openSubModal('B')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Make Substitution</span></button></div>
                             <div id="statsB-container"></div>
+                            <div class="stat-row" style="margin-top:8px;"><span>Possession (%)</span><div class="possession-control"><input type="number" id="posB" value="50" min="0" max="100" onchange="updatePossession('B')"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="commentary-bar">
+                        <span class="mixer-label">Live Text Commentary</span>
+                        <div class="commentary-bar-row">
+                            <input type="text" id="comm-input" placeholder="Post live update to fans (e.g., Great save by the keeper!)">
+                            <button type="button" class="ctrl-btn ctrl-btn-primary" onclick="postCommentary()">Post</button>
                         </div>
                     </div>
                 </section>
@@ -1818,14 +2105,11 @@
                     <div class="panel-card">
                         <div class="director-header-bar">
                             <div>
-                                <h3>Broadcast &amp; Multi-Cam Studio</h3>
+                                <h3>Broadcast Studio</h3>
                                 <span id="connected-cam-count" style="font-size:12px; color:var(--text-sub);">0 Approved Cameras</span>
                             </div>
                             <div class="director-action-row">
-                                <button type="button" id="btn-auto-alerts-toggle" class="ctrl-btn is-active" onclick="toggleAutoAlerts()" title="Auto-trigger on-air banners when Goals, Cards, or Subs are saved">On-Air Alerts: ON</button>
-                                <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="sendCustomAlert()">Custom Alert</button>
-                                <button type="button" id="btn-goal-replay-2x" class="ctrl-btn ctrl-btn-primary" onclick="triggerGoalReplay2x()" title="Play 2-angle (or slow-mo close-up) Goal Replay with stinger, then show Bottom Score Banner">Goal Replay (2×)</button>
-                                <button type="button" id="btn-var-review" class="ctrl-btn ctrl-btn-info" onclick="openVarReviewModal()" title="Open Instant Replay / VAR Incident Review">VAR Review</button>
+                                <button type="button" id="btn-director-record" class="ctrl-btn ctrl-btn-danger" onclick="toggleDirectorRecording()">Record Match</button>
                                 <button type="button" class="ctrl-btn" onclick="openCameraQrModal()">Camera QR</button>
                                 <button type="button" class="ctrl-btn ctrl-btn-info" onclick="openProgramFullscreen()">Program View</button>
                             </div>
@@ -1843,61 +2127,74 @@
                             <div id="pending-cameras-list"></div>
                         </div>
 
+                        <!-- Program Monitor + Switcher & Replay Dock -->
                         <div class="program-monitor-box">
                             <div class="program-monitor-bar">
                                 <span class="tally-pill-live" id="program-tally-label">STANDBY</span>
                                 <span id="program-active-name" style="color:var(--text-sub);">Active: Standby</span>
                             </div>
                             <canvas id="director-preview-canvas" width="1920" height="1080"></canvas>
-                        </div>
-
-                        <div class="mixer-box" style="margin-bottom:12px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-                                <span class="mixer-label" style="margin:0;">On-Air Lineup Graphics</span>
-                                <span id="lineup-onair-pill" style="font-size:11px; font-weight:800; color:var(--text-sub); letter-spacing:0.5px;">OFF AIR</span>
-                            </div>
-                            <div class="director-action-row">
-                                <button type="button" id="btn-lineup-a" class="ctrl-btn" onclick="toggleBroadcastLineup('A')" title="Show or hide Team A starting XI on the live broadcast">Lineup A</button>
-                                <button type="button" id="btn-lineup-b" class="ctrl-btn" onclick="toggleBroadcastLineup('B')" title="Show or hide Team B starting XI on the live broadcast">Lineup B</button>
-                                <button type="button" id="btn-lineup-seq" class="ctrl-btn ctrl-btn-info" onclick="startBroadcastLineupSequence()" title="Auto-sequence: Team A (15s) then Team B (15s), then auto-hide">Auto A → B (15s)</button>
-                                <button type="button" id="btn-lineup-hide" class="ctrl-btn ctrl-btn-danger" onclick="hideBroadcastLineup()" style="display:none;">Hide Lineup</button>
-                            </div>
-                        </div>
-
-                        <div class="director-controls-grid">
-                            <div class="mixer-box">
-                                <span class="mixer-label">Switcher &amp; Sources</span>
-                                <div class="director-action-row">
+                            <div class="monitor-control-dock">
+                                <div class="monitor-dock-group">
                                     <button type="button" id="btn-trans-cut" class="ctrl-btn is-active" onclick="setTransitionMode('cut')">CUT</button>
                                     <button type="button" id="btn-trans-fade" class="ctrl-btn" onclick="setTransitionMode('dissolve')">FADE</button>
-                                    <button type="button" class="ctrl-btn" onclick="addLocalDirectorWebcam()">This Device Cam</button>
-                                    <button type="button" class="ctrl-btn" onclick="addLocalScreenShare()">Screen Share</button>
                                 </div>
-                                <div class="director-action-row">
-                                    <select id="director-res-select" onchange="setDirectorResolution(this.value)" aria-label="Broadcast resolution" style="flex:1; min-width:105px;">
-                                        <option value="480p">480p SD (Low Bandwidth)</option>
-                                        <option value="720p">720p HD</option>
-                                        <option value="1080p" selected>1080p Full HD (Crisp)</option>
-                                    </select>
-                                    <select id="director-fps-select" onchange="setDirectorFrameRate(this.value)" aria-label="Broadcast frame rate" style="flex:1; min-width:95px;">
-                                        <option value="24">24 FPS (Stable)</option>
-                                        <option value="30" selected>30 FPS (Default)</option>
-                                        <option value="60">60 FPS (Smooth)</option>
-                                    </select>
-                                    <button type="button" class="ctrl-btn" onclick="cycleScorebugPosition()">Move Scorebug</button>
+                                <div class="monitor-dock-group">
+                                    <button type="button" id="btn-goal-replay-2x" class="ctrl-btn ctrl-btn-primary" onclick="triggerGoalReplay2x()" title="Play 2-angle Goal Replay with stinger, then show Bottom Score Banner">Goal Replay (2×)</button>
+                                    <button type="button" id="btn-var-review" class="ctrl-btn ctrl-btn-info" onclick="openVarReviewModal()" title="Open Instant Replay / VAR Incident Review">VAR Review</button>
                                 </div>
-                                <div class="director-action-row">
-                                    <button type="button" id="btn-bottom-banner-toggle" class="ctrl-btn" onclick="toggleBottomScoreBanner()" title="Manually show or hide the Premier League bottom score banner">Bottom Score</button>
-                                    <select id="director-banner-interval" onchange="setDirectorBannerInterval(this.value)" aria-label="Bottom score banner interval" style="flex:1; min-width:130px;">
-                                        <option value="0">Interval Banner: Off</option>
-                                        <option value="10">Interval Banner: 10m</option>
-                                        <option value="15" selected>Interval Banner: 15m</option>
-                                    </select>
+                            </div>
+                        </div>
+
+                        <!-- Camera Switcher Grid (right below Program Monitor) -->
+                        <div class="studio-section-bar">
+                            <span class="mixer-label" style="margin:0;">Cameras &amp; Sources</span>
+                            <div class="director-action-row">
+                                <button type="button" class="ctrl-btn" onclick="addLocalDirectorWebcam()">+ Device Cam</button>
+                                <button type="button" class="ctrl-btn" onclick="addLocalScreenShare()">+ Screen Share</button>
+                            </div>
+                        </div>
+                        <div id="director-camera-grid" class="director-camera-grid" style="margin-bottom:14px;"></div>
+
+                        <!-- Dedicated Control Modules: Graphics vs Audio -->
+                        <div class="director-controls-grid">
+                            <div class="mixer-box">
+                                <span class="mixer-label">On-Air Graphics &amp; Alerts</span>
+                                <div class="studio-subsection">
+                                    <div class="studio-sub-header"><span>Event Banners</span></div>
+                                    <div class="director-action-row">
+                                        <button type="button" id="btn-auto-alerts-toggle" class="ctrl-btn is-active" onclick="toggleAutoAlerts()" title="Auto-trigger on-air banners when Goals, Cards, or Subs are saved">On-Air Alerts: ON</button>
+                                        <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="sendCustomAlert()">Custom Alert</button>
+                                    </div>
+                                </div>
+                                <div class="studio-subsection">
+                                    <div class="studio-sub-header"><span>Scorebug &amp; Score Bar</span></div>
+                                    <div class="director-action-row">
+                                        <button type="button" id="btn-bottom-banner-toggle" class="ctrl-btn" onclick="toggleBottomScoreBanner()" title="Manually show or hide the bottom score banner">Bottom Score</button>
+                                        <button type="button" class="ctrl-btn" onclick="cycleScorebugPosition()">Move Scorebug</button>
+                                        <select id="director-banner-interval" onchange="setDirectorBannerInterval(this.value)" aria-label="Bottom score banner interval" style="flex:1; min-width:130px;">
+                                            <option value="0">Interval Banner: Off</option>
+                                            <option value="10">Interval Banner: 10m</option>
+                                            <option value="15" selected>Interval Banner: 15m</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="studio-subsection">
+                                    <div class="studio-sub-header">
+                                        <span>Lineup Graphics</span>
+                                        <span id="lineup-onair-pill" style="font-size:10.5px; font-weight:800; color:var(--text-sub); letter-spacing:0.5px;">OFF AIR</span>
+                                    </div>
+                                    <div class="director-action-row">
+                                        <button type="button" id="btn-lineup-a" class="ctrl-btn" onclick="toggleBroadcastLineup('A')" title="Show or hide Team A starting XI on the live broadcast">Lineup A</button>
+                                        <button type="button" id="btn-lineup-b" class="ctrl-btn" onclick="toggleBroadcastLineup('B')" title="Show or hide Team B starting XI on the live broadcast">Lineup B</button>
+                                        <button type="button" id="btn-lineup-seq" class="ctrl-btn ctrl-btn-info" onclick="startBroadcastLineupSequence()" title="Auto-sequence: Team A (15s) then Team B (15s), then auto-hide">Auto A → B (15s)</button>
+                                        <button type="button" id="btn-lineup-hide" class="ctrl-btn ctrl-btn-danger" onclick="hideBroadcastLineup()" style="display:none;">Hide Lineup</button>
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="mixer-box">
-                                <span class="mixer-label">Audio Mixer &amp; Recording</span>
+                                <span class="mixer-label">Audio Mixer</span>
                                 <div class="director-action-row">
                                     <button type="button" id="audio-mode-follow" class="ctrl-btn is-active" onclick="setAudioMode('follow')">Follow Cam</button>
                                     <button type="button" id="audio-mode-mix" class="ctrl-btn" onclick="setAudioMode('mix')" title="Blend crowd cam audio with commentator mic">Cam + Mic</button>
@@ -1916,9 +2213,8 @@
                                 </div>
                                 <div class="director-action-row">
                                     <select id="audio-lock-select" onchange="lockAudioToCamera(this.value)" style="flex:1; min-width:120px;">
-                                        <option value="">Lock to Cam...</option>
+                                        <option value="">Lock Audio to Cam...</option>
                                     </select>
-                                    <button type="button" id="btn-director-record" class="ctrl-btn ctrl-btn-danger" onclick="toggleDirectorRecording()">Record Match</button>
                                 </div>
                                 <div id="audio-vu-meter" class="vu-meter" aria-label="Audio level meter">
                                     <span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span>
@@ -1927,21 +2223,43 @@
                             </div>
                         </div>
 
-                        <div id="director-camera-grid" class="director-camera-grid"></div>
+                        <!-- Stream Quality Bar -->
+                        <div class="stream-quality-bar">
+                            <span class="mixer-label" style="margin:0;">Stream Output Quality</span>
+                            <div class="stream-quality-controls">
+                                <select id="director-res-select" onchange="setDirectorResolution(this.value)" aria-label="Broadcast resolution">
+                                    <option value="480p">480p SD (Low Bandwidth)</option>
+                                    <option value="720p">720p HD</option>
+                                    <option value="1080p" selected>1080p Full HD (Crisp)</option>
+                                </select>
+                                <select id="director-fps-select" onchange="setDirectorFrameRate(this.value)" aria-label="Broadcast frame rate">
+                                    <option value="24">24 FPS (Stable)</option>
+                                    <option value="30" selected>30 FPS (Default)</option>
+                                    <option value="60">60 FPS (Smooth)</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
                 </section>
             </div>
 
-            <!-- PANE 3: EVENTS & MATCH SETTINGS -->
+            <!-- PANE 3: MATCH & EVENTS MANAGEMENT -->
             <section id="pane-events" class="control-pane">
                 <div class="utility-grid">
                     <div class="utility-card">
-                        <h3>Match Events</h3>
-                        <p>Review, edit, or adjust recorded goals, yellow cards, and red cards.</p>
-                        <button type="button" class="ctrl-btn ctrl-btn-warn" onclick="openEditEventsModal()">Edit Events</button>
+                        <div class="utility-card-head">
+                            <h3>Match Events</h3>
+                            <span id="events-summary-counts" class="utility-meta-pill">0 events</span>
+                        </div>
+                        <p>Review, edit, or adjust recorded goals, assists, yellow cards, and red cards.</p>
+                        <button type="button" class="ctrl-btn ctrl-btn-warn" style="margin-top:auto;" onclick="openEditEventsModal()">Edit Match Events</button>
                     </div>
+
                     <div class="utility-card">
-                        <h3>Added Time</h3>
+                        <div class="utility-card-head">
+                            <h3>Clock &amp; Added Time</h3>
+                            <span id="half-duration-display" class="utility-meta-pill">45m / half</span>
+                        </div>
                         <p id="added-time-summary">No added time set.</p>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
                             <input type="number" id="added-1h" min="0" placeholder="1H +min">
@@ -1949,12 +2267,40 @@
                             <input type="number" id="added-et1" min="0" placeholder="ET1 +min" style="display:none;">
                             <input type="number" id="added-et2" min="0" placeholder="ET2 +min" style="display:none;">
                         </div>
-                        <button type="button" class="ctrl-btn ctrl-btn-primary" onclick="saveAddedTime()">Save Added Time</button>
+                        <button type="button" class="ctrl-btn ctrl-btn-primary" style="margin-top:auto;" onclick="saveAddedTime()">Save Added Time</button>
                     </div>
+
                     <div class="utility-card">
-                        <h3>Half Duration</h3>
-                        <p id="half-duration-display">45 minutes per half</p>
+                        <div class="utility-card-head">
+                            <h3>Match Lineups</h3>
+                            <span id="lineups-status-pill" class="utility-meta-pill">Pending</span>
+                        </div>
+                        <p id="lineups-status-summary">Configure starting XIs, formations, and coaches for both teams.</p>
+                        <button type="button" id="btn-events-lineups" class="ctrl-btn" style="margin-top:auto;" onclick="openLineupEditor()">Open Lineup Editor</button>
                     </div>
+
+                    <div class="utility-card">
+                        <div class="utility-card-head">
+                            <h3>Man of the Match</h3>
+                            <span id="motm-current-pill" class="utility-meta-pill is-gold">Not set</span>
+                        </div>
+                        <p id="motm-current-display">Assign or update the Man of the Match award for this fixture.</p>
+                        <button type="button" id="btn-edit-motm" class="ctrl-btn" style="margin-top:auto;" onclick="openMotmEditor()" title="Edit Man of the Match">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span>Edit MOTM</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="danger-zone-bar">
+                    <div class="danger-zone-info">
+                        <h3>Forfeit / Walkover <span id="forfeit-status-pill" class="utility-meta-pill">Active</span></h3>
+                        <p id="forfeit-status-summary">Record a walkover win or override a finished match as a forfeit. Clears player stats and MOTM.</p>
+                    </div>
+                    <button type="button" id="forfeit-btn" class="ctrl-btn ctrl-btn-danger" onclick="openForfeitModal()" title="Forfeit match or edit Full Time to forfeit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                        <span>Forfeit Match</span>
+                    </button>
                 </div>
             </section>
 
@@ -1966,7 +2312,7 @@
                         <p>Allow an assistant scorekeeper to log score, cards, subs, and stats without accessing cameras or broadcast controls.</p>
                         <input type="email" id="ctrl-scorekeeper-email" placeholder="scorekeeper@email.com" style="margin-bottom:8px;">
                         <p id="ctrl-scorekeeper-status" style="font-size:12px; margin:0 0 10px 0;"></p>
-                        <button type="button" id="ctrl-save-scorekeeper-btn" class="ctrl-btn ctrl-btn-primary" onclick="saveMatchScorekeeper()">Save Scorekeeper</button>
+                        <button type="button" id="ctrl-save-scorekeeper-btn" class="ctrl-btn ctrl-btn-primary" style="margin-top:auto;" onclick="saveMatchScorekeeper()">Save Scorekeeper</button>
                     </div>
 
                     <div class="utility-card" id="card-fan-camera-link" style="display:none;">
@@ -1980,7 +2326,7 @@
                             </div>
                         </div>
                         <input type="text" id="ctrl-cam-secret-url" readonly value="Loading secret camera link..." style="margin-bottom:10px;">
-                        <div style="display:flex; gap:8px;">
+                        <div style="display:flex; gap:8px; margin-top:auto;">
                             <button type="button" class="ctrl-btn ctrl-btn-info" style="flex:1;" onclick="copySecretCameraLink()">Copy Camera Link</button>
                             <button type="button" class="ctrl-btn ctrl-btn-danger" style="flex:1;" onclick="rotateMatchCameraLink()">Rotate Link</button>
                         </div>
@@ -1991,7 +2337,7 @@
                         <p>Set the public YouTube Live watch link so fans can watch directly in Match Center.</p>
                         <input type="text" id="ctrl-yt-live-url" placeholder="https://youtube.com/watch?v=... or youtu.be/..." style="margin-bottom:8px;">
                         <p id="ctrl-yt-live-status" style="font-size:12px; margin:0 0 10px 0;"></p>
-                        <div style="display:flex; gap:8px; align-items:center;">
+                        <div style="display:flex; gap:8px; align-items:center; margin-top:auto;">
                             <button type="button" id="ctrl-save-yt-btn" class="ctrl-btn ctrl-btn-primary" style="flex:1; min-width:0;" onclick="saveControlYouTubeUrl(false)">Save Live URL</button>
                             <button type="button" class="ctrl-btn" style="width:auto; flex:0 0 auto; padding-left:18px; padding-right:18px;" onclick="saveControlYouTubeUrl(true)">Clear</button>
                         </div>
@@ -2000,7 +2346,7 @@
                     <div class="utility-card">
                         <h3>Broadcast Outputs &amp; Companion Tools</h3>
                         <p>Open companion tools or copy live overlay URLs for OBS / venue displays.</p>
-                        <div style="display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; flex-direction:column; gap:8px; margin-top:auto;">
                             <button type="button" class="ctrl-btn" onclick="openPossessionTracker()">Open Possession Counter</button>
                             <button type="button" class="ctrl-btn ctrl-btn-info" onclick="copyOverlayLink()">Copy OBS Scoreboard Overlay URL</button>
                             <button type="button" id="btn-link-graphics" class="ctrl-btn" style="display:none;" onclick="openMatchGraphicsStudio()">Open Graphic Studio</button>
@@ -3181,6 +3527,7 @@
                 btn.classList.toggle('is-active', btn.dataset.view === target);
             });
             if (target === 'links') syncLinksPaneValues();
+            if (target === 'events') syncMatchEventsOverview();
         };
 
         window.addEventListener('scorepo:network-info-ready', () => {
@@ -3291,7 +3638,6 @@
             const cardSk = document.getElementById('card-scorekeeper-assign');
             const cardCam = document.getElementById('card-fan-camera-link');
             const btnGraphics = document.getElementById('btn-link-graphics');
-            const btnProg = document.getElementById('btn-link-program');
             const btnProgCopy = document.getElementById('btn-link-program-copy');
             const roleBadge = document.getElementById('ctrl-role-badge');
 
@@ -3300,7 +3646,6 @@
             if (cardSk) cardSk.style.display = isOrg ? 'block' : 'none';
             if (cardCam) cardCam.style.display = isOrg ? 'block' : 'none';
             if (btnGraphics) btnGraphics.style.display = isOrg ? 'inline-flex' : 'none';
-            if (btnProg) btnProg.style.display = isOrg ? 'inline-flex' : 'none';
             if (btnProgCopy) btnProgCopy.style.display = isOrg ? 'inline-flex' : 'none';
 
             if (roleBadge) {
@@ -3316,7 +3661,9 @@
             }
 
             if (isOrg) {
-                directorEngine.start();
+                Promise.resolve(directorEngine.start()).catch((err) => {
+                    console.warn('Broadcast director startup failed:', err);
+                });
                 syncLinksPaneValues();
             } else {
                 directorEngine.teardown();
@@ -3644,9 +3991,16 @@
                 return;
             }
             try {
-                onSnapshot(doc(db, "matches", matchId), async (snap) => {
+                onSnapshot(doc(db, "matches", matchId), { includeMetadataChanges: true }, async (snap) => {
                     try {
                         if(!snap.exists()) {
+                            if (snap.metadata && snap.metadata.fromCache) {
+                                const screen = document.getElementById('loading-screen');
+                                if (screen && !matchData) {
+                                    screen.innerHTML = '<div class="loading-spinner" aria-hidden="true"></div><div>Connecting to Live Match</div><div style="font-size:13px; color:var(--text-sub); font-weight:500;">Waiting for Firestore server response (slow or offline connection)...</div>';
+                                }
+                                return;
+                            }
                             let helperHtml = '';
                             try {
                                 const qDoc = await getDocs(collection(db, "matches"));
@@ -3712,8 +4066,20 @@
                             if(!matchData.commentary) matchData.commentary =[];
                             matchData.teamA = matchData.teamA || {name: 'Unknown A', logo: ''};
                             matchData.teamB = matchData.teamB || {name: 'Unknown B', logo: ''};
-                            await hydrateSquad('A');
-                            await hydrateSquad('B');
+                            const hydratePromise = Promise.allSettled([hydrateSquad('A'), hydrateSquad('B')]).then(() => {
+                                const logoAEl = document.getElementById('scoreA-logo');
+                                const logoBEl = document.getElementById('scoreB-logo');
+                                const colALogoEl = document.getElementById('colA-logo');
+                                const colBLogoEl = document.getElementById('colB-logo');
+                                if (logoAEl && matchData.teamA.logo) logoAEl.src = matchData.teamA.logo;
+                                if (logoBEl && matchData.teamB.logo) logoBEl.src = matchData.teamB.logo;
+                                if (colALogoEl && matchData.teamA.logo) { colALogoEl.src = matchData.teamA.logo; colALogoEl.style.display = 'block'; }
+                                if (colBLogoEl && matchData.teamB.logo) { colBLogoEl.src = matchData.teamB.logo; colBLogoEl.style.display = 'block'; }
+                            });
+                            await Promise.race([
+                                hydratePromise,
+                                new Promise((resolve) => setTimeout(resolve, 3500))
+                            ]);
 
                             const baseSeconds = Math.max(0, matchData.rawSeconds || 0);
                             if (matchData.clockStartedAt) {
@@ -3729,11 +4095,6 @@
                             }
 
                             document.getElementById('match-phase-badge').innerText = formatPhaseLabel(matchData.status);
-                            
-                            const btn = document.getElementById('phase-btn');
-                            if(matchData.status === 'Pending') { document.getElementById('btn-edit-lineups').style.display='block'; }
-                            else { document.getElementById('btn-edit-lineups').style.display='none'; }
-                            
                             syncPhaseButtonLabel();
 
                             document.getElementById('penA').innerText = matchData.penalties.A; document.getElementById('penB').innerText = matchData.penalties.B;
@@ -3751,12 +4112,13 @@
                             const leBtnB = document.getElementById('btn-le-toggleB'); if (leBtnB && matchData.teamB.name) leBtnB.innerText = matchData.teamB.name;
                             document.getElementById('posA').value = matchData.stats.A.possession; document.getElementById('posB').value = matchData.stats.B.possession;
                             syncLineupBroadcastButtons(directorEngine.getLineupOverlayState());
-                            document.getElementById('half-duration-display').innerText = `${getMatchSettings().halfDuration || 45} minutes per half`;
+                            document.getElementById('half-duration-display').innerText = `${getMatchSettings().halfDuration || 45}m / half`;
                             updateAddedTimeSummary();
                             checkAddedTimePrompt();
                             updatePenaltyButton();
 
                             buildStatsUI('A'); buildStatsUI('B'); updateStatDisplays();
+                            syncMatchEventsOverview();
                             document.getElementById('loading-screen').style.display = 'none'; document.getElementById('main-ui').style.display = 'block';
                             checkMatchWriteAccess();
                         } else {
@@ -3776,6 +4138,10 @@
                             if (latest.bracketAdvanced) matchData.bracketAdvanced = true;
                             matchData.commentary = latest.commentary || matchData.commentary;
                             matchData.subsEvents = latest.subsEvents || matchData.subsEvents;
+                            matchData.motm = latest.motm !== undefined ? latest.motm : matchData.motm;
+                            matchData.forfeitedBy = latest.forfeitedBy !== undefined ? latest.forfeitedBy : matchData.forfeitedBy;
+                            matchData.forfeitTeamName = latest.forfeitTeamName !== undefined ? latest.forfeitTeamName : matchData.forfeitTeamName;
+                            matchData.forfeitReason = latest.forfeitReason !== undefined ? latest.forfeitReason : matchData.forfeitReason;
 
                             if (Array.isArray(latest.squadA) && latest.squadA.length > 0 && JSON.stringify(latest.squadA) !== JSON.stringify(matchData.squadA)) {
                                 matchData.squadA = latest.squadA.map(clonePlayer);
@@ -3847,6 +4213,7 @@
                             updatePenaltyButton();
                             updateStatDisplays();
                             syncPhaseButtonLabel();
+                            syncMatchEventsOverview();
                             checkMatchWriteAccess();
                         }
                     } catch (innerError) {
@@ -3876,6 +4243,87 @@
         }
         loadMatch();
 
+        function syncMatchEventsOverview() {
+            if (!matchData) return;
+            const goalsCount = (matchData.stats?.A?.scorers?.length || 0) + (matchData.stats?.B?.scorers?.length || 0);
+            const yellowsCount = (matchData.stats?.A?.yellows?.length || 0) + (matchData.stats?.B?.yellows?.length || 0);
+            const redsCount = (matchData.stats?.A?.reds?.length || 0) + (matchData.stats?.B?.reds?.length || 0);
+            const subsCount = (matchData.subsEvents?.A?.length || 0) + (matchData.subsEvents?.B?.length || 0);
+            const evPill = document.getElementById('events-summary-counts');
+            if (evPill) evPill.innerText = `${goalsCount}G • ${yellowsCount}Y • ${redsCount}R • ${subsCount} Sub`;
+
+            const req = getRequiredStarters();
+            const cA = matchData.lineupA?.confirmed;
+            const cB = matchData.lineupB?.confirmed;
+            const sA = matchData.lineupA?.starters?.length || 0;
+            const sB = matchData.lineupB?.starters?.length || 0;
+            const bothReady = Boolean(cA && cB && sA === req && sB === req);
+
+            const banner = document.getElementById('prematch-lineups-banner');
+            const bannerTitle = document.getElementById('prematch-lineups-title');
+            const bannerSub = document.getElementById('prematch-lineups-sub');
+            const editLineupsBtn = document.getElementById('btn-edit-lineups');
+            const isPending = matchData.status === 'Pending';
+            if (banner) {
+                banner.style.display = isPending ? 'flex' : 'none';
+                banner.classList.toggle('is-confirmed', bothReady);
+            }
+            if (editLineupsBtn) {
+                editLineupsBtn.style.display = isPending ? 'inline-flex' : 'none';
+                const btnSpan = editLineupsBtn.querySelector('span');
+                if (btnSpan) btnSpan.innerText = bothReady ? 'Edit Match Lineups' : 'Confirm Match Lineups';
+            }
+            if (bannerTitle) bannerTitle.innerText = bothReady ? 'Match Lineups Confirmed' : 'Pre-Match Lineups Required';
+            if (bannerSub) {
+                const nameA = matchData.teamA?.shortName || matchData.teamA?.name || 'Team A';
+                const nameB = matchData.teamB?.shortName || matchData.teamB?.name || 'Team B';
+                bannerSub.innerText = `${nameA}: ${sA}/${req}${cA ? ' ✓' : ''} • ${nameB}: ${sB}/${req}${cB ? ' ✓' : ''}`;
+            }
+
+            const luPill = document.getElementById('lineups-status-pill');
+            const luSummary = document.getElementById('lineups-status-summary');
+            if (luPill) {
+                luPill.innerText = bothReady ? 'Confirmed' : 'Pending';
+                luPill.className = `utility-meta-pill ${bothReady ? 'is-ok' : ''}`;
+            }
+            if (luSummary) {
+                const nameA = matchData.teamA?.name || 'Team A';
+                const nameB = matchData.teamB?.name || 'Team B';
+                luSummary.innerText = `${nameA} (${sA}/${req}) vs ${nameB} (${sB}/${req}). Edit starting XIs, formations, or coaches.`;
+            }
+
+            const motmPill = document.getElementById('motm-current-pill');
+            const motmDesc = document.getElementById('motm-current-display');
+            const motmBtn = document.getElementById('btn-edit-motm');
+            if (matchData.forfeitedBy) {
+                if (motmPill) { motmPill.innerText = 'Unavailable'; motmPill.className = 'utility-meta-pill'; }
+                if (motmDesc) motmDesc.innerText = 'Forfeited matches cannot have a Man of the Match.';
+                if (motmBtn) motmBtn.disabled = true;
+            } else {
+                if (motmBtn) motmBtn.disabled = false;
+                if (motmPill) {
+                    motmPill.innerText = matchData.motm ? matchData.motm : 'Not set';
+                    motmPill.className = `utility-meta-pill ${matchData.motm ? 'is-gold' : ''}`;
+                }
+                if (motmDesc) {
+                    motmDesc.innerText = matchData.motm
+                        ? `Awarded to ${matchData.motm}. Change or clear the award below.`
+                        : 'Assign or update the Man of the Match award for this fixture.';
+                }
+            }
+
+            const ffPill = document.getElementById('forfeit-status-pill');
+            const ffDesc = document.getElementById('forfeit-status-summary');
+            if (matchData.forfeitedBy) {
+                const who = matchData.forfeitTeamName || (matchData.forfeitedBy === 'A' ? matchData.teamA?.name : matchData.teamB?.name) || 'Team';
+                if (ffPill) ffPill.innerText = 'Forfeited';
+                if (ffDesc) ffDesc.innerText = `${who} forfeited (${matchData.forfeitReason || 'Walkover'}). You can update the forfeit result if needed.`;
+            } else {
+                if (ffPill) ffPill.innerText = formatPhaseLabel(matchData.status);
+                if (ffDesc) ffDesc.innerText = 'Record a walkover win or override a finished match as a forfeit. Clears player stats and MOTM.';
+            }
+        }
+
         function syncPhaseButtonLabel() {
             const btn = document.getElementById('phase-btn');
             const clockBtn = document.getElementById('clock-toggle-btn');
@@ -3888,8 +4336,7 @@
             const isMatchEnded = status === 'FINISHED' || (status === 'FT' && !canContinueAfterFT);
             const isRunningPhase = ['1H', '2H', 'ET1', 'ET2'].includes(status);
 
-            const editLineupsBtn = document.getElementById('btn-edit-lineups');
-            if (editLineupsBtn) editLineupsBtn.style.display = status === 'Pending' ? 'inline-flex' : 'none';
+            syncMatchEventsOverview();
             if (clockControls) clockControls.style.display = isMatchEnded ? 'none' : 'flex';
             if (clockBtn) clockBtn.style.display = isRunningPhase ? 'inline-flex' : 'none';
             document.getElementById('penalties-ui').style.display = status === 'PEN' ? 'flex' : 'none';
@@ -4306,6 +4753,7 @@
                     lineupA: matchData.lineupA,
                     lineupB: matchData.lineupB
                 });
+                syncMatchEventsOverview();
                 document.getElementById('lineup-modal').style.display = 'none';
                 showSuccess("Lineups confirmed and synchronized.");
             } catch(e) {
@@ -4772,6 +5220,7 @@
                 matchData.motm = chosenMotm;
                 document.getElementById('motm-modal').style.display = 'none';
                 await updateDoc(doc(db, "matches", matchId), { motm: chosenMotm });
+                syncMatchEventsOverview();
                 showSuccess(chosenMotm ? `Man of the Match updated to ${chosenMotm}.` : "Man of the Match cleared.");
                 isEditingExistingMotm = false;
                 return;
@@ -4792,6 +5241,7 @@
                 rawSeconds: matchSeconds,
                 clockStartedAt: null 
             });
+            syncMatchEventsOverview();
             showSuccess("Match ended. MOTM saved and bracket updated.");
         }
 
@@ -4933,6 +5383,7 @@
                 document.getElementById('clock-controls').style.display = 'none';
                 document.getElementById('match-phase-badge').innerText = 'FT • FORFEIT';
                 updateStatDisplays();
+                syncMatchEventsOverview();
                 showSuccess(`Match forfeited by ${forfeitingName}. Final score: ${finalA}-${finalB}.`);
             } catch (e) {
                 console.error(e);
@@ -4980,16 +5431,33 @@
         }
         
         function buildStatsUI(team) {
-            let html = '';
-            
             const settings = getMatchSettings();
-            if (settings && settings.extendedRecord) {
-                statKeys = [...defaultStatKeys, ...extendedStatKeys];
-            } else {
-                statKeys = [...defaultStatKeys];
+            const showExtended = Boolean(settings && settings.extendedRecord);
+            statKeys = showExtended ? [...defaultStatKeys, ...extendedStatKeys] : [...defaultStatKeys];
+
+            const renderRow = (k) => {
+                const label = k === 'shotsOnTarget' ? 'Shots on Target'
+                    : k === 'yellows' ? 'Yellow Cards'
+                    : k === 'reds' ? 'Red Cards'
+                    : k.replace(/([A-Z])/g, ' $1');
+                return `<div class="stat-row" data-stat="${k}"><span style="text-transform:capitalize;">${label}</span><div class="stat-controls"><button type="button" onclick="changeStat('${team}','${k}',-1)">-</button><span class="stat-value" id="val${team}-${k}">0</span><button type="button" class="stat-btn-inc" onclick="changeStat('${team}','${k}',1)">+</button></div></div>`;
+            };
+
+            const eventKeys = ['goals', 'yellows', 'reds'];
+            const coreStatKeys = defaultStatKeys.filter((k) => !eventKeys.includes(k));
+
+            let html = `<div class="stat-group-label">Match Events</div>`;
+            eventKeys.forEach((k) => { html += renderRow(k); });
+
+            html += `<div class="stat-group-label">Core Stats</div>`;
+            coreStatKeys.forEach((k) => { html += renderRow(k); });
+
+            if (showExtended) {
+                html += `<details class="extended-stats-group"><summary>Extended Stats (${extendedStatKeys.length})</summary>`;
+                extendedStatKeys.forEach((k) => { html += renderRow(k); });
+                html += `</details>`;
             }
 
-            statKeys.forEach(k => { html += `<div class="stat-row" data-stat="${k}"><span style="text-transform:capitalize;">${k.replace(/([A-Z])/g, ' $1')}</span><div class="stat-controls"><button type="button" onclick="changeStat('${team}','${k}',-1)">-</button><span class="stat-value" id="val${team}-${k}">0</span><button type="button" class="stat-btn-inc" onclick="changeStat('${team}','${k}',1)">+</button></div></div>`; });
             document.getElementById(`stats${team}-container`).innerHTML = html;
         }
 
@@ -5004,6 +5472,7 @@
                     if (el) el.innerText = Array.isArray(val) ? val.length : (val ?? 0);
                 });
             });
+            syncMatchEventsOverview();
         }
 
         window.updatePossession = async (changedTeam) => {

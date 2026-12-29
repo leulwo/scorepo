@@ -459,14 +459,20 @@ export function createDirectorEngine({
                 console.warn('Could not read private/broadcast:', e);
             }
         }
-        sessionKey = generateRandomSessionKey();
-        await setDoc(privRef, {
-            cameraKey: sessionKey,
-            rotatedAt: Date.now(),
-            rotatedBy: getCurrentUserEmail() || 'organizer'
-        }, { merge: true });
-        onSessionReady?.(sessionKey);
-        return sessionKey;
+        const newKey = generateRandomSessionKey();
+        try {
+            await setDoc(privRef, {
+                cameraKey: newKey,
+                rotatedAt: Date.now(),
+                rotatedBy: getCurrentUserEmail() || 'organizer'
+            }, { merge: true });
+            sessionKey = newKey;
+            onSessionReady?.(sessionKey);
+            return sessionKey;
+        } catch (e) {
+            console.warn('Could not save private/broadcast:', e);
+            return sessionKey || '';
+        }
     }
 
     function disconnectViewerFromCamera(camId, { preserveRetryCount = false } = {}) {
