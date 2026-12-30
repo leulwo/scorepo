@@ -1135,6 +1135,7 @@
             <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Reason (Optional)</label>
             <input type="text" id="ff-reason" placeholder="e.g. No-show, Walkover, Insufficient players" style="margin-bottom:14px;">
             <button type="button" id="ff-confirm-btn" onclick="confirmForfeitMatch()" style="background:#dc2626; color:#fff; font-weight:800;">Confirm Forfeit</button>
+            <button type="button" id="ff-undo-btn" onclick="undoForfeitMatch()" style="display:none; background:#0284c7; color:#fff; font-weight:800;">Undo Forfeit (Reset to Upcoming)</button>
             <button type="button" style="background:var(--bg-surface-3); color:var(--text-primary);" onclick="document.getElementById('modal-forfeit-match').style.display='none'">Cancel</button>
         </div>
     </div>
@@ -3277,7 +3278,39 @@
             const reasonEl = document.getElementById('ff-reason');
             if (reasonEl) reasonEl.value = m.forfeitReason || '';
             if (pendingForfeitSide) window.selectForfeitSide(pendingForfeitSide);
+            const undoBtn = document.getElementById('ff-undo-btn');
+            if (undoBtn) undoBtn.style.display = m.forfeitedBy ? 'block' : 'none';
             document.getElementById('modal-forfeit-match').style.display = 'flex';
+        };
+        window.undoForfeitMatch = async () => {
+            const m = window.currentMatch;
+            if (!m || !ensureTournamentAccess(m.tournamentId)) return;
+            const btn = document.getElementById('ff-undo-btn');
+            const prevTxt = btn ? btn.innerText : 'Undo Forfeit (Reset to Upcoming)';
+            if (btn) { btn.disabled = true; btn.innerText = 'Reverting...'; }
+            try {
+                await updateDoc(doc(db, "matches", m.id), {
+                    status: 'Pending',
+                    scoreA: 0,
+                    scoreB: 0,
+                    rawSeconds: 0,
+                    clockStartedAt: null,
+                    forfeitedBy: null,
+                    forfeitTeamName: null,
+                    forfeitGoals: null,
+                    forfeitReason: null,
+                    motm: null,
+                    ratings: {},
+                    commentary: []
+                });
+                document.getElementById('modal-forfeit-match').style.display = 'none';
+                showSuccess("Forfeit undone. Match reset to Upcoming (0-0).");
+            } catch (e) {
+                console.error(e);
+                showError("Failed to undo forfeit: " + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = prevTxt; }
+            }
         };
         window.confirmForfeitMatch = async () => {
             const m = window.currentMatch;
