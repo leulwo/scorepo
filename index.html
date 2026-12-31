@@ -108,9 +108,8 @@
     <link rel="stylesheet" href="style.css">
     <style>
         :root {
-            --primary: #00ff87;
-            --red: #ef4444;
-            --green: #22c55e;
+            --red: #dc2626;
+            --green: #16a34a;
         }
     </style>
 </head>
@@ -123,10 +122,9 @@
     <div class="header app-topbar" id="main-header">
         <div class="brand-lockup">
             <img src="logo.png" alt="ScorePo Logo" class="app-logo"
-                style="width:28px; height:28px; object-fit:contain;">
+                style="width:26px; height:26px; object-fit:contain;">
             <div>
-                <h1 class="header-title" style="font-size:18px; margin:0;">ScorePo</h1>
-                <div class="header-subtitle">Live tournament scores</div>
+                <h1 class="header-title" style="font-size:17px; margin:0; letter-spacing:-0.03em;">ScorePo</h1>
             </div>
         </div>
         <div class="header-actions">
@@ -425,9 +423,9 @@
             <div class="mc-tab" onclick="switchMcTab('lineups', this)">Lineups</div>
             <div class="mc-tab" onclick="switchMcTab('h2h', this)">H2H</div>
             <div class="mc-tab" onclick="switchMcTab('live', this)">Live</div>
-            <div class="mc-tab" onclick="switchMcTab('chat', this)"><span style="position:relative;">Chat<span
+            <div class="mc-tab" onclick="switchMcTab('chat', this)"><span style="display:inline-flex; align-items:center; gap:5px;">Chat<span
                         id="mc-chat-badge"
-                        style="display:none; position:absolute; top:-8px; right:-14px; background:#ef4444; color:#fff; font-size:9px; font-weight:bold; min-width:16px; height:16px; line-height:16px; text-align:center; border-radius:99px; padding:0 3px;">0</span></span>
+                        style="display:none; background:#ef4444; color:#fff; font-size:10px; font-weight:800; min-width:17px; height:17px; line-height:17px; text-align:center; border-radius:99px; padding:0 5px;">0</span></span>
             </div>
         </div>
 
@@ -662,12 +660,12 @@
             <button id="tp-favorite-btn"
                 style="margin-top:12px; background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border); padding:9px 14px; border-radius:999px; font-weight:800; cursor:pointer;">Favorite</button>
         </div>
+        <div class="mc-nav" style="position:static;" id="tp-nav">
+            <div class="mc-tab active" onclick="switchTpTab('overview', this)">Overview</div>
+            <div class="mc-tab" onclick="switchTpTab('matches', this)">Matches</div>
+            <div class="mc-tab" onclick="switchTpTab('squad', this)">Squad</div>
+        </div>
         <div class="content">
-            <div class="mc-nav" style="position:static; margin:-12px -12px 16px;" id="tp-nav">
-                <div class="mc-tab active" onclick="switchTpTab('overview', this)">Overview</div>
-                <div class="mc-tab" onclick="switchTpTab('matches', this)">Matches</div>
-                <div class="mc-tab" onclick="switchTpTab('squad', this)">Squad</div>
-            </div>
             <div id="tp-tab-overview" class="tp-tab-content" style="display:block;">
                 <div id="tp-top-stats"
                     style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px;"></div>
@@ -8022,7 +8020,11 @@
             const teamMatches = sortMatches(allMatches.filter((m) => m.teamA?.id === teamId || m.teamB?.id === teamId));
             document.getElementById('tp-matches').innerHTML = `<h3 class="section-title">Matches (${teamMatches.length})</h3>${teamMatches.map((m) => renderMatchCard(m)).join('') || stateCard('No matches yet', 'Upcoming and recent matches for this team will appear here.')}`;
             let html = roster.length > 0
-                ? '<ul class="tp-roster-list">' + roster.map(p => `<li class="tp-roster-item" onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(t.name)}')"><span class="tp-roster-pos">${escapeHtml(p.pos && p.pos !== 'SUB' ? p.pos : '—')}</span><img src="${p.image || teamLogo}" style="width:30px; height:30px; border-radius:50%; object-fit:cover; background:var(--bg-surface-2); border:1px solid var(--border);"><span style="font-weight:700; font-size:14.5px; color:var(--text-primary);">${escapeHtml(p.name)}${p.isCap ? ' <span class="cap-icon">C</span>' : ''}</span></li>`).join('') + '</ul>'
+                ? '<ul class="tp-roster-list">' + roster.map(p => {
+                    const posLabel = (p.pos && p.pos !== 'SUB' && p.pos !== 'POS') ? p.pos : '';
+                    const posBadge = posLabel ? `<span class="tp-roster-pos">${escapeHtml(posLabel)}</span>` : '';
+                    return `<li class="tp-roster-item" onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(t.name)}')">${posBadge}<img src="${p.image || teamLogo}" style="width:30px; height:30px; border-radius:50%; object-fit:cover; background:var(--bg-surface-2); border:1px solid var(--border);"><span style="font-weight:600; font-size:14px; color:var(--text-primary);">${escapeHtml(p.name)}${p.isCap ? ' <span class="cap-icon">C</span>' : ''}</span></li>`;
+                }).join('') + '</ul>'
                 : '<p style="color:var(--text-secondary); font-size:13px; text-align:center; padding:20px; margin:0;">No squad players registered yet.</p>';
             document.getElementById('tp-roster').innerHTML = html;
             // Reset to overview tab
@@ -8069,6 +8071,12 @@
         const renderMatchPoll = (match) => {
             const root = document.getElementById('mc-vote-poll');
             if (!root || !match) return;
+            if (isFinishedMatch(match)) {
+                root.innerHTML = '';
+                root.style.display = 'none';
+                return;
+            }
+            root.style.display = '';
             const votes = getPollVotes(match.id);
             const rawTotal = (votes.A || 0) + (votes.D || 0) + (votes.B || 0);
             const total = Math.max(1, rawTotal);
@@ -8136,6 +8144,8 @@
         let mcListener = null; let chatListener = null;
         window.openMatchCenter = (matchId) => {
             navigateToView('match-center', matchId);
+            const firstMcTab = document.querySelector('#mc-nav .mc-tab');
+            if (firstMcTab) switchMcTab('overview', firstMcTab);
             if (mcListener) mcListener();
             if (chatListener) chatListener();
 
@@ -8182,6 +8192,12 @@
                 const mcLogoB = resolveTeamLogo(m.teamB);
                 document.getElementById('mc-logo-a').src = mcLogoA; document.getElementById('mc-name-a').innerHTML = `${m.teamA.name} ${rAHtml}`;
                 document.getElementById('mc-logo-b').src = mcLogoB; document.getElementById('mc-name-b').innerHTML = `${rBHtml} ${m.teamB.name}`;
+                const btnShowA = document.getElementById('btn-show-a');
+                const btnShowB = document.getElementById('btn-show-b');
+                if (btnShowA) btnShowA.innerText = m.teamA?.name || 'Team A';
+                if (btnShowB) btnShowB.innerText = m.teamB?.name || 'Team B';
+                const mcNotifyToggle = document.getElementById('mc-notify-toggle');
+                if (mcNotifyToggle) mcNotifyToggle.style.display = isFinishedMatch(m) ? 'none' : 'inline-flex';
 
                 const scoreWrap = document.getElementById('mc-score-wrap');
                 const kickoffWrap = document.getElementById('mc-kickoff-wrap');
@@ -8412,10 +8428,10 @@
                 // Match Timeline
                 let timeline = [];
                 const addEv = (arr, side, icon, fTxt) => { if (arr) arr.forEach(e => { let n = typeof e === 'string' ? e : e.name; let min = typeof e === 'string' ? '?' : (e.minute || '?'); timeline.push({ min: parseInt(min) || 999, rMin: min, text: fTxt(n, e.assist), icon, side }); }); };
-                addEv(m.stats?.A?.scorers, 'A', iconHtml('ball'), (n, a) => `<strong>${n}</strong> (Goal)${a && a !== 'None' ? `<br><span style="font-size:12px; color:#aaa;">Assist: ${a}</span>` : ''}`);
-                addEv(m.stats?.B?.scorers, 'B', iconHtml('ball'), (n, a) => `<strong>${n}</strong> (Goal)${a && a !== 'None' ? `<br><span style="font-size:12px; color:#aaa;">Assist: ${a}</span>` : ''}`);
-                addEv(m.stats?.A?.yellows, 'A', iconHtml('yellow'), n => `<strong>${n}</strong> (Yellow)`); addEv(m.stats?.B?.yellows, 'B', iconHtml('yellow'), n => `<strong>${n}</strong> (Yellow)`);
-                addEv(m.stats?.A?.reds, 'A', iconHtml('red'), n => `<strong>${n}</strong> (Red)`); addEv(m.stats?.B?.reds, 'B', iconHtml('red'), n => `<strong>${n}</strong> (Red)`);
+                addEv(m.stats?.A?.scorers, 'A', iconHtml('ball'), (n, a) => `<strong>${escapeHtml(n)}</strong>${a && a !== 'None' ? `<br><span style="font-size:12px; color:var(--text-tertiary);">Assist: ${escapeHtml(a)}</span>` : ''}`);
+                addEv(m.stats?.B?.scorers, 'B', iconHtml('ball'), (n, a) => `<strong>${escapeHtml(n)}</strong>${a && a !== 'None' ? `<br><span style="font-size:12px; color:var(--text-tertiary);">Assist: ${escapeHtml(a)}</span>` : ''}`);
+                addEv(m.stats?.A?.yellows, 'A', iconHtml('yellow'), n => `<strong>${escapeHtml(n)}</strong>`); addEv(m.stats?.B?.yellows, 'B', iconHtml('yellow'), n => `<strong>${escapeHtml(n)}</strong>`);
+                addEv(m.stats?.A?.reds, 'A', iconHtml('red'), n => `<strong>${escapeHtml(n)}</strong>`); addEv(m.stats?.B?.reds, 'B', iconHtml('red'), n => `<strong>${escapeHtml(n)}</strong>`);
                 (m.penaltyEvents?.A || []).forEach((e, index) => timeline.push({ min: 1000 + index, rMin: 'PEN', text: `<strong>${escapeHtml(e.taker || `Taker ${index + 1}`)}</strong> <span style="color:${e.outcome === 'scored' ? 'var(--green)' : 'var(--red)'}; font-weight:800;">${e.outcome === 'scored' ? 'scored' : 'missed'}</span>`, icon: `<span style="display:inline-flex; width:20px; height:20px; border-radius:50%; align-items:center; justify-content:center; background:${e.outcome === 'scored' ? 'var(--green)' : 'var(--red)'}; color:#fff; font-size:11px; font-weight:900;">${e.outcome === 'scored' ? 'G' : 'X'}</span>`, side: 'A' }));
                 (m.penaltyEvents?.B || []).forEach((e, index) => timeline.push({ min: 1000 + index, rMin: 'PEN', text: `<strong>${escapeHtml(e.taker || `Taker ${index + 1}`)}</strong> <span style="color:${e.outcome === 'scored' ? 'var(--green)' : 'var(--red)'}; font-weight:800;">${e.outcome === 'scored' ? 'scored' : 'missed'}</span>`, icon: `<span style="display:inline-flex; width:20px; height:20px; border-radius:50%; align-items:center; justify-content:center; background:${e.outcome === 'scored' ? 'var(--green)' : 'var(--red)'}; color:#fff; font-size:11px; font-weight:900;">${e.outcome === 'scored' ? 'G' : 'X'}</span>`, side: 'B' }));
                 if (m.subsEvents?.A) m.subsEvents.A.forEach(e => timeline.push({ min: parseInt(e.minute) || 999, rMin: e.minute || '?', text: `<strong style="color:var(--green)">IN ${e.in}</strong> <br><strong style="color:var(--red)">OUT ${e.out}</strong>`, icon: `<span class="event-arrow" style="color:var(--primary);">IN</span>`, side: 'A' }));
@@ -8427,7 +8443,13 @@
                 if (m.commentary && m.commentary.length > 0) { let cHTML = '';[...m.commentary].reverse().forEach(c => cHTML += `<div class="comm-item"><strong style="color:var(--primary);">${c.minute}'</strong> - ${c.text}</div>`); document.getElementById('mc-commentary-list').innerHTML = cHTML; }
                 else { document.getElementById('mc-commentary-list').innerHTML = "<p style='color:#666; font-style:italic;'>No updates yet.</p>"; }
 
-                if (m.motm && !m.forfeitedBy) { document.getElementById('mc-motm-banner').innerText = "Man of the Match: " + m.motm; document.getElementById('mc-motm-banner').style.display = 'block'; } else { document.getElementById('mc-motm-banner').style.display = 'none'; }
+                const motmBannerEl = document.getElementById('mc-motm-banner');
+                if (m.motm && !m.forfeitedBy) {
+                    motmBannerEl.innerHTML = `<span class="motm-kicker">★ Man of the Match</span><span class="motm-player">${escapeHtml(m.motm)}</span>`;
+                    motmBannerEl.style.display = 'flex';
+                } else {
+                    motmBannerEl.style.display = 'none';
+                }
 
                 // LIVE TAB - YouTube embed
                 if (m.liveUrl) {
