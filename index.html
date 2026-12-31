@@ -8019,8 +8019,8 @@
                     kitShowcase.innerHTML = '';
                 }
             }
-            const teamMatches = sortMatches(allMatches.filter((m) => m.teamA?.id === teamId || m.teamB?.id === teamId)).slice(0, 5);
-            document.getElementById('tp-matches').innerHTML = `<h3 class="section-title">Matches</h3>${teamMatches.map((m) => renderMatchCard(m)).join('') || stateCard('No matches yet', 'Upcoming and recent matches for this team will appear here.')}`;
+            const teamMatches = sortMatches(allMatches.filter((m) => m.teamA?.id === teamId || m.teamB?.id === teamId));
+            document.getElementById('tp-matches').innerHTML = `<h3 class="section-title">Matches (${teamMatches.length})</h3>${teamMatches.map((m) => renderMatchCard(m)).join('') || stateCard('No matches yet', 'Upcoming and recent matches for this team will appear here.')}`;
             let html = roster.length > 0
                 ? '<ul class="tp-roster-list">' + roster.map(p => `<li class="tp-roster-item" onclick="openPlayerProfile('${safeJsString(p.name)}', '${safeJsString(t.name)}')"><span class="tp-roster-pos">${escapeHtml(p.pos && p.pos !== 'SUB' ? p.pos : '—')}</span><img src="${p.image || teamLogo}" style="width:30px; height:30px; border-radius:50%; object-fit:cover; background:var(--bg-surface-2); border:1px solid var(--border);"><span style="font-weight:700; font-size:14.5px; color:var(--text-primary);">${escapeHtml(p.name)}${p.isCap ? ' <span class="cap-icon">C</span>' : ''}</span></li>`).join('') + '</ul>'
                 : '<p style="color:var(--text-secondary); font-size:13px; text-align:center; padding:20px; margin:0;">No squad players registered yet.</p>';
