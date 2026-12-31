@@ -120,28 +120,42 @@
 
     <!-- Header -->
     <div class="header app-topbar" id="main-header">
-        <div class="brand-lockup">
-            <img src="logo.png" alt="ScorePo Logo" class="app-logo"
-                style="width:26px; height:26px; object-fit:contain;">
-            <div>
-                <h1 class="header-title" style="font-size:17px; margin:0; letter-spacing:-0.03em;">ScorePo</h1>
+        <div class="topbar-inner">
+            <div class="brand-lockup" onclick="switchTab('home')" style="cursor:pointer;" role="button" tabindex="0">
+                <img src="logo.png" alt="ScorePo Logo" class="app-logo"
+                    style="width:26px; height:26px; object-fit:contain;">
+                <div>
+                    <h1 class="header-title" style="font-size:17px; margin:0; letter-spacing:-0.03em;">ScorePo</h1>
+                </div>
             </div>
-        </div>
-        <div class="header-actions">
-            <button class="header-btn" onclick="openSearchOverlay()" title="Search" aria-label="Search"><svg
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" style="width:20px; height:20px;">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg></button>
-            <button class="header-btn" onclick="openNotificationsPanel()" title="Notifications"
-                aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" style="width:20px; height:20px;">
-                    <path
-                        d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4-5.7V4a2 2 0 1 0-4 0v1.3A6 6 0 0 0 6 11v3.2c0 .5-.2 1-.6 1.4L4 17h5">
-                    </path>
-                    <path d="M10 21a2 2 0 0 0 4 0"></path>
-                </svg></button>
+            <nav class="desktop-top-nav" id="desktop-top-nav" aria-label="Primary navigation">
+                <button type="button" class="dnav-item active" onclick="switchTab('home')">Home</button>
+                <button type="button" class="dnav-item" onclick="switchTab('matches')">Matches</button>
+                <button type="button" class="dnav-item" onclick="switchTab('tournaments')">Leagues</button>
+                <button type="button" class="dnav-item" onclick="switchTab('favorites')">Favorites</button>
+                <button type="button" class="dnav-item" onclick="switchTab('profile')">More</button>
+            </nav>
+            <div class="header-actions">
+                <button class="header-btn header-search-trigger" onclick="openSearchOverlay()" title="Search" aria-label="Search"><svg
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" style="width:18px; height:18px;">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg><span class="header-search-label">Search teams, leagues...</span></button>
+                <button class="header-btn" id="topbar-theme-btn" onclick="toggleDarkMode()" title="Toggle Theme" aria-label="Toggle Theme">
+                    <svg id="topbar-theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:19px; height:19px;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                <button class="header-btn" onclick="openNotificationsPanel()" title="Notifications"
+                    aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" style="width:19px; height:19px;">
+                        <path
+                            d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4-5.7V4a2 2 0 1 0-4 0v1.3A6 6 0 0 0 6 11v3.2c0 .5-.2 1-.6 1.4L4 17h5">
+                        </path>
+                        <path d="M10 21a2 2 0 0 0 4 0"></path>
+                    </svg></button>
+            </div>
         </div>
     </div>
 
@@ -196,66 +210,75 @@
     <!-- Main Content -->
     <div class="content" id="main-content">
         <div id="tab-home" class="view-section active">
-            <div class="home-quick-filters" id="home-filter-tabs">
-                <button class="active" onclick="setMatchFilter('all', this)">All</button>
-                <button onclick="setMatchFilter('live', this)">Live</button>
-                <button onclick="setMatchFilter('upcoming', this)">Upcoming</button>
-                <button onclick="setMatchFilter('finished', this)">Finished</button>
-            </div>
+            <div class="home-shell-grid">
+                <div class="home-main-col">
+                    <div class="home-quick-filters" id="home-filter-tabs">
+                        <button class="active" onclick="setMatchFilter('all', this)">All</button>
+                        <button onclick="setMatchFilter('live', this)">Live</button>
+                        <button onclick="setMatchFilter('upcoming', this)">Upcoming</button>
+                        <button onclick="setMatchFilter('finished', this)">Finished</button>
+                    </div>
 
-            <div id="today-matches-home" class="match-card-stack" style="margin-bottom:20px;">
-                <div class="scorepo-loader" role="status" aria-label="Loading">
-                    <div class="scorepo-loader-ring" aria-hidden="true"></div>
+                    <div id="today-matches-home" class="match-card-stack" style="margin-bottom:20px;">
+                        <div class="scorepo-loader" role="status" aria-label="Loading">
+                            <div class="scorepo-loader-ring" aria-hidden="true"></div>
+                        </div>
+                    </div>
+
+                    <div class="section-heading-row" style="margin-top:24px; margin-bottom:10px;">
+                        <h3 style="display:inline-flex; align-items:center; gap:7px;"><svg viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2"
+                                style="width:18px; height:18px; color:var(--accent);">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            </svg>News</h3>
+                        <button id="btn-home-post-news" class="contextual-action-btn" style="display:none;"
+                            onclick="document.getElementById('modal-news').style.display='flex'; populateNewsModal()">+ Post Update</button>
+                    </div>
+                    <div id="post-filter-bar" class="post-filter-bar">
+                        <button id="pf-popular" class="post-filter-btn active" onclick="setPostFilter('popular', this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+                            <span>Popular</span>
+                        </button>
+                        <button id="pf-recent" class="post-filter-btn" onclick="setPostFilter('recent', this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <span>Recent</span>
+                        </button>
+                        <button id="pf-pinned" class="post-filter-btn" onclick="setPostFilter('pinned', this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
+                            <span>Pinned</span>
+                        </button>
+                        <div class="pf-select-wrap">
+                            <span id="pf-select-icon" class="pf-select-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                            </span>
+                            <select id="pf-tournament-select" onchange="setPostTournamentFilter(this.value)" aria-label="Filter posts by tournament">
+                                <option value="">All Posts</option>
+                                <option value="favorites">My Favorites</option>
+                            </select>
+                            <svg class="pf-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </div>
+                    </div>
+                    <div id="home-container"></div>
                 </div>
+                <aside class="home-side-col" aria-label="Leagues and standings sidebar">
+                    <div class="side-widget">
+                        <div class="section-heading-row" style="margin-top:0;">
+                            <h3>Top Leagues</h3>
+                            <button onclick="switchTab('tournaments')">View all ›</button>
+                        </div>
+                        <div id="top-leagues-carousel" class="league-carousel"></div>
+                    </div>
+                    <div id="home-mini-standings" class="side-widget" style="display:none;"></div>
+                    <div class="side-widget">
+                        <div class="section-heading-row" style="margin-top:0;">
+                            <h3>Explore</h3>
+                            <button onclick="openSearchOverlay()">Search ›</button>
+                        </div>
+                        <div id="discover-panel" class="discover-grid"></div>
+                    </div>
+                </aside>
             </div>
-
-            <div class="section-heading-row">
-                <h3>Top Leagues</h3>
-                <button onclick="switchTab('tournaments')">View all</button>
-            </div>
-            <div id="top-leagues-carousel" class="league-carousel"></div>
-
-            <div class="section-heading-row">
-                <h3>Explore</h3>
-                <button onclick="openSearchOverlay()">Search</button>
-            </div>
-            <div id="discover-panel" class="discover-grid"></div>
-
-            <div class="section-heading-row" style="margin-top:24px; margin-bottom:10px;">
-                <h3 style="display:inline-flex; align-items:center; gap:7px;"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2"
-                        style="width:18px; height:18px; color:var(--accent);">
-                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                    </svg>News</h3>
-                <button id="btn-home-post-news" class="contextual-action-btn" style="display:none;"
-                    onclick="document.getElementById('modal-news').style.display='flex'; populateNewsModal()">+ Post Update</button>
-            </div>
-            <div id="post-filter-bar" class="post-filter-bar">
-                <button id="pf-popular" class="post-filter-btn active" onclick="setPostFilter('popular', this)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
-                    <span>Popular</span>
-                </button>
-                <button id="pf-recent" class="post-filter-btn" onclick="setPostFilter('recent', this)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    <span>Recent</span>
-                </button>
-                <button id="pf-pinned" class="post-filter-btn" onclick="setPostFilter('pinned', this)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
-                    <span>Pinned</span>
-                </button>
-                <div class="pf-select-wrap">
-                    <span id="pf-select-icon" class="pf-select-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                    </span>
-                    <select id="pf-tournament-select" onchange="setPostTournamentFilter(this.value)" aria-label="Filter posts by tournament">
-                        <option value="">All Posts</option>
-                        <option value="favorites">My Favorites</option>
-                    </select>
-                    <svg class="pf-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </div>
-            </div>
-            <div id="home-container"></div>
         </div>
 
         <div id="tab-matches" class="view-section">
@@ -352,6 +375,7 @@
                 </div>
             </div>
             <div class="mc-time" id="mc-clock">Pending</div>
+            <div id="mc-scorers-summary" class="mc-scorers-summary" style="display:none;"></div>
             <div class="mc-follow-row">
                 <button id="mc-notify-toggle" class="mc-follow-btn" onclick="toggleMatchSubscription()">
                     <span class="inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
@@ -2842,6 +2866,13 @@
 
             const moreToggle = document.getElementById('more-dark-toggle');
             if (moreToggle) moreToggle.classList.toggle('is-on', resolved !== 'light');
+
+            const themeIcon = document.getElementById('topbar-theme-icon');
+            if (themeIcon) {
+                themeIcon.innerHTML = resolved === 'light'
+                    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'
+                    : '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            }
 
             const metaThemeColor = document.querySelector('meta[name="theme-color"]');
             if (metaThemeColor) {
@@ -6937,89 +6968,138 @@
             return getJerseySvg(team?.jerseyColor || '#ffffff', team?.jerseyColorSecondary || '#111827', sizePx);
         };
 
-        const renderMatchCard = (m) => {
+        const renderMatchRowItem = (m) => {
             const isLive = isLiveMatch(m);
             const isFinished = isFinishedMatch(m);
-            
             const cleanTime = cleanMatchTime(m.timeInfo);
             const weatherInfo = extractMatchWeather(m);
-            let statusPill;
+            const sA = Number(m.scoreA ?? 0);
+            const sB = Number(m.scoreB ?? 0);
+            const aWon = isFinished && sA > sB;
+            const bWon = isFinished && sB > sA;
+
+            let leftStatusHtml = '';
             if (isLive) {
-                statusPill = `<span class="match-status-pill is-live">LIVE</span>`;
+                const displayMin = getDisplayMinute(m.status, m.rawSeconds, m) || 'LIVE';
+                leftStatusHtml = `<span class="fmatch-status is-live live-match-clock" data-match-id="${m.id}">${escapeHtml(displayMin)}</span>`;
             } else if (isFinished) {
-                statusPill = m.forfeitedBy
-                    ? `<span class="match-status-pill is-finished" title="Match forfeited by ${escapeHtml(m.forfeitTeamName || '')}">FT • FF</span>`
-                    : `<span class="match-status-pill is-finished">FT</span>`;
-            } else if (weatherInfo) {
-                const wLabel = [weatherInfo.label, weatherInfo.temp].filter(Boolean).join(' ');
-                statusPill = `<span class="match-weather-pill" title="${escapeHtml(wLabel)}">${getWeatherIconSvg(weatherInfo.bucket)}<span>${escapeHtml(weatherInfo.temp || weatherInfo.label)}</span></span>`;
+                leftStatusHtml = m.forfeitedBy
+                    ? `<span class="fmatch-status is-ft" title="Forfeit">FT·FF</span>`
+                    : `<span class="fmatch-status is-ft">FT</span>`;
             } else {
-                statusPill = `<span class="match-status-pill is-pending">UPCOMING</span>`;
-            }
-
-            let scoreDisplay;
-            if (isLive || isFinished) {
-                scoreDisplay = `${m.scoreA ?? 0} - ${m.scoreB ?? 0}`;
-            } else {
-                scoreDisplay = (cleanTime && cleanTime !== '---' && cleanTime !== 'TBD') ? cleanTime : 'vs';
-            }
-
-            let displayMin = getDisplayMinute(m.status, m.rawSeconds, m);
-            let minuteHtml = isLive && displayMin 
-                ? `<div class="live-match-clock match-minute" data-match-id="${m.id}">${displayMin}</div>` 
-                : '';
-            if (!isLive && !isFinished) {
                 const kickoffDt = parseKickoffDate(m);
                 const kickoffMs = kickoffDt ? kickoffDt.getTime() : NaN;
                 const cd = formatMatchCountdown(kickoffMs, 'card');
-                if (cd) {
-                    minuteHtml = `<div class="match-countdown${cd.urgent ? ' is-soon' : ''}" data-kickoff-ts="${kickoffMs}" data-cd-mode="card">${escapeHtml(cd.text)}</div>`;
-                }
+                const timeLbl = (cleanTime && cleanTime !== '---' && cleanTime !== 'TBD') ? cleanTime : 'TBD';
+                leftStatusHtml = `<span class="fmatch-status is-time">${escapeHtml(timeLbl)}</span>`
+                    + (cd ? `<span class="fmatch-sub-cd match-countdown${cd.urgent ? ' is-soon' : ''}" data-kickoff-ts="${kickoffMs}" data-cd-mode="card">${escapeHtml(cd.text)}</span>` : '')
+                    + (!cd && weatherInfo ? `<span class="fmatch-sub-weather" title="${escapeHtml(weatherInfo.label || '')}">${escapeHtml(weatherInfo.temp || '')}</span>` : '');
             }
 
-            let penTxt = m.status === 'PEN' || (isFinished && (m.penalties?.A > 0 || m.penalties?.B > 0)) 
-                ? `<div class="pen-score">(Pen: ${m.penalties.A} - ${m.penalties.B})</div>` 
-                : '';
+            const scoreDisplay = (isLive || isFinished) ? `${sA} - ${sB}` : 'vs';
+            const penTxt = m.status === 'PEN' || (isFinished && (m.penalties?.A > 0 || m.penalties?.B > 0))
+                ? `<div class="fmatch-pen">(${m.penalties.A}-${m.penalties.B})</div>` : '';
+            const friendlyTag = m.isOfficial === false ? `<span class="fmatch-friendly">FR</span>` : '';
 
-            let rA = m.stats?.A?.reds?.length || 0;
-            let rB = m.stats?.B?.reds?.length || 0;
-            let rAHtml = Array(rA).fill(`<span class="red-card-icon" title="Red Card"></span>`).join('');
-            let rBHtml = Array(rB).fill(`<span class="red-card-icon" title="Red Card"></span>`).join('');
-
-            let tourneyName = m.tournamentName || (allTournaments.find(t => t.id === m.tournamentId)?.name) || 'Tournament';
+            const rA = m.stats?.A?.reds?.length || 0;
+            const rB = m.stats?.B?.reds?.length || 0;
+            const rAHtml = Array(rA).fill(`<span class="red-card-icon" title="Red Card"></span>`).join('');
+            const rBHtml = Array(rB).fill(`<span class="red-card-icon" title="Red Card"></span>`).join('');
 
             const tA = allTeams.find(t => t.id === m.teamA?.id) || m.teamA || {};
             const tB = allTeams.find(t => t.id === m.teamB?.id) || m.teamB || {};
 
-            const friendlyPill = m.isOfficial === false ? '<span class="match-friendly-tag">Friendly</span>' : '';
-            return `<div class="match-card" onclick="openMatchCenter('${m.id}')" data-match-id="${m.id}">
-                        <div class="match-card-header">
-                            <span class="mc-tourney-name" onclick="event.stopPropagation(); if('${m.tournamentId || ''}') openTournamentHub('${m.tournamentId || ''}')" style="cursor:pointer;">${escapeHtml(tourneyName)}${friendlyPill}</span>
-                            ${statusPill}
-                        </div>
-                        <div class="match-row">
-                            <div class="team-info team-info-a">
-                                <div class="team-crest-wrap">
-                                    <img src="${tA.logo || 'logo.png'}" class="team-logo" alt="${escapeHtml(tA.name || 'Team A')}" onclick="event.stopPropagation(); openTeamByIdOrName('${tA.id || ''}', '${safeJsString(tA.name || '')}', '${m.tournamentId || ''}')" style="cursor:pointer;" onerror="this.src='logo.png'">
-                                    ${rAHtml ? `<div class="red-cards-wrap">${rAHtml}</div>` : ''}
-                                </div>
-                                <span class="team-name-text">${escapeHtml(tA.name || 'Team A')}</span>
-                            </div>
-                            <div class="match-score-stack">
-                                <div class="score-box ${isLive ? 'score-live' : ''}">${scoreDisplay}</div>
-                                ${minuteHtml}
-                                ${penTxt}
-                            </div>
-                            <div class="team-info team-info-b">
-                                <div class="team-crest-wrap">
-                                    <img src="${tB.logo || 'logo.png'}" class="team-logo" alt="${escapeHtml(tB.name || 'Team B')}" onclick="event.stopPropagation(); openTeamByIdOrName('${tB.id || ''}', '${safeJsString(tB.name || '')}', '${m.tournamentId || ''}')" style="cursor:pointer;" onerror="this.src='logo.png'">
-                                    ${rBHtml ? `<div class="red-cards-wrap">${rBHtml}</div>` : ''}
-                                </div>
-                                <span class="team-name-text">${escapeHtml(tB.name || 'Team B')}</span>
-                            </div>
-                        </div>
-                    </div>`;
+            return `<div class="fmatch-row${isLive ? ' is-live' : ''}" onclick="openMatchCenter('${m.id}')" data-match-id="${m.id}">
+                <div class="fmatch-meta-col">${leftStatusHtml}${friendlyTag}</div>
+                <div class="fmatch-teams-grid">
+                    <div class="fmatch-team is-home${aWon ? ' is-winner' : ''}">
+                        <span class="fmatch-name">${escapeHtml(tA.name || 'Team A')}</span>
+                        ${rAHtml ? `<span class="fmatch-reds">${rAHtml}</span>` : ''}
+                        <img src="${tA.logo || 'logo.png'}" class="fmatch-logo" alt="${escapeHtml(tA.name || 'Team A')}" onclick="event.stopPropagation(); openTeamByIdOrName('${tA.id || ''}', '${safeJsString(tA.name || '')}', '${m.tournamentId || ''}')" onerror="this.src='logo.png'">
+                    </div>
+                    <div class="fmatch-score-col">
+                        <span class="fmatch-score${isLive ? ' is-live' : ''}${!isLive && !isFinished ? ' is-vs' : ''}">${scoreDisplay}</span>
+                        ${penTxt}
+                    </div>
+                    <div class="fmatch-team is-away${bWon ? ' is-winner' : ''}">
+                        <img src="${tB.logo || 'logo.png'}" class="fmatch-logo" alt="${escapeHtml(tB.name || 'Team B')}" onclick="event.stopPropagation(); openTeamByIdOrName('${tB.id || ''}', '${safeJsString(tB.name || '')}', '${m.tournamentId || ''}')" onerror="this.src='logo.png'">
+                        ${rBHtml ? `<span class="fmatch-reds">${rBHtml}</span>` : ''}
+                        <span class="fmatch-name">${escapeHtml(tB.name || 'Team B')}</span>
+                    </div>
+                </div>
+            </div>`;
         };
+
+        const renderGroupedMatchCards = (matchesList, opts = {}) => {
+            if (!matchesList || matchesList.length === 0) return '';
+            if (opts.hideLeagueHeader) {
+                return `<div class="league-group-card">${matchesList.map(renderMatchRowItem).join('')}</div>`;
+            }
+            const byLeague = new Map();
+            matchesList.forEach((m) => {
+                const key = m.tournamentId || m.tournamentName || 'Tournament';
+                if (!byLeague.has(key)) byLeague.set(key, []);
+                byLeague.get(key).push(m);
+            });
+            let out = '';
+            byLeague.forEach((groupMatches) => {
+                const first = groupMatches[0];
+                const tObj = allTournaments.find(t => t.id === first.tournamentId);
+                const tName = first.tournamentName || tObj?.name || 'Tournament';
+                const tLogo = tObj?.logo || 'logo.png';
+                const clickAttr = first.tournamentId ? `onclick="openTournamentHub('${first.tournamentId}')" style="cursor:pointer;"` : '';
+                out += `<div class="league-group-card">
+                    <div class="league-group-head" ${clickAttr}>
+                        <div class="league-group-head-left">
+                            <img src="${escapeHtml(tLogo)}" class="league-group-logo" alt="" onerror="this.src='logo.png'">
+                            <span class="league-group-title">${escapeHtml(tName)}</span>
+                        </div>
+                        <span class="league-group-chevron" aria-hidden="true">›</span>
+                    </div>
+                    <div class="league-group-rows">${groupMatches.map(renderMatchRowItem).join('')}</div>
+                </div>`;
+            });
+            return out;
+        };
+
+        const renderHomeMiniStandings = () => {
+            const box = document.getElementById('home-mini-standings');
+            if (!box) return;
+            const league = (allTournaments || []).find(t => (t.format || 'league') === 'league') || (allTournaments || [])[0];
+            if (!league) { box.style.display = 'none'; return; }
+            const lTeams = allTeams.filter(t => t.tournamentId === league.id);
+            if (!lTeams.length) { box.style.display = 'none'; return; }
+            const table = new Map();
+            lTeams.forEach(t => table.set(t.id, { id: t.id, name: t.name, logo: t.logo || 'logo.png', pl: 0, gf: 0, ga: 0, pts: 0 }));
+            allMatches.filter(m => m.tournamentId === league.id && m.isOfficial !== false && isFinishedMatch(m)).forEach(m => {
+                const a = table.get(m.teamA?.id); const b = table.get(m.teamB?.id);
+                const sA = Number(m.scoreA ?? 0); const sB = Number(m.scoreB ?? 0);
+                if (a) { a.pl++; a.gf += sA; a.ga += sB; a.pts += sA > sB ? 3 : (sA === sB ? 1 : 0); }
+                if (b) { b.pl++; b.gf += sB; b.ga += sA; b.pts += sB > sA ? 3 : (sA === sB ? 1 : 0); }
+            });
+            const rows = [...table.values()].sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name)).slice(0, 6);
+            box.style.display = 'block';
+            box.innerHTML = `<div class="section-heading-row" style="margin-top:0;">
+                    <h3>${escapeHtml(league.name)}</h3>
+                    <button onclick="openTournamentHub('${league.id}')">Full Table ›</button>
+                </div>
+                <div class="mini-standings-card">
+                    <table class="mini-lb-table">
+                        <thead><tr><th>#</th><th>Team</th><th>PL</th><th>GD</th><th>PTS</th></tr></thead>
+                        <tbody>
+                            ${rows.map((r, i) => `<tr onclick="viewTeamProfile('${r.id}')" style="cursor:pointer;">
+                                <td class="mini-pos">${i + 1}</td>
+                                <td class="mini-team"><img src="${escapeHtml(r.logo)}" alt="" onerror="this.src='logo.png'"><span>${escapeHtml(r.name)}</span></td>
+                                <td>${r.pl}</td>
+                                <td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td>
+                                <td class="mini-pts">${r.pts}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+        };
+
+        const renderMatchCard = (m) => renderGroupedMatchCards([m]);
 
         const getDateGroup = (dateStr) => {
             if (!dateStr) return 'No Date Set';
@@ -7333,7 +7413,7 @@
                             <span>${escapeHtml(groupTitle)}</span>
                             <span class="matches-group-count">${dateGroups[dateKey].length} Match${dateGroups[dateKey].length === 1 ? '' : 'es'}</span>
                          </div>`;
-                html += dateGroups[dateKey].map(renderMatchCard).join('');
+                html += renderGroupedMatchCards(dateGroups[dateKey]);
             });
 
             document.getElementById('matches-container').innerHTML = html || stateCard('No matches here', 'Try a different date, filter, or search term.', 'Clear Filters', "activeMatchFilter='all'; matchSearchQuery=''; userSelectedDateManually=true; selectedDateFilter=''; document.getElementById('match-search').value=''; renderMatchLists()");
@@ -7354,7 +7434,7 @@
                     </div>
                     <button class="hsh-see-all" onclick="setMatchFilter('live'); switchTab('matches')">See All ›</button>
                 </div>`;
-                sortMatches(liveMatches).forEach((match) => todayHtml += renderMatchCard(match));
+                todayHtml += renderGroupedMatchCards(sortMatches(liveMatches));
             }
             if (homeMode === 'all' && todayFinishedMatches.length > 0) {
                 todayHtml += `<div class="home-section-header">
@@ -7363,7 +7443,7 @@
                     </div>
                     <button class="hsh-see-all" onclick="setMatchFilter('completed'); switchTab('matches')">See All ›</button>
                 </div>`;
-                sortMatches(todayFinishedMatches).reverse().forEach((match) => todayHtml += renderMatchCard(match));
+                todayHtml += renderGroupedMatchCards(sortMatches(todayFinishedMatches).reverse());
             }
             if ((homeMode === 'all' || homeMode === 'upcoming') && upcomingMatches.length > 0) {
                 todayHtml += `<div class="home-section-header">
@@ -7372,7 +7452,7 @@
                     </div>
                     <button class="hsh-see-all" onclick="setMatchFilter('upcoming'); switchTab('matches')">See All ›</button>
                 </div>`;
-                sortMatches(upcomingMatches).slice(0, homeMode === 'upcoming' ? 6 : 4).forEach((match) => todayHtml += renderMatchCard(match));
+                todayHtml += renderGroupedMatchCards(sortMatches(upcomingMatches).slice(0, homeMode === 'upcoming' ? 6 : 4));
             }
             if ((homeMode === 'finished' || homeMode === 'completed' || (homeMode === 'all' && todayFinishedMatches.length === 0)) && finishedMatches.length > 0) {
                 todayHtml += `<div class="home-section-header">
@@ -7381,12 +7461,13 @@
                     </div>
                     <button class="hsh-see-all" onclick="setMatchFilter('completed'); switchTab('matches')">See All ›</button>
                 </div>`;
-                sortMatches(finishedMatches).reverse().slice(0, homeMode === 'all' ? 4 : 6).forEach((match) => todayHtml += renderMatchCard(match));
+                todayHtml += renderGroupedMatchCards(sortMatches(finishedMatches).reverse().slice(0, homeMode === 'all' ? 4 : 6));
             }
             const homeEmptyMsg = homeMode === 'live'
                 ? stateCard('No live matches right now', 'Check upcoming fixtures or browse all leagues.', 'Upcoming Fixtures', "setMatchFilter('upcoming')")
                 : stateCard('No matches scheduled', 'Explore leagues or check back soon for upcoming fixtures.', 'Explore Matches', "switchTab('matches')");
             document.getElementById('today-matches-home').innerHTML = todayHtml || homeEmptyMsg;
+            renderHomeMiniStandings();
             maybeOpenRequestedMatch();
         };
         const maybeOpenRequestedMatch = () => {
@@ -7476,10 +7557,10 @@
             activeMainTab = id;
             localStorage.setItem('scorepo-active-tab', id);
             document.querySelectorAll('#main-content .view-section').forEach((section) => section.classList.remove('active'));
-            document.querySelectorAll('.bottom-nav .nav-item').forEach((button) => button.classList.remove('active'));
+            document.querySelectorAll('.bottom-nav .nav-item, .desktop-top-nav .dnav-item').forEach((button) => button.classList.remove('active'));
             let target = document.getElementById(`tab-${id}`);
             if (target) target.classList.add('active');
-            document.querySelectorAll('.bottom-nav .nav-item').forEach((button) => {
+            document.querySelectorAll('.bottom-nav .nav-item, .desktop-top-nav .dnav-item').forEach((button) => {
                 if (button.getAttribute('onclick')?.includes(`'${id}'`)) button.classList.add('active');
             });
             window.scrollTo(0, 0);
@@ -7582,7 +7663,7 @@
             // Active tab matches
             html += `<div id="tc-matches-list">`;
             if (groups[currentTcMatchesTabId] && groups[currentTcMatchesTabId].length > 0) {
-                groups[currentTcMatchesTabId].forEach(m => html += renderMatchCard(m));
+                html += renderGroupedMatchCards(groups[currentTcMatchesTabId], { hideLeagueHeader: true });
             } else {
                 html += `<p style='color:var(--text-secondary); font-size:13px; text-align:center; padding:20px;'>No matches scheduled.</p>`;
             }
@@ -8453,15 +8534,54 @@
                 if (m.subsEvents?.A) m.subsEvents.A.forEach(e => timeline.push({ min: parseInt(e.minute) || 999, rMin: e.minute || '?', text: `<strong style="color:var(--green)">IN ${e.in}</strong> <br><strong style="color:var(--red)">OUT ${e.out}</strong>`, icon: `<span class="event-arrow" style="color:var(--primary);">IN</span>`, side: 'A' }));
                 if (m.subsEvents?.B) m.subsEvents.B.forEach(e => timeline.push({ min: parseInt(e.minute) || 999, rMin: e.minute || '?', text: `<strong style="color:var(--green)">IN ${e.in}</strong> <br><strong style="color:var(--red)">OUT ${e.out}</strong>`, icon: `<span class="event-arrow" style="color:var(--primary);">IN</span>`, side: 'B' }));
                 timeline.sort((a, b) => a.min - b.min);
-                let tHTML = ''; timeline.forEach(t => { let align = t.side === 'B' ? 'text-align:right; flex-direction:row-reverse;' : ''; tHTML += `<div style="padding:11px 6px; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:center; ${align}"><span>${t.icon}</span><span style="color:var(--accent); font-weight:800; width:34px; font-variant-numeric:tabular-nums;">${t.rMin}'</span><span style="flex:1; font-size:14px; color:var(--text-primary);">${t.text}</span></div>`; });
+                // Render FotMob-style 3-column split timeline (Home Left | Minute Center | Away Right)
+                let tHTML = '';
+                if (timeline.length > 0) {
+                    tHTML = `<div class="split-timeline">` + timeline.map(t => {
+                        const minLbl = t.rMin === 'PEN' ? 'PEN' : `${t.rMin}'`;
+                        if (t.side === 'A') {
+                            return `<div class="st-row is-home">
+                                <div class="st-cell st-left"><div class="st-ev-text">${t.text}</div><span class="st-icon">${t.icon}</span></div>
+                                <div class="st-mid"><span class="st-min">${escapeHtml(minLbl)}</span></div>
+                                <div class="st-cell st-right"></div>
+                            </div>`;
+                        }
+                        return `<div class="st-row is-away">
+                            <div class="st-cell st-left"></div>
+                            <div class="st-mid"><span class="st-min">${escapeHtml(minLbl)}</span></div>
+                            <div class="st-cell st-right"><span class="st-icon">${t.icon}</span><div class="st-ev-text">${t.text}</div></div>
+                        </div>`;
+                    }).join('') + `</div>`;
+                }
                 document.getElementById('mc-events-list').innerHTML = tHTML || "<p style='color:var(--text-secondary); font-size:13px;'>No match events yet.</p>";
+
+                // Inline goal scorers summary in Match Center scoreboard hero
+                const scorersSummaryEl = document.getElementById('mc-scorers-summary');
+                if (scorersSummaryEl) {
+                    const fmtScorers = (arr) => (arr || []).map(e => {
+                        const n = typeof e === 'string' ? e : e.name;
+                        const min = typeof e === 'string' ? '' : (e.minute ? ` ${e.minute}'` : '');
+                        return `<div class="mc-scorer-line">${escapeHtml(n)}<span>${escapeHtml(min)}</span></div>`;
+                    }).join('');
+                    const scA = fmtScorers(m.stats?.A?.scorers);
+                    const scB = fmtScorers(m.stats?.B?.scorers);
+                    if ((scA || scB) && !m.forfeitedBy) {
+                        scorersSummaryEl.innerHTML = `<div class="mc-scorers-col is-home">${scA}</div><div class="mc-scorers-ball" aria-hidden="true">${iconHtml('ball')}</div><div class="mc-scorers-col is-away">${scB}</div>`;
+                        scorersSummaryEl.style.display = 'grid';
+                    } else {
+                        scorersSummaryEl.style.display = 'none';
+                        scorersSummaryEl.innerHTML = '';
+                    }
+                }
 
                 if (m.commentary && m.commentary.length > 0) { let cHTML = '';[...m.commentary].reverse().forEach(c => cHTML += `<div class="comm-item"><strong style="color:var(--primary);">${c.minute}'</strong> - ${c.text}</div>`); document.getElementById('mc-commentary-list').innerHTML = cHTML; }
                 else { document.getElementById('mc-commentary-list').innerHTML = "<p style='color:#666; font-style:italic;'>No updates yet.</p>"; }
 
                 const motmBannerEl = document.getElementById('mc-motm-banner');
                 if (m.motm && !m.forfeitedBy) {
-                    motmBannerEl.innerHTML = `<span class="motm-kicker">★ Man of the Match</span><span class="motm-player">${escapeHtml(m.motm)}</span>`;
+                    const motmRating = m.ratings?.[m.motm];
+                    const ratingPill = typeof motmRating === 'number' ? `<span class="motm-rating-pill">${motmRating.toFixed(1)} ★</span>` : '';
+                    motmBannerEl.innerHTML = `<div class="motm-left"><span class="motm-kicker">★ Man of the Match</span><span class="motm-player">${escapeHtml(m.motm)}</span></div>${ratingPill}`;
                     motmBannerEl.style.display = 'flex';
                 } else {
                     motmBannerEl.style.display = 'none';
