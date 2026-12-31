@@ -3485,10 +3485,17 @@
 
         window.setTcStatsFilter = (filterKey, btnEl) => {
             currentTcStatsFilter = filterKey || 'all';
-            document.querySelectorAll('#tc-stats-filter-bar .stats-filter-pill').forEach((b) => b.classList.remove('active'));
-            if (btnEl) btnEl.classList.add('active');
+            const pills = document.querySelectorAll('#tc-stats-filter-bar .stats-filter-pill');
+            pills.forEach((b) => b.classList.remove('active'));
+            if (btnEl) {
+                btnEl.classList.add('active');
+            } else {
+                const matchPill = Array.from(pills).find((b) => (b.getAttribute('onclick') || '').includes(`'${currentTcStatsFilter}'`));
+                if (matchPill) matchPill.classList.add('active');
+            }
             if (lastStatsTournamentId) recalculateTournamentStats(lastStatsTournamentId);
         };
+        window.setTournamentStatsFilter = window.setTcStatsFilter;
 
         function recalculateTournamentStats(tId) {
             if (!tId) return;
@@ -3642,11 +3649,15 @@
                     ? `<div class="stats-lb-list">${rankedRows}</div>`
                     : `<div class="stats-lb-empty">${escapeHtml(emptyText)}</div>`;
 
-                const canExpand = !isFocused && items.length > 0;
-                const expandAction = canExpand ? `onclick="setTournamentStatsFilter('${cat}')" style="cursor:pointer;" title="Click to view Top 50"` : '';
+                const canExpand = !isFocused && items.length > 0 && Boolean(cat);
+                const expandAction = canExpand
+                    ? `onclick="setTcStatsFilter('${cat}')" style="cursor:pointer;" title="Click to view Top 50"`
+                    : (isFocused ? `onclick="setTcStatsFilter('all')" style="cursor:pointer;" title="Back to All Stats"` : '');
                 const rightMeta = canExpand
                     ? `<span class="stats-lb-unit" style="color:var(--accent); font-weight:800;">Top 50 ›</span>`
-                    : `<span class="stats-lb-unit">${escapeHtml(unit)}</span>`;
+                    : (isFocused
+                        ? `<span class="stats-lb-unit" style="color:var(--accent); font-weight:800;">‹ All Stats</span>`
+                        : `<span class="stats-lb-unit">${escapeHtml(unit)}</span>`);
 
                 return `<div class="stats-lb-card">
                     <div class="stats-lb-head" ${expandAction}>
@@ -3683,9 +3694,31 @@
                 { cat: 'discipline', title: 'Red Cards', unit: 'Reds', iconSvg: svgIcons.red, iconClass: 'is-red', items: getItems('reds'), emptyText: 'No red cards issued yet' }
             ];
 
+            const extraLeaderboardDefs = [
+                { key: 'shots', label: 'Shots', title: 'Most Shots', iconSvg: svgIcons.goalNet, iconClass: 'is-goals' },
+                { key: 'shotsOnTarget', label: 'On Target', title: 'Shots on Target', iconSvg: svgIcons.goalNet, iconClass: 'is-assists' },
+                { key: 'saves', label: 'Saves', title: 'Top Saves', iconSvg: svgIcons.star, iconClass: 'is-rating' },
+                { key: 'cleanSheets', label: 'Clean Sheets', title: 'Clean Sheets', iconSvg: svgIcons.star, iconClass: 'is-goals' },
+                ...playerStatDefs.map((s) => ({ ...s, iconSvg: svgIcons.ga, iconClass: 'is-goals' }))
+            ];
+            const extCardDefs = extraLeaderboardDefs
+                .map((stat) => ({ stat, items: getItems(stat.key) }))
+                .filter(({ items }) => items.length > 0)
+                .map(({ stat, items }) => ({
+                    cat: `ext:${stat.key}`,
+                    title: stat.title,
+                    unit: stat.label || 'Total',
+                    iconSvg: stat.iconSvg,
+                    iconClass: stat.iconClass,
+                    items,
+                    emptyText: `No ${stat.title.toLowerCase()} yet`
+                }));
+
             const visibleCards = currentTcStatsFilter === 'all'
                 ? cardDefs
-                : cardDefs.filter(c => c.cat === currentTcStatsFilter);
+                : (currentTcStatsFilter.startsWith('ext:')
+                    ? extCardDefs.filter(c => c.cat === currentTcStatsFilter)
+                    : cardDefs.filter(c => c.cat === currentTcStatsFilter));
 
             const gridEl = document.getElementById('tc-stats-cards-grid');
             if (gridEl) {
@@ -3696,24 +3729,7 @@
             let extContainer = document.getElementById('tc-extended-leaderboards');
             if (extContainer) {
                 if (currentTcStatsFilter === 'all') {
-                    const extraLeaderboardDefs = [
-                        { key: 'shots', label: 'Shots', title: 'Most Shots', iconSvg: svgIcons.goalNet, iconClass: 'is-goals' },
-                        { key: 'shotsOnTarget', label: 'On Target', title: 'Shots on Target', iconSvg: svgIcons.goalNet, iconClass: 'is-assists' },
-                        { key: 'saves', label: 'Saves', title: 'Top Saves', iconSvg: svgIcons.star, iconClass: 'is-rating' },
-                        { key: 'cleanSheets', label: 'Clean Sheets', title: 'Clean Sheets', iconSvg: svgIcons.star, iconClass: 'is-goals' },
-                        ...playerStatDefs.map((s) => ({ ...s, iconSvg: svgIcons.ga, iconClass: 'is-goals' }))
-                    ];
-                    const extCards = extraLeaderboardDefs
-                        .map((stat) => ({ stat, items: getItems(stat.key) }))
-                        .filter(({ items }) => items.length > 0)
-                        .map(({ stat, items }) => buildCard({
-                            title: stat.title,
-                            unit: stat.label || 'Total',
-                            iconSvg: stat.iconSvg,
-                            iconClass: stat.iconClass,
-                            items,
-                            emptyText: `No ${stat.title.toLowerCase()} yet`
-                        }));
+                    const extCards = extCardDefs.map(buildCard);
                     extContainer.style.display = extCards.length ? 'block' : 'none';
                     extContainer.innerHTML = extCards.length ? `
                         <h3 class="section-title" style="border:none; margin:0 0 12px; padding:0; font-size:15px;">Performance &amp; Shooting Stats</h3>
