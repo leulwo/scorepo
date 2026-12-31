@@ -131,7 +131,7 @@
             <nav class="desktop-top-nav" id="desktop-top-nav" aria-label="Primary navigation">
                 <button type="button" class="dnav-item active" onclick="switchTab('home')">Home</button>
                 <button type="button" class="dnav-item" onclick="switchTab('matches')">Matches</button>
-                <button type="button" class="dnav-item" onclick="switchTab('tournaments')">Leagues</button>
+                <button type="button" class="dnav-item" onclick="switchTab('tournaments')">Tournaments</button>
                 <button type="button" class="dnav-item" onclick="switchTab('favorites')">Favorites</button>
                 <button type="button" class="dnav-item" onclick="switchTab('profile')">More</button>
             </nav>
@@ -141,7 +141,7 @@
                         stroke-linejoin="round" style="width:18px; height:18px;">
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg><span class="header-search-label">Search teams, leagues...</span></button>
+                    </svg><span class="header-search-label">Search teams, tournaments...</span></button>
                 <button class="header-btn" id="topbar-theme-btn" onclick="toggleDarkMode()" title="Toggle Theme" aria-label="Toggle Theme">
                     <svg id="topbar-theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:19px; height:19px;">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -190,7 +190,7 @@
                     <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
                     <polyline points="2 17 12 22 22 17"></polyline>
                     <polyline points="2 12 12 17 22 12"></polyline>
-                </svg></span><span class="nav-label">Leagues</span></button>
+                </svg></span><span class="nav-label">Tournaments</span></button>
         <button class="nav-item" onclick="switchTab('favorites')"><span class="nav-icon"><svg viewBox="0 0 24 24"
                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                     style="width:20px; height:20px;">
@@ -261,10 +261,10 @@
                     </div>
                     <div id="home-container"></div>
                 </div>
-                <aside class="home-side-col" aria-label="Leagues and standings sidebar">
+                <aside class="home-side-col" aria-label="Tournaments and standings sidebar">
                     <div class="side-widget">
                         <div class="section-heading-row" style="margin-top:0;">
-                            <h3>Top Leagues</h3>
+                            <h3>Active Tournaments</h3>
                             <button onclick="switchTab('tournaments')">View all ›</button>
                         </div>
                         <div id="top-leagues-carousel" class="league-carousel"></div>
@@ -284,7 +284,7 @@
         <div id="tab-matches" class="view-section">
             <div class="matches-toolbar">
                 <input type="search" id="match-search" class="search-input"
-                    placeholder="Search teams, leagues, matches..." oninput="updateMatchSearch(this.value)">
+                    placeholder="Search teams, tournaments, matches..." oninput="updateMatchSearch(this.value)">
                 <button onclick="document.getElementById('filter-modal').style.display='flex'">Filters</button>
             </div>
             <div id="date-selector" class="date-selector"></div>
@@ -319,7 +319,7 @@
                 <div class="profile-avatar" id="profile-avatar">SP</div>
                 <div class="profile-identity">
                     <h2 id="profile-name">Guest Account</h2>
-                    <p id="profile-email">Sign in to manage leagues or sync preferences</p>
+                    <p id="profile-email">Sign in to manage tournaments or sync preferences</p>
                 </div>
                 <span class="profile-chevron">›</span>
             </button>
@@ -355,7 +355,7 @@
                     stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
                     <path d="M15 18l-6-6 6-6"></path>
                 </svg><span>Back</span></button>
-            <div style="font-size:12px; color:var(--text-secondary); font-weight:700; text-transform:uppercase; letter-spacing:1.4px; cursor:pointer; display:inline-block;" id="mc-tourney-name" role="button" tabindex="0" title="Open League" onclick="if(window.currentMatch?.tournamentId) openTournamentHub(window.currentMatch.tournamentId)">
+            <div style="font-size:12px; color:var(--text-secondary); font-weight:700; text-transform:uppercase; letter-spacing:1.4px; cursor:pointer; display:inline-block;" id="mc-tourney-name" role="button" tabindex="0" title="Open Tournament" onclick="if(window.currentMatch?.tournamentId) openTournamentHub(window.currentMatch.tournamentId)">
                 Tournament</div>
             <div class="mc-score-row">
                 <div class="mc-team" onclick="if(window.currentMatch) viewTeamProfile(window.currentMatch.teamA.id)">
@@ -868,7 +868,7 @@
                     onclick="document.getElementById('search-modal').style.display='none'">Close</button>
             </div>
             <input type="search" id="global-search-input" class="search-input"
-                placeholder="Search teams, leagues, matches" oninput="renderGlobalSearch(this.value)"
+                placeholder="Search teams, tournaments, matches" oninput="renderGlobalSearch(this.value)"
                 autocomplete="off">
             <div id="search-suggestions" class="suggestions-box"></div>
             <div id="global-search-results"></div>
@@ -885,7 +885,7 @@
             </div>
             <label>League</label>
             <select id="filter-league" onchange="applyMatchFilters()">
-                <option value="">All Leagues</option>
+                <option value="">All Tournaments</option>
             </select>
             <label>Time</label>
             <div class="filter-pills">
@@ -7062,16 +7062,58 @@
             return out;
         };
 
+        let selectedHomeSidebarTournamentId = localStorage.getItem('scorepo-home-side-tid') || '';
+        window.selectHomeSidebarTournament = (tid) => {
+            selectedHomeSidebarTournamentId = tid || '';
+            if (selectedHomeSidebarTournamentId) localStorage.setItem('scorepo-home-side-tid', selectedHomeSidebarTournamentId);
+            renderHomeMiniStandings();
+        };
+
         const renderHomeMiniStandings = () => {
             const box = document.getElementById('home-mini-standings');
             if (!box) return;
-            const league = (allTournaments || []).find(t => (t.format || 'league') === 'league') || (allTournaments || [])[0];
-            if (!league) { box.style.display = 'none'; return; }
-            const lTeams = allTeams.filter(t => t.tournamentId === league.id);
-            if (!lTeams.length) { box.style.display = 'none'; return; }
+            const visibleTourneys = (allTournaments || []).filter(t => isTournamentVisibleToViewer(t));
+            if (!visibleTourneys.length) { box.style.display = 'none'; return; }
+
+            let activeT = visibleTourneys.find(t => t.id === selectedHomeSidebarTournamentId)
+                || visibleTourneys.find(t => (typeof getFavorites === 'function' ? getFavorites().tournaments : []).includes(t.id))
+                || visibleTourneys[0];
+            if (!activeT) { box.style.display = 'none'; return; }
+
+            const fmt = String(activeT.format || 'league').toLowerCase();
+            const isKnockoutOnly = ['knockout', 'double_elimination', 'playoffs'].includes(fmt);
+            const tTeams = allTeams.filter(t => t.tournamentId === activeT.id);
+            const tMatches = allMatches.filter(m => m.tournamentId === activeT.id && m.isOfficial !== false);
+            const playedCount = tMatches.filter(isFinishedMatch).length;
+            const liveCount = tMatches.filter(isLiveMatch).length;
+
+            const selectorHtml = visibleTourneys.length > 1
+                ? `<select class="mini-tourney-select" aria-label="Select tournament" onchange="selectHomeSidebarTournament(this.value)">
+                    ${visibleTourneys.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === activeT.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+                   </select>`
+                : `<h3>${escapeHtml(activeT.name)}</h3>`;
+
+            if (isKnockoutOnly) {
+                box.style.display = 'block';
+                box.innerHTML = `<div class="section-heading-row" style="margin-top:0;">
+                        ${selectorHtml}
+                        <button onclick="openTournamentHub('${activeT.id}')">Bracket ›</button>
+                    </div>
+                    <div class="mini-standings-card mini-knockout-card" onclick="openTournamentHub('${activeT.id}')" style="cursor:pointer;">
+                        <div class="mini-ko-grid">
+                            <div class="mini-ko-stat"><strong>${tTeams.length}</strong><span>Teams</span></div>
+                            <div class="mini-ko-stat"><strong>${playedCount}/${tMatches.length}</strong><span>Played</span></div>
+                            <div class="mini-ko-stat"><strong>${liveCount}</strong><span>Live</span></div>
+                        </div>
+                        <div class="mini-ko-foot">${escapeHtml(fmt.replace('_', ' ').toUpperCase())} • Open Tournament Hub ›</div>
+                    </div>`;
+                return;
+            }
+
+            if (!tTeams.length) { box.style.display = 'none'; return; }
             const table = new Map();
-            lTeams.forEach(t => table.set(t.id, { id: t.id, name: t.name, logo: t.logo || 'logo.png', pl: 0, gf: 0, ga: 0, pts: 0 }));
-            allMatches.filter(m => m.tournamentId === league.id && m.isOfficial !== false && isFinishedMatch(m)).forEach(m => {
+            tTeams.forEach(t => table.set(t.id, { id: t.id, name: t.name, logo: t.logo || 'logo.png', pl: 0, gf: 0, ga: 0, pts: 0 }));
+            tMatches.filter(isFinishedMatch).forEach(m => {
                 const a = table.get(m.teamA?.id); const b = table.get(m.teamB?.id);
                 const sA = Number(m.scoreA ?? 0); const sB = Number(m.scoreB ?? 0);
                 if (a) { a.pl++; a.gf += sA; a.ga += sB; a.pts += sA > sB ? 3 : (sA === sB ? 1 : 0); }
@@ -7080,8 +7122,8 @@
             const rows = [...table.values()].sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name)).slice(0, 6);
             box.style.display = 'block';
             box.innerHTML = `<div class="section-heading-row" style="margin-top:0;">
-                    <h3>${escapeHtml(league.name)}</h3>
-                    <button onclick="openTournamentHub('${league.id}')">Full Table ›</button>
+                    ${selectorHtml}
+                    <button onclick="openTournamentHub('${activeT.id}')">Full Table ›</button>
                 </div>
                 <div class="mini-standings-card">
                     <table class="mini-lb-table">
@@ -7283,7 +7325,7 @@
             if (!select) return;
             const current = select.value;
             const visibleTourneys = allTournaments.filter((t) => userRole === 'super_admin' || isTournamentActive(t));
-            select.innerHTML = '<option value="">All Leagues</option>' + visibleTourneys.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+            select.innerHTML = '<option value="">All Tournaments</option>' + visibleTourneys.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
             select.value = current;
         };
         let activeFavTab = 'teams';
@@ -7350,7 +7392,7 @@
             const matchResults = allMatches.filter((m) => !q || [m.teamA?.name, m.teamB?.name, m.tournamentName].some((value) => String(value || '').toLowerCase().includes(q))).slice(0, 6);
             results.innerHTML = `
                 <div class="search-result-section"><h4>Teams</h4>${teamResults.map((team) => `<div class="search-result-item" onclick="document.getElementById('search-modal').style.display='none'; viewTeamProfile('${team.id}')"><div><strong>${escapeHtml(team.name)}</strong><small>${escapeHtml(allTournaments.find((t) => t.id === team.tournamentId)?.name || 'Team')}</small></div><span>›</span></div>`).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No teams found.</p>'}</div>
-                <div class="search-result-section"><h4>Leagues</h4>${leagueResults.map((t) => {
+                <div class="search-result-section"><h4>Tournaments</h4>${leagueResults.map((t) => {
                     const isFav = isTournamentFavorited(t.id);
                     return `<div class="search-result-item" style="display:flex; justify-content:space-between; align-items:center;">
                         <div onclick="document.getElementById('search-modal').style.display='none'; openTournamentHub('${t.id}')" style="flex:1; cursor:pointer;">
@@ -7360,7 +7402,7 @@
                             <svg viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" style="width:18px; height:18px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                         </button>
                     </div>`;
-                }).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No leagues found.</p>'}</div>
+                }).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No tournaments found.</p>'}</div>
                 <div class="search-result-section"><h4>Matches</h4>${matchResults.map((m) => `<div class="search-result-item" onclick="document.getElementById('search-modal').style.display='none'; openMatchCenter('${m.id}')"><div><strong>${escapeHtml(m.teamA?.name || 'Team A')} vs ${escapeHtml(m.teamB?.name || 'Team B')}</strong><small>${escapeHtml(m.tournamentName || '')} • ${escapeHtml(m.status || 'Pending')}</small></div><span>›</span></div>`).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No matches found.</p>'}</div>`;
         };
         window.getDateGroupHeading = (dateStr) => {
