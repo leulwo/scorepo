@@ -220,8 +220,11 @@
                     </div>
 
                     <div id="today-matches-home" class="match-card-stack" style="margin-bottom:20px;">
-                        <div class="scorepo-loader" role="status" aria-label="Loading">
-                            <div class="scorepo-loader-ring" aria-hidden="true"></div>
+                        <div class="fm-skeleton-card" role="status" aria-label="Loading matches">
+                            <div class="fm-skel-head"><span class="fm-skel-bar" style="width:140px; height:12px;"></span></div>
+                            <div class="fm-skel-row"><span class="fm-skel-bar" style="width:36px;"></span><span class="fm-skel-bar" style="flex:1;"></span><span class="fm-skel-bar" style="width:48px;"></span><span class="fm-skel-bar" style="flex:1;"></span></div>
+                            <div class="fm-skel-row"><span class="fm-skel-bar" style="width:36px;"></span><span class="fm-skel-bar" style="flex:1;"></span><span class="fm-skel-bar" style="width:48px;"></span><span class="fm-skel-bar" style="flex:1;"></span></div>
+                            <div class="fm-skel-row"><span class="fm-skel-bar" style="width:36px;"></span><span class="fm-skel-bar" style="flex:1;"></span><span class="fm-skel-bar" style="width:48px;"></span><span class="fm-skel-bar" style="flex:1;"></span></div>
                         </div>
                     </div>
 
@@ -6981,7 +6984,7 @@
             let leftStatusHtml = '';
             if (isLive) {
                 const displayMin = getDisplayMinute(m.status, m.rawSeconds, m) || 'LIVE';
-                leftStatusHtml = `<span class="fmatch-status is-live live-match-clock" data-match-id="${m.id}">${escapeHtml(displayMin)}</span>`;
+                leftStatusHtml = `<span class="fmatch-status is-live live-match-clock" data-match-id="${m.id}"><span class="fm-live-dot" aria-hidden="true"></span>${escapeHtml(displayMin)}</span>`;
             } else if (isFinished) {
                 leftStatusHtml = m.forfeitedBy
                     ? `<span class="fmatch-status is-ft" title="Forfeit">FT·FF</span>`
@@ -8385,7 +8388,17 @@
                         kickoffCountdownEl.style.display = 'none';
                     }
                     if (mcClockEl) mcClockEl.style.display = '';
+                    const prevMcScore = scoreWrap?.dataset?.lastScore || '';
+                    const nextMcScore = `${m.id}:${m.scoreA || 0}-${m.scoreB || 0}`;
                     document.getElementById('mc-score-a').innerText = m.scoreA || 0; document.getElementById('mc-score-b').innerText = m.scoreB || 0;
+                    if (scoreWrap) {
+                        if (prevMcScore && prevMcScore.startsWith(`${m.id}:`) && prevMcScore !== nextMcScore && isLiveMatch(m)) {
+                            scoreWrap.classList.remove('fm-goal-flash');
+                            void scoreWrap.offsetWidth;
+                            scoreWrap.classList.add('fm-goal-flash');
+                        }
+                        scoreWrap.dataset.lastScore = nextMcScore;
+                    }
                     if (isLiveMatch(m)) {
                         mcClockEl.innerText = getDisplayMinute(m.status, m.rawSeconds, m);
                         mcClockEl.classList.add('live-match-clock');
@@ -8403,7 +8416,32 @@
                 renderMatchPoll(m);
                 renderH2H(m);
 
-                const buildStat = (lbl, vA, vB, pct) => { let tot = vA + vB || 1; return `<div class="stat-bar-container"><div class="stat-labels"><span>${vA}${pct ? '%' : ''}</span><span style="color:#aaa;">${lbl}</span><span>${vB}${pct ? '%' : ''}</span></div><div class="bar-bg"><div class="bar-fill-a" style="width:${(vA / tot) * 100}%"></div><div class="bar-fill-b" style="width:${(vB / tot) * 100}%"></div></div></div>`; }
+                const buildStat = (lbl, vA, vB, pct, lowerIsBetter = false) => {
+                    const numA = Number(vA) || 0;
+                    const numB = Number(vB) || 0;
+                    const isZero = numA === 0 && numB === 0;
+                    const tot = numA + numB || 1;
+                    const wA = isZero ? 0 : (numA / tot) * 100;
+                    const wB = isZero ? 0 : (numB / tot) * 100;
+                    let clsA = 'stat-val';
+                    let clsB = 'stat-val';
+                    if (!isZero && numA !== numB) {
+                        const aLeads = lowerIsBetter ? numA < numB : numA > numB;
+                        if (aLeads) clsA += ' is-lead-a';
+                        else clsB += ' is-lead-b';
+                    }
+                    return `<div class="stat-bar-container${isZero ? ' is-zero' : ''}">
+                        <div class="stat-labels">
+                            <span class="${clsA}">${numA}${pct ? '%' : ''}</span>
+                            <span class="stat-lbl-center">${lbl}</span>
+                            <span class="${clsB}">${numB}${pct ? '%' : ''}</span>
+                        </div>
+                        <div class="bar-bg">
+                            <div class="bar-fill-a" style="width:${wA}%"></div>
+                            <div class="bar-fill-b" style="width:${wB}%"></div>
+                        </div>
+                    </div>`;
+                };
                 
                 const getSavesVal = (side) => Array.isArray(m.stats?.[side]?.saves) ? m.stats[side].saves.length : (parseInt(m.stats?.[side]?.saves, 10) || 0);
                 let statsHtml = buildStat("Possession", m.stats?.A?.possession || 50, m.stats?.B?.possession || 50, true) + 
@@ -8412,10 +8450,10 @@
                                 buildStat("Saves", getSavesVal('A'), getSavesVal('B'), false);
                 
                 const getFoulsVal = (side) => Array.isArray(m.stats?.[side]?.fouls) ? m.stats[side].fouls.length : (m.stats?.[side]?.fouls || 0);
-                statsHtml += buildStat("Fouls", getFoulsVal('A'), getFoulsVal('B'), false);
+                statsHtml += buildStat("Fouls", getFoulsVal('A'), getFoulsVal('B'), false, true);
                 
-                statsHtml += buildStat("Yellow Cards", m.stats?.A?.yellows?.length || 0, m.stats?.B?.yellows?.length || 0, false) + 
-                             buildStat("Red Cards", m.stats?.A?.reds?.length || 0, m.stats?.B?.reds?.length || 0, false) + 
+                statsHtml += buildStat("Yellow Cards", m.stats?.A?.yellows?.length || 0, m.stats?.B?.yellows?.length || 0, false, true) + 
+                             buildStat("Red Cards", m.stats?.A?.reds?.length || 0, m.stats?.B?.reds?.length || 0, false, true) + 
                              buildStat("Corners", m.stats?.A?.corners || 0, m.stats?.B?.corners || 0, false);
 
                 let mSettings = getMatchSettings(m);

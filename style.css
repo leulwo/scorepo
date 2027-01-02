@@ -7077,3 +7077,222 @@ body {
         font-size: 12px;
     }
 }
+
+/* ==========================================================================
+   REDESIGN PHASE 2: FOTMOB-INSPIRED MOTION, LIVE PULSE, STAT PILLS & SKELETONS
+   ========================================================================== */
+
+@keyframes fmViewIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@keyframes fmLivePulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+    }
+    55% {
+        opacity: 0.75;
+        transform: scale(1.12);
+        box-shadow: 0 0 0 5px rgba(220, 38, 38, 0);
+    }
+}
+@keyframes fmGoalFlash {
+    0% {
+        background-color: rgba(22, 163, 74, 0.35);
+        transform: scale(1.06);
+    }
+    100% {
+        background-color: transparent;
+        transform: scale(1);
+    }
+}
+@keyframes fmBarGrow {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+@keyframes fmShimmer {
+    0% {
+        background-position: -240px 0;
+    }
+    100% {
+        background-position: 240px 0;
+    }
+}
+@keyframes fmModalPop {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Crisp FotMob spring reveal on tab / view switch */
+.view-section.active {
+    animation: fmViewIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.league-group-card,
+.stats-lb-card,
+.mini-standings-card,
+.split-timeline {
+    animation: fmViewIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* FotMob Pulsing Live Dot + Left Accent Rail */
+.fm-live-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent-live);
+    margin-right: 4px;
+    vertical-align: middle;
+    animation: fmLivePulse 1.6s ease-in-out infinite;
+}
+.fmatch-row.is-live {
+    border-left: 3px solid var(--accent-live);
+    padding-left: 11px;
+}
+.fm-goal-flash {
+    animation: fmGoalFlash 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile Native-App Press Feedback */
+.fmatch-row,
+.status-filter-pill,
+.stats-filter-pill,
+.home-quick-filters button,
+.day-chip,
+.action-pill,
+.mc-follow-btn,
+.top-league-chip,
+.league-group-head,
+.desktop-top-nav .dnav-item,
+.bottom-nav .nav-item {
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fmatch-row:active,
+.status-filter-pill:active,
+.stats-filter-pill:active,
+.home-quick-filters button:active,
+.day-chip:active,
+.action-pill:active,
+.mc-follow-btn:active,
+.top-league-chip:active {
+    transform: scale(0.985);
+}
+
+/* FotMob-Style Stat Comparison Pills & Animated Bars */
+.stat-bar-container.is-zero {
+    opacity: 0.58;
+}
+.stat-labels {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.stat-lbl-center {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+}
+.stat-val {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+.stat-val.is-lead-a {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 800;
+}
+.stat-val.is-lead-b {
+    background: #2563eb;
+    color: #ffffff;
+    font-weight: 800;
+}
+.bar-fill-a {
+    transform-origin: left center;
+    animation: fmBarGrow 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bar-fill-b {
+    transform-origin: right center;
+    animation: fmBarGrow 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth Modal / Sheet Reveal */
+.modal-content {
+    animation: fmModalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* FotMob Shimmer Skeleton Loader */
+.fm-skeleton-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.fm-skel-head {
+    padding: 11px 14px;
+    background: var(--bg-surface-2);
+    border-bottom: 1px solid var(--border);
+}
+.fm-skel-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+}
+.fm-skel-row:last-child {
+    border-bottom: none;
+}
+.fm-skel-bar {
+    display: inline-block;
+    height: 14px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--bg-surface-2) 25%, var(--bg-surface-3) 50%, var(--bg-surface-2) 75%);
+    background-size: 480px 100%;
+    animation: fmShimmer 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .view-section.active,
+    .league-group-card,
+    .stats-lb-card,
+    .mini-standings-card,
+    .split-timeline,
+    .fm-live-dot,
+    .fm-goal-flash,
+    .bar-fill-a,
+    .bar-fill-b,
+    .modal-content,
+    .fm-skel-bar {
+        animation: none !important;
+        transition: none !important;
+    }
+}

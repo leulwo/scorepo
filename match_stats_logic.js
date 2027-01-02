@@ -99,68 +99,111 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
 
     const pos = playerPos || starterObj?.pos || subObj?.pos || '';
     const posGroup = getPositionGroup(pos);
+    const posUpper = String(pos || '').trim().toUpperCase();
+    const isFullback = ['LB', 'RB', 'LWB', 'RWB'].includes(posUpper);
 
     let score = starterObj ? 6.3 : 6.1;
 
-    // Goals with diminishing returns (position-weighted)
-    const goalBase = posGroup === 'FWD' ? 1.05 : (posGroup === 'MID' ? 1.15 : 1.35);
+    // 1. Goals with diminishing returns (defenders & GKs get highest credit for scoring)
+    const goalBase = posGroup === 'FWD' ? 1.05 : (posGroup === 'MID' ? 1.15 : 1.40);
     for (let i = 0; i < goals; i++) {
         score += goalBase * Math.pow(0.78, i);
     }
 
-    // Assists with diminishing returns
+    // 2. Assists with diminishing returns (extra credit for overlapping/ball-playing defenders)
+    const assistBase = posGroup === 'DEF' ? 0.80 : (posGroup === 'GK' ? 0.90 : 0.65);
     for (let i = 0; i < assists; i++) {
-        score += 0.65 * Math.pow(0.8, i);
+        score += assistBase * Math.pow(0.80, i);
     }
 
-    // Goalkeeper & goal-line saves (serious GK shot-stopping evaluation)
+    // 3. Goalkeeper & goal-line saves (serious GK shot-stopping evaluation)
     if (saves > 0) {
-        const saveBase = posGroup === 'GK' ? 0.35 : 0.40;
+        const saveBase = posGroup === 'GK' ? 0.36 : 0.45;
         for (let i = 0; i < saves; i++) {
             score += saveBase * Math.pow(0.90, i);
         }
     }
 
-    // Shots & shots on target (non-goal testing of keeper / attacking threat)
+    // 4. Shots & shots on target (non-goal testing of keeper / attacking threat)
     if (shotsOnTargetByPlayer > 0) score += Math.min(0.75, shotsOnTargetByPlayer * 0.15);
     if (shotsOffTargetByPlayer > 0) score += Math.min(0.25, shotsOffTargetByPlayer * 0.05);
 
-    // Discipline & errors
+    // 5. Penalty shootout events
+    const penEvents = Array.isArray(match.penaltyEvents?.[side]) ? match.penaltyEvents[side] : [];
+    penEvents.forEach((ev) => {
+        if (normName(ev?.taker || '') === target) {
+            if (ev.outcome === 'scored') score += 0.25;
+            else if (ev.outcome === 'missed') score -= 0.25;
+        }
+    });
+
+    // 6. Discipline & errors
     score -= ownGoals * 1.0;
-    score -= yellows * 0.4;
-    score -= reds * 1.6;
-    score -= Math.min(0.5, fouls * 0.08);
-    score -= Math.min(0.3, offsides * 0.08);
+    score -= yellows * 0.40;
+    score -= reds * 1.60;
+    score -= Math.min(0.50, fouls * 0.08);
+    score -= Math.min(0.30, offsides * 0.08);
 
-    // Extended positive actions
-    score += Math.min(1.0, bigChances * 0.30);
-    score += Math.min(0.8, chances * 0.20);
-    score += Math.min(0.8, tackles * 0.16);
-    score += Math.min(0.8, blocks * 0.16);
-    score += Math.min(0.4, touchesBox * 0.05);
-    score += Math.min(0.5, passes * 0.02);
+    // 7. Extended individual positive actions (position-weighted so defenders get real credit)
+    const chanceWeight = posGroup === 'DEF' ? 0.24 : 0.20;
+    const bigChanceWeight = posGroup === 'DEF' ? 0.34 : 0.30;
+    score += Math.min(1.05, bigChances * bigChanceWeight);
+    score += Math.min(0.85, chances * chanceWeight);
 
-    // Team defensive & result impact (for starters & subbed-on players)
+    const tackleBase = posGroup === 'DEF' ? 0.24 : (posGroup === 'MID' ? 0.20 : 0.15);
+    const tackleCap = posGroup === 'DEF' ? 1.30 : (posGroup === 'MID' ? 1.00 : 0.65);
+    let tackleGain = 0;
+    for (let i = 0; i < tackles; i++) tackleGain += tackleBase * Math.pow(0.92, i);
+    score += Math.min(tackleCap, tackleGain);
+
+    const blockBase = posGroup === 'DEF' ? 0.28 : (posGroup === 'MID' ? 0.22 : 0.16);
+    const blockCap = posGroup === 'DEF' ? 1.40 : (posGroup === 'MID' ? 1.00 : 0.65);
+    let blockGain = 0;
+    for (let i = 0; i < blocks; i++) blockGain += blockBase * Math.pow(0.92, i);
+    score += Math.min(blockCap, blockGain);
+
+    score += Math.min(0.45, touchesBox * 0.05);
+    const passWeight = (posGroup === 'MID' || posGroup === 'DEF') ? 0.03 : 0.02;
+    score += Math.min(0.65, passes * passWeight);
+
+    // 8. Team-wide connected stats (possession, shots, SOT, corners, offsides, throws, big chances, result)
     const myScore = Number(match[`score${side}`]) || 0;
     const oppScore = Number(match[`score${oppSide}`]) || 0;
     const isFinished = ['FINISHED', 'FT'].includes(match.status);
+    const myPoss = Number(teamStats.possession ?? match[`possession${side}`] ?? 50);
+    const myShots = Math.max(0, Number(teamStats.shots) || 0);
+    const mySot = Math.max(0, Number(teamStats.shotsOnTarget) || 0);
+    const myCorners = Math.max(0, Number(teamStats.corners) || 0);
+    const myThrows = Array.isArray(teamStats.throws) ? teamStats.throws.length : Math.max(0, Number(teamStats.throws) || 0);
+    const oppShots = Math.max(0, Number(oppStats.shots) || 0);
+    const oppSot = Math.max(0, Number(oppStats.shotsOnTarget) || 0);
+    const oppCorners = Math.max(0, Number(oppStats.corners) || 0);
+    const oppOffsides = Array.isArray(oppStats.offsides) ? oppStats.offsides.length : Math.max(0, Number(oppStats.offsides) || 0);
+    const oppBigChances = Array.isArray(oppStats.bigChances) ? oppStats.bigChances.length : Math.max(0, Number(oppStats.bigChances) || 0);
+
     if (starterObj || subbedOn) {
+        // 8a. Clean sheets & conceded goals
         if (isFinished && oppScore === 0) {
-            if (posGroup === 'GK') score += 0.65;
-            else if (posGroup === 'DEF') score += 0.45;
-            else if (posGroup === 'MID') score += 0.15;
+            if (posGroup === 'GK') score += 0.70;
+            else if (posGroup === 'DEF') score += 0.65;
+            else if (posGroup === 'MID') score += 0.20;
+            else score += 0.08;
         } else if (oppScore >= 1) {
             if (posGroup === 'GK') {
-                // Fair GK goals-conceded adjustment (1st goal -0.10, each additional -0.22 capped at -1.0)
                 const concededPenalty = 0.10 + Math.max(0, oppScore - 1) * 0.22;
                 score -= Math.min(1.0, concededPenalty);
             } else if (posGroup === 'DEF' && oppScore >= 2) {
-                score -= Math.min(0.6, (oppScore - 1) * 0.12);
+                // Soften conceded penalty if the defender personally worked hard (tackles + blocks >= 3)
+                const personalEffortRelief = (tackles + blocks) >= 3 ? 0.12 : 0;
+                const defPenalty = Math.max(0, Math.min(0.55, (oppScore - 1) * 0.12) - personalEffortRelief);
+                score -= defPenalty;
             }
         }
-        // Implied defensive blocks/clearances: opponent shots on target that were neither goals nor GK saves
+
+        // 8b. Comprehensive Defender & GK defensive unit credits (capped so passive team bonuses stay realistic)
+        let unitDefBonus = 0;
         if (posGroup === 'DEF') {
-            const oppSot = Math.max(0, Number(oppStats.shotsOnTarget) || 0);
+            // Implied defensive stops: opponent SOT that were neither goals, GK saves, nor logged blocks
             const oppNonOgGoals = countNonOgGoals(oppStats);
             const teamTotalSaves = Array.isArray(teamStats.saves)
                 ? teamStats.saves.length
@@ -170,23 +213,72 @@ export function computePlayerMatchRating(match, playerName, side, playerPos = ''
             if (impliedDefStops > 0) {
                 let defBoost = 0;
                 for (let i = 0; i < impliedDefStops; i++) {
-                    defBoost += 0.12 * Math.pow(0.90, i);
+                    defBoost += 0.10 * Math.pow(0.88, i);
                 }
-                score += Math.min(0.60, defBoost);
+                unitDefBonus += Math.min(0.45, defBoost);
+            }
+
+            // Defensive shutdown bonus when the backline starves the opponent of chances
+            if (isFinished) {
+                if (oppSot === 0) unitDefBonus += 0.30;
+                else if (oppSot <= 2 && oppScore === 0) unitDefBonus += 0.20;
+                if (oppShots <= 5) unitDefBonus += 0.12;
+            }
+
+            // Offside trap discipline (defensive line catching opponents offside)
+            if (oppOffsides > 0) {
+                unitDefBonus += Math.min(0.20, oppOffsides * 0.05);
+            }
+
+            // Clean disciplined defending (0 fouls, 0 cards, <= 1 goal conceded)
+            if (isFinished && fouls === 0 && yellows === 0 && reds === 0 && oppScore <= 1) {
+                unitDefBonus += 0.12;
+            }
+
+            // Fullback active flank involvement via throw-ins
+            if (isFullback && myThrows >= 8) {
+                unitDefBonus += 0.06;
             }
         }
-        // GK Save-Percentage bonus when facing >= 3 shots on target
+
+        // 8c. Shared DEF & GK resilience under heavy pressure (set pieces, low possession, big chances survived)
+        if (posGroup === 'DEF' || posGroup === 'GK') {
+            if (oppCorners >= 4 && oppScore <= 1) {
+                unitDefBonus += (oppScore === 0 ? 0.20 : 0.12);
+            }
+            if (isFinished && myPoss <= 42 && oppScore <= 1) {
+                unitDefBonus += 0.18;
+            }
+            if (isFinished && oppBigChances >= 2 && oppScore === 0) {
+                unitDefBonus += 0.18;
+            }
+            score += Math.min(0.75, unitDefBonus);
+        }
+
+        // 8d. GK Save-Percentage bonus when facing >= 3 shots on target
         if (posGroup === 'GK' && saves > 0) {
-            const facedSot = Math.max(Number(oppStats.shotsOnTarget) || 0, oppScore + saves);
+            const facedSot = Math.max(oppSot, oppScore + saves);
             if (facedSot >= 3) {
                 const savePct = saves / facedSot;
                 if (savePct >= 0.80) score += 0.35;
                 else if (savePct >= 0.65) score += 0.15;
             }
         }
+
+        // 8e. Possession control & attacking pressure bonuses
+        if (myPoss >= 58) {
+            if (posGroup === 'MID') score += 0.15;
+            else if (posGroup === 'DEF') score += 0.10;
+        }
+        if ((posGroup === 'FWD' || posGroup === 'MID') && (mySot >= 6 || myCorners >= 5 || myShots >= 12)) {
+            score += 0.10;
+        }
+
+        // 8f. Result & goal-margin impact
         if (isFinished) {
-            if (myScore > oppScore) score += 0.20;
-            else if (myScore < oppScore) score -= 0.15;
+            const gd = myScore - oppScore;
+            if (gd > 0) score += (gd >= 3 && oppScore === 0) ? 0.28 : 0.20;
+            else if (gd < 0) score -= (gd <= -3) ? 0.22 : 0.15;
         }
     }
 
